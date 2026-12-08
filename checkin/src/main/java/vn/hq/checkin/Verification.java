@@ -37,11 +37,16 @@ class Verification {
         catch (java.security.NoSuchAlgorithmException e) { throw new IllegalStateException(e); }
     }
 
+    static Reply replay(String fingerprint,String stored,int status,String body) {
+        if (!fingerprint.equals(stored)) throw new Fault(409,"KEY_REUSED","Khóa đã dùng cho dữ liệu khác.");
+        return new Reply(status,body);
+    }
     @Transactional
     public Reply verify(String user, UUID key, Visit visit) {
         // Lock lives until commit and serializes requests across service replicas.
         Integer lock = db.queryForObject("""
                 SET NOCOUNT ON;
+                IF @@TRANCOUNT=0 BEGIN TRANSACTION;
                 DECLARE @rc int;
                 EXEC @rc=sys.sp_getapplock @Resource=?, @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=5000;
                 SELECT @rc;
@@ -49,10 +54,7 @@ class Verification {
         if (lock==null || lock<0) throw new Fault(503,"BUSY","Hãy gửi lại cùng khóa yêu cầu.");
         String fingerprint=hash(json(visit));
         var previous=db.query("SELECT payloadHash,httpStatus,response FROM dbo.CheckInAttempts WHERE userId=? AND requestKey=?",
-                (rs,n)->{
-                    if (!fingerprint.equals(rs.getString(1))) throw new Fault(409,"KEY_REUSED","Khóa đã dùng cho dữ liệu khác.");
-                    return new Reply(rs.getInt(2),rs.getString(3));
-                },user,key.toString());
+                (rs,n)->replay(fingerprint,rs.getString(1),rs.getInt(2),rs.getString(3)),user,key.toString());
         if (!previous.isEmpty()) return previous.getFirst();
         Reply reply;
         try {

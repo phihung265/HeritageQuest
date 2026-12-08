@@ -25,5 +25,22 @@ services:
     volumes:
       - ./infra/sql:/sql:ro
     entrypoint: ["/bin/bash", "/sql/init.sh"]
+  checkin:
+    build: ./checkin
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      CHECKIN_DB_PASSWORD: ${CHECKIN_DB_PASSWORD:?run scripts/setup.ps1}
+      TOUR_URL: ${TOUR_URL:-http://fixtures:8080}
+      POI_URL: ${POI_URL:-http://fixtures:8080}
+      PROGRESS_URL: ${PROGRESS_URL:-http://fixtures:8080}
+  fixtures:
+    image: python:3.12-alpine
+    command: ["python", "/stubs/server.py"]
+    volumes:
+      - ./infra/stubs:/stubs:ro
+      - fixture-state:/state
 volumes:
+  fixture-state:
   heritage-data:

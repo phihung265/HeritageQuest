@@ -62,7 +62,10 @@ services:
       - ./infra/stubs:/stubs:ro
       - fixture-state:/state
   web:
-    build: ./web
+    build:
+      context: ./web
+      args:
+        VITE_DEMO_GPS: ${DEMO_GPS:-true}
     depends_on: [gateway]
     ports: ["127.0.0.1:${WEB_PORT:-5173}:80"]
 volumes:

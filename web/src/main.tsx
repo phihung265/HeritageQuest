@@ -43,6 +43,7 @@ function App(){
   const [token,setToken]=useState('')
   const [poi,setPoi]=useState<Poi|null>(null)
   const [fix,setFix]=useState<Fix|null>(null)
+  const [simulated,setSimulated]=useState(false)
   const [busy,setBusy]=useState(false)
   const [pending,setPending]=useState<{key:string;body:string}|null>(null)
   const [message,setMessage]=useState('')
@@ -61,11 +62,21 @@ function App(){
     setBusy(true);setMessage('')
     navigator.geolocation.getCurrentPosition(pos=>{
       const {latitude,longitude,accuracy}=pos.coords
+      setSimulated(false)
       setFix({latitude,longitude,accuracy,capturedAt:new Date(pos.timestamp).toISOString()})
       setMessage(accuracy>50?'Sai số trên 50 m. Bạn có thể lấy lại vị trí.':'Đã lấy vị trí.')
       setBusy(false)
     },err=>{setFix(null);setBusy(false);setMessage(err.code===1?'Bạn đã từ chối quyền vị trí. Hãy cho phép trong cài đặt trình duyệt.':'Chưa lấy được vị trí. Hãy thử lại.')},
     {enableHighAccuracy:true,timeout:15000,maximumAge:0})
+  }
+  function simulate(outside:boolean){
+    if(!poi) return
+    // Move along a meridian by two radii for the outside sample.
+    const offset=outside ? (2*poi.geofenceRadius/6371000)*(180/Math.PI) : 0
+    const latitude=poi.latitude+(poi.latitude>0 ? -offset : offset)
+    setFix({latitude,longitude:poi.longitude,accuracy:5,capturedAt:new Date().toISOString()})
+    setSimulated(true)
+    setMessage('Đã chọn vị trí giả lập. Bấm Check-in để gửi.')
   }
   async function submit(){
     if(!fix) return
@@ -90,7 +101,12 @@ function App(){
       <input id="token" type="password" required value={entry} onChange={e=>setEntry(e.target.value)} autoComplete="off"/>
       <button disabled={busy}>Kết nối</button></form>:
       <><button disabled={busy||!!pending} onClick={locate}>Lấy vị trí</button>
-      {fix&&<p>{fix.latitude.toFixed(5)}, {fix.longitude.toFixed(5)} · Sai số {Math.round(fix.accuracy)} m</p>}
+      {import.meta.env.VITE_DEMO_GPS==='true'&&<fieldset className="gps-demo" disabled={busy||!!pending}>
+        <legend>GPS giả lập</legend>
+        <button onClick={()=>simulate(false)}>Trong vùng</button>
+        <button onClick={()=>simulate(true)}>Ngoài vùng</button>
+      </fieldset>}
+      {fix&&<p>{simulated?'GPS giả lập':'GPS thiết bị'} · {fix.latitude.toFixed(5)}, {fix.longitude.toFixed(5)} · Sai số {Math.round(fix.accuracy)} m</p>}
       <button disabled={!fix||busy} onClick={submit}>{pending?'Gửi lại':'Check-in'}</button>
       <button className="quiet" disabled={busy} onClick={()=>{setToken('');setPoi(null);setFix(null);setPending(null);setMessage('')}}>Đổi tài khoản</button></>}
     <p role="status">{busy?'Đang xử lý…':message}</p></section><JourneyMap poi={poi} fix={fix}/></main></>

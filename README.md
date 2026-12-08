@@ -1,15 +1,47 @@
-# HeritageQuest
-Phần tích hợp của nhóm 4. Hợp đồng gốc ở [docs/API_CONTRACT_V1.md](docs/API_CONTRACT_V1.md).
+# HeritageQuest · Check-in và tích hợp
+Gateway (Spring Cloud Gateway), Check-in (Spring Boot/JDBC), SQL Server và màn hình React/Leaflet chạy bằng Compose. Bản demo gọi Tour, POI và Progress qua HTTP tới stub. Phần nghiệp vụ Reward do thành viên phụ trách bàn giao.
 
-## Khởi động từ checkout mới
-Cần Docker Desktop chạy Linux containers và PowerShell. Từ thư mục dự án chạy:
+## Khởi động
+Cần Docker Desktop chạy Linux containers, PowerShell và mạng để tải image, dependency và lớp bản đồ OpenStreetMap. Từ thư mục dự án:
 
 ```powershell
 ./scripts/setup.ps1
-docker compose up -d
-docker compose logs db-init
+docker compose up -d --build
+docker compose ps -a
+./scripts/token.ps1 -UserId ('tourist-'+[guid]::NewGuid())
 ```
 
-Chỉ chạy setup khi chưa có .env. Compose lưu SQL Server trong volume heritage-data và khởi tạo HQ_POIContent, HQ_TourQuest, HQ_CheckIn, HQ_Progress, HQ_Reward. DB init có thể chạy lại trên volume cũ. Giữ .env tương ứng với volume. Dừng bằng `docker compose down`.
+Chạy setup một lần để tạo .env. Chờ SQL healthy, db-init thoát 0 và log Gateway báo Started. Mở [màn hình check-in](http://localhost:5173) và dán JWT. Gateway nghe tại http://localhost:8080. Token HS256 có hiệu lực một giờ, issuer heritagequest, audience heritagequest-api. Script cấp token dành cho người vận hành demo. Giao diện giữ token trong bộ nhớ của tab. Khi đổi WEB_PORT, đặt UI_ORIGIN trùng origin mới.
 
-Xem [các điểm contract cần chốt](docs/contract-issues.md), [giả định](docs/assumptions.md) và [bàn giao liên service](docs/blockers.md).
+## Thử lại các tiêu chí nghiệm thu
+```powershell
+docker compose exec -T fixtures python /stubs/test_checkin.py
+./scripts/test-gateway.ps1
+./scripts/test-recovery.ps1
+```
+
+Build image Check-in chạy toàn bộ JUnit. Test đầu gửi song song qua mạng nội bộ vào Check-in và kiểm tra SQL-backed idempotency. Test thứ hai đi qua Gateway. Test cuối tạm dừng riêng **progress-fixture**, xác nhận row đã commit, bật lại fixture rồi kiểm tra receipt. Chỉ chạy bài này ở môi trường demo. Để chạy Postman, làm theo [kịch bản 12 bước và 7 lỗi](docs/demo.md) với [collection](postman/HeritageQuest.postman_collection.json).
+
+## Dữ liệu và phục hồi
+SQL Server giữ năm DB logic trong volume. Check-in dùng login hq_checkin, chỉ đọc/ghi HQ_CheckIn. db-init tạo DB và schema theo cách chạy lại được. Dùng `docker compose down` để dừng. Giữ .env đi cùng volume.
+
+Mỗi (userId, Idempotency-Key) lưu fingerprint của request đã chuẩn hóa, HTTP status và nguyên response. Khóa ứng dụng theo user trong transaction ngăn hai request cùng tạo check-in. Unique (userId, tourId, questId) bảo vệ khi dùng key khác. Lỗi 5xx tạm thời không giữ key. Chỉ các yêu cầu qua bước parse/validate mới có bản ghi quyết định nghiệp vụ.
+
+Check-in hợp lệ và việc cần gửi Progress nằm trong cùng row. Worker nhận lease 30 giây, gửi checkInId làm Idempotency-Key. Timeout kết nối 2 giây, đọc 3 giây. Lỗi tạm thời dùng backoff 2, 4, 8, 16, 32 giây; lần thất bại thứ sáu chuyển REVIEW. Lỗi 4xx từ Progress chuyển REVIEW để đối soát. Sau khi sửa nguyên nhân, kiểm tra receipt phía Progress theo checkInId. Nếu sự kiện chưa được xử lý, người vận hành cập nhật đúng row theo ID:
+
+```sql
+UPDATE HQ_CheckIn.dbo.CheckIns
+SET tries=0, nextTry=SYSUTCDATETIME(), syncState='PENDING'
+WHERE checkInId=@checkInId AND syncState='REVIEW';
+```
+
+Nếu đã xử lý, đối chiếu user, tour, quest, POI và số điểm với chủ Progress trước khi đánh dấu SYNCED. Việc gửi lại luôn giữ nguyên checkInId.
+
+## Thay stub bằng service thật
+Đặt TOUR_URL, POI_URL, PROGRESS_URL, REWARD_URL trong .env trỏ tới base URL mà container truy cập được (Docker DNS trên mạng dùng chung hoặc host.docker.internal cho service chạy trên host). Chạy `docker compose up -d checkin gateway` để nạp cấu hình. Không public API /internal. Từng chủ service cung cấp image, migration, cấu hình đăng nhập DB riêng và fixture khớp nhau trước buổi ráp hệ thống. URL public POI cho màn hình demo là GET /api/v1/pois/poi-001. Màn hình mẫu dùng tour-101 và quest-201.
+
+## Quyết định và bàn giao
+- [Contract v1 gốc](docs/API_CONTRACT_V1.md) và [điểm cần chốt](docs/contract-issues.md).
+- [Bốn sơ đồ](docs/architecture.md), [giả định và giới hạn GPS](docs/assumptions.md), [phụ thuộc và người phụ trách](docs/blockers.md).
+- Ngưỡng mặc định: sai số ≤ 50 m, tuổi mẫu ≤ 120 giây, cho phép đồng hồ nhanh tối đa 15 giây. Có thể đặt HQ_MAX_ACCURACY, HQ_MAX_AGE, HQ_FUTURE_SKEW cho container Check-in. Backend tự tính khoảng cách, lấy tâm và bán kính từ POI, điểm từ Tour. GPS spoofing vẫn có thể vượt qua kiểm tra.
+- Đề xuất lỗi và quyền ở Gateway: TOURIST hoặc ADMIN check-in; ORGANIZER hoặc ADMIN quản trị POI/Tour/Quest/Reward qua scope tương ứng. Backend chủ tài nguyên cần kiểm tra quyền sở hữu. Gateway giới hạn 120 request/phút/user trên mỗi instance sau xác thực.

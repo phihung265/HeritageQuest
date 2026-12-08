@@ -10,7 +10,7 @@
 8. Chạy request hợp lệ. Lưu checkInId từ phản hồi 201. Kiểm tra POST trong `docker compose logs --tail 5 progress-fixture`.
 9. Chạy Replay ngay trong cùng collection. So sánh cả timestamp và checkInId. Chạy hai request cuối để thấy 409 khi đổi payload hoặc dùng key mới cho quest đã hoàn thành.
 10. Chạy `./scripts/test-recovery.ps1`. Script tắt riêng Progress stub, gửi check-in bằng user mới, kiểm tra PENDING, bật lại stub rồi kiểm tra SYNCED và đúng một receipt theo ID.
-11. Mở http://localhost:5173, dùng JWT Tourist mới. Trong Chrome DevTools → Sensors chọn vị trí tùy chỉnh 21.0278, 105.8355. Cho phép định vị, bấm **Lấy vị trí** rồi **Check-in** và đối chiếu mã trả về. Có thể thử lại với quyền định vị bị chặn.
+11. Mở http://localhost:5173 bằng JWT Tourist mới. Trong **GPS giả lập**, chọn **Ngoài vùng → Check-in** để thấy 422, sau đó chọn **Trong vùng → Check-in** để nhận 201. Dùng **Lấy vị trí** để thử GPS thiết bị. Đặt DEMO_GPS=false và build lại web để ẩn lựa chọn giả lập.
 12. Đối chiếu kiến trúc với phần bàn giao thực tế. Khi đủ bốn service thật, đổi bốn URL, dùng dữ liệu do nhóm cung cấp, xác nhận tiến độ/mở khóa và một giao dịch thưởng bằng API của từng chủ service. Chạy lại bước 5–11 trên bộ dữ liệu tương thích.
 
 ## Bảy tình huống nghiệp vụ

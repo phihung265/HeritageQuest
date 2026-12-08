@@ -2,6 +2,9 @@
 Gateway (Spring Cloud Gateway), Check-in (Spring Boot/JDBC), SQL Server và màn hình React/Leaflet chạy bằng Compose. Bản demo gọi Tour, POI và Progress qua HTTP tới stub. Phần nghiệp vụ Reward do thành viên phụ trách bàn giao.
 
 ## Khởi động
+
+Để thử GPS trên điện thoại ngay, mở [bản mô phỏng HeritageQuest trên Sites](https://heritagequest-gps-nhom4.hiro-hazakur-5097.chatgpt.site). Chọn **Trong vùng** hoặc **Ngoài vùng** rồi bấm **Check-in**. Kết quả được tính trong trình duyệt. Các bước dưới đây chạy bản tích hợp có Gateway, SQL Server và Check-in Service.
+
 Cần Docker Desktop chạy Linux containers, PowerShell và mạng để tải image, dependency và lớp bản đồ OpenStreetMap. Từ thư mục dự án:
 
 ```powershell
@@ -38,6 +41,9 @@ WHERE checkInId=@checkInId AND syncState='REVIEW';
 Nếu đã xử lý, đối chiếu user, tour, quest, POI và số điểm với chủ Progress trước khi đánh dấu SYNCED. Việc gửi lại luôn giữ nguyên checkInId.
 
 ## Thay stub bằng service thật
+
+**Lần ráp đầu với POI.** Nhờ Long cung cấp base URL và một POI đang hoạt động. Từ thư mục repo, chạy `./scripts/test-poi.ps1 -BaseUrl http://host.docker.internal:8081 -PoiId poi-001` (thay cổng ví dụ bằng cổng thực). Lệnh gọi API geofence từ mạng Docker và in tọa độ, bán kính để đối chiếu. Chạy `./scripts/test-poi.ps1` để kiểm tra URL mà Check-in đang dùng. Khi kết quả đúng với dữ liệu của Long, đặt POI_URL trong .env, nạp lại cấu hình như dưới đây, rồi thử check-in ngoài vùng và trong vùng. Giữ Tour và Progress ở stub trong lần ráp này.
+
 Đặt TOUR_URL, POI_URL, PROGRESS_URL, REWARD_URL trong .env trỏ tới base URL mà container truy cập được (Docker DNS trên mạng dùng chung hoặc host.docker.internal cho service chạy trên host). Chạy `docker compose up -d checkin gateway` để nạp cấu hình. Không public API /internal. Từng chủ service cung cấp image, migration, cấu hình đăng nhập DB riêng và fixture khớp nhau trước buổi ráp hệ thống. URL public POI cho màn hình demo là GET /api/v1/pois/poi-001. Màn hình mẫu dùng tour-101 và quest-201.
 
 ## Quyết định và bàn giao

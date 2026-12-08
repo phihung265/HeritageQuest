@@ -17,6 +17,9 @@ docker compose ps -a
 Chạy setup một lần để tạo .env. Chờ SQL healthy, db-init thoát 0 và log Gateway báo Started. Mở [màn hình check-in](http://localhost:5173) và dán JWT. Gateway nghe tại http://localhost:8080. Token HS256 có hiệu lực một giờ, issuer heritagequest, audience heritagequest-api. Script cấp token dành cho người vận hành demo. Giao diện giữ token trong bộ nhớ của tab. Khi đổi WEB_PORT, đặt UI_ORIGIN trùng origin mới.
 
 ## Thử lại các tiêu chí nghiệm thu
+
+Để kiểm tra riêng Gateway, chạy `docker compose build gateway`. Bộ test khởi động Gateway với năm đích HTTP độc lập, kiểm tra đường dẫn đến từng service, danh tính và nội dung request Check-in, cùng các origin được phép gọi từ trình duyệt. Các test này chạy được trước khi nhận URL thật của các thành viên.
+
 ```powershell
 docker compose exec -T fixtures python /stubs/test_checkin.py
 ./scripts/test-gateway.ps1

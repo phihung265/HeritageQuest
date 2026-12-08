@@ -3,6 +3,9 @@ import {createRoot} from 'react-dom/client'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import './style.css'
+import {RewardPanel} from './RewardPanel'
+
+const demoTourId = 'tour-101'
 
 type Poi = {name:string; latitude:number; longitude:number; geofenceRadius:number}
 type Fix = {latitude:number; longitude:number; accuracy:number; capturedAt:string}
@@ -64,7 +67,7 @@ function App(){
   }
   async function submit(){
     if(!fix) return
-    const attempt=pending??{key:crypto.randomUUID(),body:JSON.stringify({tourId:'tour-101',questId:'quest-201',...fix})}
+    const attempt=pending??{key:crypto.randomUUID(),body:JSON.stringify({tourId:demoTourId,questId:'quest-201',...fix})}
     setPending(attempt);setBusy(true)
     try{
       const response=await fetch('/api/v1/checkin/verify',{method:'POST',headers:{Authorization:'Bearer '+token,
@@ -88,6 +91,6 @@ function App(){
       {fix&&<p>{fix.latitude.toFixed(5)}, {fix.longitude.toFixed(5)} · Sai số {Math.round(fix.accuracy)} m</p>}
       <button disabled={!fix||busy} onClick={submit}>{pending?'Gửi lại':'Check-in'}</button>
       <button className="quiet" disabled={busy} onClick={()=>{setToken('');setPoi(null);setFix(null);setPending(null);setMessage('')}}>Đổi tài khoản</button></>}
-    <p role="status">{busy?'Đang xử lý…':message}</p></section><JourneyMap poi={poi} fix={fix}/></main></>
+    <p role="status">{busy?'Đang xử lý…':message}</p></section><JourneyMap poi={poi} fix={fix}/>{token && <RewardPanel token={token} tourId={demoTourId}/>}</main></>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

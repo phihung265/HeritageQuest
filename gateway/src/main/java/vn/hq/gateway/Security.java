@@ -45,9 +45,10 @@ class Security {
                 .cors(c->c.configurationSource(source))
                 .authorizeExchange(a->a
                         .pathMatchers(HttpMethod.POST,"/api/v1/checkin/verify").hasAnyRole("TOURIST","ADMIN")
+                        .pathMatchers("/api/v1/rewards/admin/**").hasRole("ADMIN")
                         .pathMatchers(HttpMethod.GET,"/api/v1/**").authenticated()
                         .pathMatchers(HttpMethod.POST,"/api/v1/tours/*/join").authenticated()
-                        .pathMatchers("/api/v1/pois/**","/api/v1/tours/**","/api/v1/quests/**","/api/v1/rewards/**").hasAnyRole("ORGANIZER","ADMIN")
+                        .pathMatchers("/api/v1/pois/**","/api/v1/tours/**","/api/v1/quests/**").hasAnyRole("ORGANIZER","ADMIN")
                         .anyExchange().denyAll())
                 .exceptionHandling(e->e.authenticationEntryPoint(unauthorized).accessDeniedHandler(denied))
                 .oauth2ResourceServer(o->o.authenticationEntryPoint(unauthorized).accessDeniedHandler(denied)

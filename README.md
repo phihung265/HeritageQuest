@@ -1,5 +1,5 @@
 # HeritageQuest · Check-in và tích hợp
-Gateway (Spring Cloud Gateway), Check-in (Spring Boot/JDBC), SQL Server và màn hình React/Leaflet chạy bằng Compose. Bản demo gọi Tour, POI và Progress qua HTTP tới stub. Phần nghiệp vụ Reward do thành viên phụ trách bàn giao.
+Gateway (Spring Cloud Gateway), Check-in (Spring Boot/JDBC), SQL Server và màn hình React/Leaflet chạy bằng Compose. Bản demo gọi Tour, POI và Progress qua HTTP tới stub. Reward chạy trong mạng Docker và lưu dữ liệu vào HQ_Reward. Xem [hướng dẫn Reward](reward-service/README.md).
 
 ## Khởi động
 Cần Docker Desktop chạy Linux containers, PowerShell và mạng để tải image, dependency và lớp bản đồ OpenStreetMap. Từ thư mục dự án:
@@ -38,7 +38,7 @@ WHERE checkInId=@checkInId AND syncState='REVIEW';
 Nếu đã xử lý, đối chiếu user, tour, quest, POI và số điểm với chủ Progress trước khi đánh dấu SYNCED. Việc gửi lại luôn giữ nguyên checkInId.
 
 ## Thay stub bằng service thật
-Đặt TOUR_URL, POI_URL, PROGRESS_URL, REWARD_URL trong .env trỏ tới base URL mà container truy cập được (Docker DNS trên mạng dùng chung hoặc host.docker.internal cho service chạy trên host). Chạy `docker compose up -d checkin gateway` để nạp cấu hình. Không public API /internal. Từng chủ service cung cấp image, migration, cấu hình đăng nhập DB riêng và fixture khớp nhau trước buổi ráp hệ thống. URL public POI cho màn hình demo là GET /api/v1/pois/poi-001. Màn hình mẫu dùng tour-101 và quest-201.
+Đặt TOUR_URL, POI_URL và PROGRESS_URL trong .env trỏ tới base URL mà container truy cập được (Docker DNS trên mạng dùng chung hoặc host.docker.internal cho service chạy trên host). Chạy `docker compose up -d checkin gateway` để nạp cấu hình. Không public API /internal. Từng chủ service cung cấp image, migration, cấu hình đăng nhập DB riêng và fixture khớp nhau trước buổi ráp hệ thống. URL public POI cho màn hình demo là GET /api/v1/pois/poi-001. Màn hình mẫu dùng tour-101 và quest-201.
 
 ## Quyết định và bàn giao
 - [Contract v1 gốc](docs/API_CONTRACT_V1.md) và [điểm cần chốt](docs/contract-issues.md).

@@ -1,0 +1,259 @@
+{
+  "info": {
+    "name": "HeritageQuest Reward Service",
+    "description": "Run in order against the local Reward Service. The first grant generates new demo IDs.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8085"
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "tourId",
+      "value": ""
+    },
+    {
+      "key": "checkInId",
+      "value": ""
+    },
+    {
+      "key": "rewardKey",
+      "value": ""
+    },
+    {
+      "key": "transactionId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Ping",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/rewards/ping"
+      }
+    },
+    {
+      "name": "Grant first reward",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const id = pm.variables.replaceIn('{{$guid}}');",
+              "pm.collectionVariables.set('userId', 'demo-user-' + id);",
+              "pm.collectionVariables.set('tourId', 'demo-tour-' + id);",
+              "pm.collectionVariables.set('checkInId', 'demo-checkin-' + id);",
+              "pm.collectionVariables.set('rewardKey', id);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('transactionId', pm.response.json().data.transactionId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Idempotency-Key",
+            "value": "{{rewardKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/internal/v1/rewards/grant",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"checkInId\": \"{{checkInId}}\",\n  \"userId\": \"{{userId}}\",\n  \"tourId\": \"{{tourId}}\",\n  \"questId\": \"quest-1\",\n  \"earnedPoints\": 50,\n  \"isTourCompleted\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Replay same reward",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+              "pm.test('Same receipt', () => pm.expect(pm.response.json().data.transactionId).to.eql(pm.collectionVariables.get('transactionId')));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Idempotency-Key",
+            "value": "{{rewardKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/internal/v1/rewards/grant",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"checkInId\": \"{{checkInId}}\",\n  \"userId\": \"{{userId}}\",\n  \"tourId\": \"{{tourId}}\",\n  \"questId\": \"quest-1\",\n  \"earnedPoints\": 50,\n  \"isTourCompleted\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Reject duplicate check-in with a new key",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Idempotency-Key",
+            "value": "{{$guid}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/internal/v1/rewards/grant",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"checkInId\": \"{{checkInId}}\",\n  \"userId\": \"{{userId}}\",\n  \"tourId\": \"{{tourId}}\",\n  \"questId\": \"quest-1\",\n  \"earnedPoints\": 50,\n  \"isTourCompleted\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "My rewards",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+              "pm.test('Only 50 points', () => pm.expect(pm.response.json().data.totalPoints).to.eql(50));",
+              "pm.test('First Discovery awarded', () => pm.expect(pm.response.json().data.badges.map(badge => badge.code)).to.include('FIRST_DISCOVERY'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/rewards/me"
+      }
+    },
+    {
+      "name": "Tour leaderboard",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+              "pm.test('Demo user has 50 points in this tour', () => pm.expect(pm.response.json().data[0].points).to.eql(50));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/rewards/tours/{{tourId}}/leaderboard"
+      }
+    },
+    {
+      "name": "Admin badge catalog",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "demo-admin"
+          },
+          {
+            "key": "X-User-Role",
+            "value": "ADMIN"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/rewards/admin/badges"
+      }
+    }
+  ]
+}

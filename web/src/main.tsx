@@ -34,7 +34,12 @@ function JourneyMap({poi,fix}:{poi:Poi|null; fix:Fix|null}) {
 }
 
 function App(){
-  const [entry,setEntry]=useState('')
+  const [entry,setEntry]=useState(()=>{
+    const invite=new URLSearchParams(window.location.hash.slice(1)).get('demo')
+    if (!invite) return ''
+    window.history.replaceState(null,'',window.location.pathname+window.location.search)
+    return invite
+  })
   const [token,setToken]=useState('')
   const [poi,setPoi]=useState<Poi|null>(null)
   const [fix,setFix]=useState<Fix|null>(null)

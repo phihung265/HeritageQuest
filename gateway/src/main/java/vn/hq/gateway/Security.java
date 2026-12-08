@@ -34,7 +34,7 @@ class Security {
     @Bean SecurityWebFilterChain chain(ServerHttpSecurity http,GatewayErrors errors,
                                        @Value("${UI_ORIGIN:http://localhost:5173}") String origin) {
         var cors=new CorsConfiguration();
-        cors.setAllowedOrigins(List.of(origin)); cors.setAllowedMethods(List.of("GET","POST","PUT","PATCH","DELETE","OPTIONS"));
+        cors.setAllowedOrigins(List.of(origin.split(","))); cors.setAllowedMethods(List.of("GET","POST","PUT","PATCH","DELETE","OPTIONS"));
         cors.setAllowedHeaders(List.of("Authorization","Content-Type","Idempotency-Key"));
         var source=new UrlBasedCorsConfigurationSource(); source.registerCorsConfiguration("/api/v1/**",cors);
         var denied=(org.springframework.security.web.server.authorization.ServerAccessDeniedHandler)

@@ -1,0 +1,29 @@
+name: heritagequest
+x-sql-image: &sql-image mcr.microsoft.com/mssql/server:2022-latest
+services:
+  sqlserver:
+    image: *sql-image
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?run scripts/setup.ps1}
+    volumes:
+      - heritage-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "SQLCMDPASSWORD=\"$$MSSQL_SA_PASSWORD\" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -Q 'SELECT 1' > /dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+  db-init:
+    image: *sql-image
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      SQLCMDPASSWORD: ${MSSQL_SA_PASSWORD:?run scripts/setup.ps1}
+      CheckinPassword: ${CHECKIN_DB_PASSWORD:?run scripts/setup.ps1}
+    volumes:
+      - ./infra/sql:/sql:ro
+    entrypoint: ["/bin/bash", "/sql/init.sh"]
+volumes:
+  heritage-data:

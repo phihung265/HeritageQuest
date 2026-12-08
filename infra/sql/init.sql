@@ -1,0 +1,18 @@
+SET NOCOUNT ON;
+IF DB_ID('HQ_POIContent') IS NULL EXEC('CREATE DATABASE HQ_POIContent');
+GO
+IF DB_ID('HQ_TourQuest') IS NULL EXEC('CREATE DATABASE HQ_TourQuest');
+GO
+IF DB_ID('HQ_CheckIn') IS NULL EXEC('CREATE DATABASE HQ_CheckIn');
+GO
+IF DB_ID('HQ_Progress') IS NULL EXEC('CREATE DATABASE HQ_Progress');
+GO
+IF DB_ID('HQ_Reward') IS NULL EXEC('CREATE DATABASE HQ_Reward');
+GO
+IF SUSER_ID('hq_checkin') IS NULL CREATE LOGIN hq_checkin WITH PASSWORD = '$(CheckinPassword)';
+GO
+USE HQ_CheckIn;
+IF USER_ID('hq_checkin') IS NULL CREATE USER hq_checkin FOR LOGIN hq_checkin;
+IF IS_ROLEMEMBER('db_datareader','hq_checkin') = 0 ALTER ROLE db_datareader ADD MEMBER hq_checkin;
+IF IS_ROLEMEMBER('db_datawriter','hq_checkin') = 0 ALTER ROLE db_datawriter ADD MEMBER hq_checkin;
+GO

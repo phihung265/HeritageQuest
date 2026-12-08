@@ -28,8 +28,12 @@ class HttpPartners implements Partners, ProgressClient {
 
     private JsonNode data(RestClient.RequestHeadersSpec<?> request) {
         try {
-            JsonNode envelope=request.retrieve().body(JsonNode.class);
-            if (envelope==null || !envelope.path("success").asBoolean() || !envelope.path("data").isObject())
+            var response=request.retrieve().toEntity(JsonNode.class);
+            var status=response.getStatusCode();
+            JsonNode envelope=response.getBody();
+            if (!(status.equals(HttpStatus.OK) || status.equals(HttpStatus.CREATED)) ||
+                    envelope==null || !envelope.path("success").isBoolean() ||
+                    !envelope.path("success").booleanValue() || !envelope.path("data").isObject())
                 throw new Fault(502,"INVALID_UPSTREAM","Phản hồi service không hợp lệ.");
             return envelope.get("data");
         } catch (RestClientResponseException e) {
@@ -73,7 +77,9 @@ class HttpPartners implements Partners, ProgressClient {
         byte[] payload;
         try { payload=mapper.writeValueAsBytes(event); }
         catch (com.fasterxml.jackson.core.JsonProcessingException e) { throw new IllegalStateException(e); }
-        data(client.post().uri(progress+"/internal/v1/progress/check-in")
+        var receipt=data(client.post().uri(progress+"/internal/v1/progress/check-in")
                 .header("Idempotency-Key",event.get("checkInId").toString()).contentLength(payload.length).body(payload));
+        if (!"COMPLETED".equals(receipt.path("questStatus").asText()))
+            throw new Fault(502,"INVALID_UPSTREAM","Progress chưa xác nhận nhiệm vụ đã hoàn thành.");
     }
 }

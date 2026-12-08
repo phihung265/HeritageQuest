@@ -32,6 +32,17 @@ Build image Check-in chạy toàn bộ JUnit. Test đầu gửi song song qua m�
 Cả hai bài kiểm tra đều yêu cầu SQL báo SYNCED sau ít nhất hai lần gửi và phía nhận có đúng một bản ghi cùng checkInId. Để chạy Postman, làm theo [kịch bản 12 bước và 7 lỗi](docs/demo.md) với [collection](postman/HeritageQuest.postman_collection.json).
 
 ## Dữ liệu và phục hồi
+Nếu worker dừng giữa lần gửi cuối, SQL vẫn giữ checkInId và số lần đã nhận xử lý. Khi hết thời hạn giữ bản ghi (30 giây), worker tiếp theo chuyển bản ghi đã dùng đủ 6 lượt sang REVIEW để đối chiếu với Progress. Bản ghi cũ có số lượt lớn hơn 6 cũng đi theo quy trình này. Chạy `./scripts/test-progress-lease.ps1` trên Compose demo để thử cả trường hợp còn một lượt và đã hết lượt.
+
+Để tìm các check-in cần đối soát trong SQL Server:
+
+```sql
+SELECT checkInId, userId, tourId, questId, verifiedAt, tries
+FROM HQ_CheckIn.dbo.CheckIns
+WHERE syncState = 'REVIEW'
+ORDER BY verifiedAt, checkInId;
+```
+
 SQL Server giữ năm DB logic trong volume. Check-in dùng login hq_checkin, chỉ đọc/ghi HQ_CheckIn. db-init tạo DB và schema theo cách chạy lại được. Dùng `docker compose down` để dừng. Giữ .env đi cùng volume.
 
 Mỗi (userId, Idempotency-Key) lưu fingerprint của request đã chuẩn hóa, HTTP status và nguyên response. Khóa ứng dụng theo user trong transaction ngăn hai request cùng tạo check-in. Unique (userId, tourId, questId) bảo vệ khi dùng key khác. Lỗi 5xx tạm thời không giữ key. Chỉ các yêu cầu qua bước parse/validate mới có bản ghi quyết định nghiệp vụ.

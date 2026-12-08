@@ -1,0 +1,652 @@
+{
+  "info": {
+    "name": "HeritageQuest · Gateway và Check-in",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "guestToken",
+      "value": ""
+    },
+    {
+      "key": "organizerToken",
+      "value": ""
+    },
+    {
+      "key": "key",
+      "value": ""
+    },
+    {
+      "key": "captured",
+      "value": ""
+    },
+    {
+      "key": "result",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "JWT bắt buộc",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{key}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/checkin/verify",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tourId\": \"tour-101\",\n  \"questId\": \"quest-201\",\n  \"latitude\": 21.0278,\n  \"longitude\": 105.8355,\n  \"accuracy\": 5,\n  \"capturedAt\": \"{{captured}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('key',pm.variables.replaceIn('{{$guid}}'));",
+              "pm.collectionVariables.set('captured',new Date(Date.now()+0).toISOString());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\",()=>pm.response.to.have.status(401));",
+              "pm.test(\"Reason\",()=>pm.expect(pm.response.json().error.code).to.equal(\"UNAUTHORIZED\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Organizer không có quyền check-in",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{key}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{organizerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/checkin/verify",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tourId\": \"tour-101\",\n  \"questId\": \"quest-201\",\n  \"latitude\": 21.0278,\n  \"longitude\": 105.8355,\n  \"accuracy\": 5,\n  \"capturedAt\": \"{{captured}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('key',pm.variables.replaceIn('{{$guid}}'));",
+              "pm.collectionVariables.set('captured',new Date(Date.now()+0).toISOString());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\",()=>pm.response.to.have.status(403));",
+              "pm.test(\"Reason\",()=>pm.expect(pm.response.json().error.code).to.equal(\"FORBIDDEN\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chưa tham gia tour",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{key}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{guestToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/checkin/verify",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tourId\": \"tour-101\",\n  \"questId\": \"quest-201\",\n  \"latitude\": 21.0278,\n  \"longitude\": 105.8355,\n  \"accuracy\": 5,\n  \"capturedAt\": \"{{captured}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('key',pm.variables.replaceIn('{{$guid}}'));",
+              "pm.collectionVariables.set('captured',new Date(Date.now()+0).toISOString());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\",()=>pm.response.to.have.status(403));",
+              "pm.test(\"Reason\",()=>pm.expect(pm.response.json().error.code).to.equal(\"NOT_PARTICIPANT\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Quest không hoạt động",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{key}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/checkin/verify",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tourId\": \"tour-101\",\n  \"questId\": \"quest-202\",\n  \"latitude\": 21.0278,\n  \"longitude\": 105.8355,\n  \"accuracy\": 5,\n  \"capturedAt\": \"{{captured}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('key',pm.variables.replaceIn('{{$guid}}'));",
+              "pm.collectionVariables.set('captured',new Date(Date.now()+0).toISOString());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 422\",()=>pm.response.to.have.status(422));",
+              "pm.test(\"Reason\",()=>pm.expect(pm.response.json().error.code).to.equal(\"INVALID_QUEST\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POI không hoạt động",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{key}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/checkin/verify",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tourId\": \"tour-101\",\n  \"questId\": \"quest-203\",\n  \"latitude\": 21.0278,\n  \"longitude\": 105.8355,\n  \"accuracy\": 5,\n  \"capturedAt\": \"{{captured}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('key',pm.variables.replaceIn('{{$guid}}'));",
+              "pm.collectionVariables.set('captured',new Date(Date.now()+0).toISOString());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 422\",()=>pm.response.to.have.status(422));",
+              "pm.test(\"Reason\",()=>pm.expect(pm.response.json().error.code).to.equal(\"POI_INACTIVE\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ngoài vùng",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{key}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/checkin/verify",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tourId\": \"tour-101\",\n  \"questId\": \"quest-201\",\n  \"latitude\": 22,\n  \"longitude\": 105.8355,\n  \"accuracy\": 5,\n  \"capturedAt\": \"{{captured}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('key',pm.variables.replaceIn('{{$guid}}'));",
+              "pm.collectionVariables.set('captured',new Date(Date.now()+0).toISOString());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 422\",()=>pm.response.to.have.status(422));",
+              "pm.test(\"Reason\",()=>pm.expect(pm.response.json().error.code).to.equal(\"GEOFENCE_OUT_OF_RANGE\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sai số cao",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{key}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/checkin/verify",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tourId\": \"tour-101\",\n  \"questId\": \"quest-201\",\n  \"latitude\": 21.0278,\n  \"longitude\": 105.8355,\n  \"accuracy\": 120,\n  \"capturedAt\": \"{{captured}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('key',pm.variables.replaceIn('{{$guid}}'));",
+              "pm.collectionVariables.set('captured',new Date(Date.now()+0).toISOString());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 422\",()=>pm.response.to.have.status(422));",
+              "pm.test(\"Reason\",()=>pm.expect(pm.response.json().error.code).to.equal(\"GPS_INACCURATE\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tọa độ cũ",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{key}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/checkin/verify",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tourId\": \"tour-101\",\n  \"questId\": \"quest-201\",\n  \"latitude\": 21.0278,\n  \"longitude\": 105.8355,\n  \"accuracy\": 5,\n  \"capturedAt\": \"{{captured}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('key',pm.variables.replaceIn('{{$guid}}'));",
+              "pm.collectionVariables.set('captured',new Date(Date.now()+-300000).toISOString());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 422\",()=>pm.response.to.have.status(422));",
+              "pm.test(\"Reason\",()=>pm.expect(pm.response.json().error.code).to.equal(\"INVALID_TIME\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Check-in hợp lệ",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{key}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/checkin/verify",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tourId\": \"tour-101\",\n  \"questId\": \"quest-201\",\n  \"latitude\": 21.0278,\n  \"longitude\": 105.8355,\n  \"accuracy\": 5,\n  \"capturedAt\": \"{{captured}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('key',pm.variables.replaceIn('{{$guid}}'));",
+              "pm.collectionVariables.set('captured',new Date(Date.now()+0).toISOString());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('result',pm.response.text());"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Replay",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{key}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/checkin/verify",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tourId\": \"tour-101\",\n  \"questId\": \"quest-201\",\n  \"latitude\": 21.0278,\n  \"longitude\": 105.8355,\n  \"accuracy\": 5,\n  \"capturedAt\": \"{{captured}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": []
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+              "pm.test('Original response',()=>pm.expect(pm.response.text()).to.equal(pm.collectionVariables.get('result')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Khóa cũ khác payload",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{key}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/checkin/verify",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tourId\": \"tour-101\",\n  \"questId\": \"quest-201\",\n  \"latitude\": 21.0278,\n  \"longitude\": 105.8355,\n  \"accuracy\": 9,\n  \"capturedAt\": \"{{captured}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": []
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));",
+              "pm.test(\"Reason\",()=>pm.expect(pm.response.json().error.code).to.equal(\"KEY_REUSED\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Đã hoàn thành",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{key}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/checkin/verify",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tourId\": \"tour-101\",\n  \"questId\": \"quest-201\",\n  \"latitude\": 21.0278,\n  \"longitude\": 105.8355,\n  \"accuracy\": 5,\n  \"capturedAt\": \"{{captured}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('key',pm.variables.replaceIn('{{$guid}}'));",
+              "pm.collectionVariables.set('captured',new Date(Date.now()+0).toISOString());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));",
+              "pm.test(\"Reason\",()=>pm.expect(pm.response.json().error.code).to.equal(\"QUEST_COMPLETED\"));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

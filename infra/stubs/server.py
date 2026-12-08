@@ -2,6 +2,7 @@
 import json
 import re
 import sqlite3
+from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
@@ -53,6 +54,17 @@ class Handler(BaseHTTPRequestHandler):
                 db.execute("INSERT OR IGNORE INTO receipts VALUES (?,?)",(key,payload))
                 if db.execute("SELECT payload FROM receipts WHERE id=?",(key,)).fetchone()[0] != payload:
                     return self.error(409,"EVENT_CONFLICT","Sự kiện xung đột.")
+            # An operator arms this one-shot fault inside the demo container.
+            # Drop the reply only after the receipt transaction has committed.
+            if re.fullmatch(r"lost-ack-[0-9a-f]{32}", event["userId"]):
+                marker = Path("/tmp") / event["userId"]
+                try:
+                    marker.unlink()
+                except FileNotFoundError:
+                    pass
+                else:
+                    self.close_connection = True
+                    return
             self.ok(dict(tourProgressPercent=33.3,questStatus="COMPLETED",unlockedContentIds=["cnt-001"],isTourCompleted=False))
         except (ValueError, TypeError, KeyError):
             self.error(400,"BAD_REQUEST","Sự kiện không đúng định dạng.")

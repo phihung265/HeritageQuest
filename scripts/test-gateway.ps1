@@ -1,9 +1,8 @@
-param([string]$BaseUrl='http://localhost:8080')
+param([string]$BaseUrl='http://localhost:8080', [string]$UserId=('test-'+[Guid]::NewGuid().ToString('N')))
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.Net.Http
 $http=[Net.Http.HttpClient]::new()
-$user='test-'+[Guid]::NewGuid().ToString('N')
-$token=& "$PSScriptRoot/token.ps1" -UserId $user
+$token=& "$PSScriptRoot/token.ps1" -UserId $UserId
 $key=[Guid]::NewGuid().ToString()
 $payload=@{tourId='tour-101';questId='quest-201';latitude=21.0278;longitude=105.8355;accuracy=4;capturedAt=[DateTimeOffset]::UtcNow.ToString('o')} | ConvertTo-Json
 function Send-Visit($jwt,$body,$expected) {
@@ -23,7 +22,7 @@ function Send-Visit($jwt,$body,$expected) {
 try {
     $null=Send-Visit '' $payload 401
     $null=Send-Visit 'bad.token.value' $payload 401
-    $organizer=& "$PSScriptRoot/token.ps1" -UserId $user -Role ORGANIZER
+    $organizer=& "$PSScriptRoot/token.ps1" -UserId $UserId -Role ORGANIZER
     $null=Send-Visit $organizer $payload 403
     $first=Send-Visit $token $payload 201
     $second=Send-Visit $token $payload 201

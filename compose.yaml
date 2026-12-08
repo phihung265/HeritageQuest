@@ -58,6 +58,10 @@ services:
     volumes:
       - ./infra/stubs:/stubs:ro
       - fixture-state:/state
+  web:
+    build: ./web
+    depends_on: [gateway]
+    ports: ["127.0.0.1:${WEB_PORT:-5173}:80"]
 volumes:
   fixture-state:
   heritage-data:

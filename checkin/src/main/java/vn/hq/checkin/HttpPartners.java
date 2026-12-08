@@ -70,7 +70,10 @@ class HttpPartners implements Partners, ProgressClient {
         return p;
     }
     public void send(Map<String,Object> event) {
+        byte[] payload;
+        try { payload=mapper.writeValueAsBytes(event); }
+        catch (com.fasterxml.jackson.core.JsonProcessingException e) { throw new IllegalStateException(e); }
         data(client.post().uri(progress+"/internal/v1/progress/check-in")
-                .header("Idempotency-Key",event.get("checkInId").toString()).body(event));
+                .header("Idempotency-Key",event.get("checkInId").toString()).contentLength(payload.length).body(payload));
     }
 }

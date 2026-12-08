@@ -21,9 +21,15 @@ Chạy setup một lần để tạo .env. Chờ SQL healthy, db-init thoát 0 v
 docker compose exec -T fixtures python /stubs/test_checkin.py
 ./scripts/test-gateway.ps1
 ./scripts/test-recovery.ps1
+./scripts/test-recovery.ps1 -LostReply
 ```
 
-Build image Check-in chạy toàn bộ JUnit. Test đầu gửi song song qua mạng nội bộ vào Check-in và kiểm tra SQL-backed idempotency. Test thứ hai đi qua Gateway. Test cuối tạm dừng riêng **progress-fixture**, xác nhận row đã commit, bật lại fixture rồi kiểm tra receipt. Chỉ chạy bài này ở môi trường demo. Để chạy Postman, làm theo [kịch bản 12 bước và 7 lỗi](docs/demo.md) với [collection](postman/HeritageQuest.postman_collection.json).
+Build image Check-in chạy toàn bộ JUnit. Test đầu gửi song song qua mạng nội bộ vào Check-in và kiểm tra SQL-backed idempotency. Test thứ hai đi qua Gateway. Hai lệnh phục hồi dùng Progress stub của Compose:
+
+- Chạy mặc định để dừng stub, kiểm tra SQL đã lưu check-in, bật stub rồi chờ worker đồng bộ.
+- Chạy với `-LostReply` để thử trường hợp stub đã ghi nhận check-in nhưng kết nối bị đóng trước khi trả kết quả. Tình huống này chỉ tác động tới user riêng của lần thử. Nếu vừa cập nhật mã stub trên một stack đang chạy, chạy `docker compose restart progress-fixture` để nạp lại.
+
+Cả hai bài kiểm tra đều yêu cầu SQL báo SYNCED sau ít nhất hai lần gửi và phía nhận có đúng một bản ghi cùng checkInId. Để chạy Postman, làm theo [kịch bản 12 bước và 7 lỗi](docs/demo.md) với [collection](postman/HeritageQuest.postman_collection.json).
 
 ## Dữ liệu và phục hồi
 SQL Server giữ năm DB logic trong volume. Check-in dùng login hq_checkin, chỉ đọc/ghi HQ_CheckIn. db-init tạo DB và schema theo cách chạy lại được. Dùng `docker compose down` để dừng. Giữ .env đi cùng volume.
@@ -41,6 +47,8 @@ WHERE checkInId=@checkInId AND syncState='REVIEW';
 Nếu đã xử lý, đối chiếu user, tour, quest, POI và số điểm với chủ Progress trước khi đánh dấu SYNCED. Việc gửi lại luôn giữ nguyên checkInId.
 
 ## Thay stub bằng service thật
+
+**Kiểm tra dữ liệu với Quang Huy.** Chạy `./scripts/test-tour.ps1` để kiểm tra TOUR_URL hiện tại. Dùng `-BaseUrl` kèm URL Quang Huy bàn giao để thử service thật trước khi thay cấu hình. Mặc định script kiểm tra user usr-888 đã tham gia tour-101, quest-201 đang hoạt động và trỏ tới poi-001. Có thể truyền TourId, QuestId, UserId và ExpectedPoiId khác theo bộ dữ liệu nhóm thống nhất.
 
 **Lần ráp đầu với POI.** Nhờ Long cung cấp base URL và một POI đang hoạt động. Từ thư mục repo, chạy `./scripts/test-poi.ps1 -BaseUrl http://host.docker.internal:8081 -PoiId poi-001` (thay cổng ví dụ bằng cổng thực). Lệnh gọi API geofence từ mạng Docker và in tọa độ, bán kính để đối chiếu. Chạy `./scripts/test-poi.ps1` để kiểm tra URL mà Check-in đang dùng. Khi kết quả đúng với dữ liệu của Long, đặt POI_URL trong .env, nạp lại cấu hình như dưới đây, rồi thử check-in ngoài vùng và trong vùng. Giữ Tour và Progress ở stub trong lần ráp này.
 

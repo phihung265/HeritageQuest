@@ -6,11 +6,18 @@ function New-LocalSecret {
     $rng.GetBytes($bytes)
     'Hq9_' + [BitConverter]::ToString($bytes).Replace('-', '')
 }
-# CreateNew protects existing credentials across repeated runs.
+if (Test-Path -LiteralPath $target) {
+    try {
+        if (-not (Select-String -LiteralPath $target -Pattern '^REWARD_DB_PASSWORD=' -Quiet)) {
+            Add-Content -LiteralPath $target -Value ([string][char]10 + "REWARD_DB_PASSWORD=$(New-LocalSecret)")
+        }
+    } finally { $rng.Dispose() }
+    return
+}
 $stream = [IO.File]::Open($target, 'CreateNew', 'Write', 'None')
 try {
     $writer = [IO.StreamWriter]::new($stream)
-    foreach ($name in 'MSSQL_SA_PASSWORD','CHECKIN_DB_PASSWORD','JWT_SECRET') {
+    foreach ($name in 'MSSQL_SA_PASSWORD','CHECKIN_DB_PASSWORD','JWT_SECRET','REWARD_DB_PASSWORD') {
         $writer.WriteLine("$name=$(New-LocalSecret)")
     }
     $writer.Dispose()

@@ -1,2 +1,16 @@
 *{box-sizing:border-box}body{margin:0;background:#f5f3ea;color:#163e32;font:16px/1.5 'Source Sans 3',system-ui,sans-serif}header{background:#173c32;color:#fff;padding:18px clamp(20px,5vw,80px);font:600 23px Georgia,serif}main{display:grid;grid-template-columns:minmax(280px,370px) 1fr;gap:4vw;max-width:1500px;margin:auto;padding:6vh 5vw}.tour{font-size:.84rem;text-transform:uppercase;letter-spacing:.1em;color:#586456}h1{font:500 clamp(2.7rem,5vw,4.8rem)/1.03 Georgia,serif;margin:12px 0 24px}form,label,input{display:block}input{border:1px solid #87978a;background:white;padding:12px;width:100%;border-radius:5px}button{font:inherit;font-weight:600;padding:12px 18px;margin:12px 8px 0 0;border:0;border-radius:6px;background:#17654e;color:white;cursor:pointer}button:disabled{opacity:.52;cursor:default}.quiet{color:#315545;background:transparent}.map{height:66vh;min-height:340px;background:#e5ebe0;border:1px solid #bdc9bc;border-radius:10px}p[role=status]{overflow-wrap:anywhere}@media(max-width:760px){main{grid-template-columns:1fr;padding:20px}.map{height:48vh}}
 .gps-demo{margin:18px 0 12px;padding:4px 12px 12px;border:1px solid #a2b2a6;border-radius:6px}.gps-demo legend{padding:0 5px}.gps-demo button{background:#e2ebe2;color:#173c32;margin-top:4px}
+
+.reward-panel {grid-column: 1 / -1; padding: clamp(16px, 4vw, 32px); background: #fff; border: 1px solid #bdc9bc; border-radius: 10px; min-width: 0}
+.reward-panel h2 {margin: 0; font: 600 2rem Georgia, serif}
+.reward-panel nav {margin-bottom: 20px}
+.reward-panel nav button[aria-pressed="false"] {color: #173c32; background: #e5ebe0}
+.reward-panel table {width: 100%; border-collapse: collapse}
+.reward-panel th, .reward-panel td {padding: 8px; text-align: left; border-bottom: 1px solid #dce2d9}
+.reward-panel td button {margin: 0}
+.reward-panel .reward-user {overflow-wrap: anywhere}
+.reward-panel fieldset {border: 0; padding: 0; margin: 0; max-width: 500px}
+.reward-panel label {margin-bottom: 12px}
+.reward-panel select {display: block; width: 100%; padding: 8px}
+.reward-panel .reward-check {display: flex; align-items: center; gap: 8px}
+.reward-panel .reward-check input {width: auto}

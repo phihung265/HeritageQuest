@@ -7,7 +7,7 @@ IF DB_ID('HQ_CheckIn') IS NULL EXEC('CREATE DATABASE HQ_CheckIn');
 GO
 IF DB_ID('HQ_Progress') IS NULL EXEC('CREATE DATABASE HQ_Progress');
 GO
-IF DB_ID('HQ_Reward') IS NULL EXEC('CREATE DATABASE HQ_Reward');
+IF DB_ID('HQ_Reward') IS NULL EXEC('CREATE DATABASE HQ_Reward COLLATE Latin1_General_100_BIN2');
 GO
 IF SUSER_ID('hq_checkin') IS NULL CREATE LOGIN hq_checkin WITH PASSWORD = '$(CheckinPassword)';
 GO

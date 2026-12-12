@@ -55,16 +55,13 @@ if (Tour đã hoàn thành
     + ghi lịch sử CONTENT_UNLOCKED;
   else (không)
   endif
-  :Tạo outbox trao thưởng TOUR;
 else (không)
 endif
-if (earnedPoints > 0?) then (có)
-  :Tạo outbox trao thưởng QUEST;
-else (không)
-endif
+:Tạo một outbox chứa earnedPoints,
+isTourCompleted và UUID v4;
 :Lưu processed_checkins
 (response JSON để replay);
-:Gửi ngay các outbox vừa tạo
+:Gửi yêu cầu đã lưu
 sang Reward Service;
 if (Gửi thành công?) then (có)
   :Outbox = SENT

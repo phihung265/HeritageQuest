@@ -186,5 +186,25 @@ BEGIN
 END
 GO
 
+-- Older builds queued separate QUEST and TOUR requests for the same check-in.
+-- Give both rows the same UUID and grant so a retry returns the same receipt.
+;WITH legacy AS (
+    SELECT id, user_id, tour_id, quest_id, JSON_VALUE(payload_json, '$.checkInId') AS check_in_id,
+           MIN(id) OVER (PARTITION BY JSON_VALUE(payload_json, '$.checkInId')) AS grant_key,
+           MAX(points) OVER (PARTITION BY JSON_VALUE(payload_json, '$.checkInId')) AS earned_points,
+           MAX(CASE WHEN reward_type = 'TOUR' THEN 1 ELSE 0 END)
+               OVER (PARTITION BY JSON_VALUE(payload_json, '$.checkInId')) AS tour_completed
+    FROM dbo.reward_outbox
+    WHERE JSON_VALUE(payload_json, '$.checkInId') IS NOT NULL
+)
+UPDATE o SET payload_json = (
+    SELECT l.grant_key AS idempotencyKey, l.check_in_id AS [grant.checkInId],
+           l.user_id AS [grant.userId], l.tour_id AS [grant.tourId], l.quest_id AS [grant.questId],
+           l.earned_points AS [grant.earnedPoints], CAST(l.tour_completed AS bit) AS [grant.isTourCompleted]
+    FOR JSON PATH, WITHOUT_ARRAY_WRAPPER
+)
+FROM dbo.reward_outbox o JOIN legacy l ON l.id = o.id;
+GO
+
 PRINT N'Đã tạo xong database heritage_progress và 8 bảng.';
 GO

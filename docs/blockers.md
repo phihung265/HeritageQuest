@@ -1,4 +1,18 @@
 # Phụ thuộc để chạy tích hợp thật
+
+## Bàn giao ngày 12/12/2026
+
+| Phần việc | Kết quả và đầu vào cho lần ráp tiếp theo |
+|---|---|
+| Check-in, Progress, Reward | Đã nối qua Gateway và SQL Server. Một check-in gửi lại vẫn cấp 50 điểm. Reward trả lại cùng transactionId khi Progress gửi lại cùng UUID và payload. Nhiệm vụ cuối 0 điểm vẫn cấp huy hiệu hoàn thành tour. |
+| POI · Kim Hải Long | Cần URL hoặc image có API geofence, mã POI, tọa độ và bán kính. Chạy `./scripts/test-poi.ps1 -BaseUrl <URL> -PoiId <ID>` từ mạng Docker. |
+| Tour · Nguyễn Quang Huy | Cần URL hoặc image cùng bộ user, tour, quest và POI trùng với dữ liệu POI bàn giao. Kiểm tra quyền tham gia, nhiệm vụ đang hoạt động và số điểm bằng `./scripts/test-tour.ps1`. Chốt cách Tour báo nhiệm vụ sai thứ tự. |
+| Ráp hệ thống · Hoàng Nguyễn Phi Hùng | Thay `POI_URL` và `TOUR_URL` bằng địa chỉ đã kiểm tra. Chạy lại check-in trong và ngoài vùng, đối chiếu tiến độ, điểm và huy hiệu qua Gateway. Bộ fixture đã kiểm tra dùng `tour-101 / quest-201 / poi-001`, 50 điểm và bán kính 50 m. |
+
+**Kết quả thử phục hồi ngày 12/12.** Khi Reward dừng, Progress ghi nhận nhiệm vụ và lưu sự kiện `REWARD_FAILED`. Sau khi Reward hoạt động trở lại, scheduler tự gửi lại yêu cầu đã lưu. API `/api/v1/rewards/me` trả đúng 50 điểm. Có thể chạy lại bằng `./scripts/test-reward-handoff.ps1 -Recovery` trên stack demo tích hợp.
+
+## Mốc bàn giao ban đầu
+
 | Chủ phần việc | Bàn giao cần thiết | Cần trước |
 |---|---|---|
 | Kim Hải Long | POI image, URL public và API geofence với POI active/inactive có dữ liệu mẫu | 14/12 |

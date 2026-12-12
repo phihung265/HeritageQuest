@@ -46,9 +46,11 @@ class RewardOutboxServiceTest {
 
     private RewardOutboxService outboxService;
 
-    private static final String PAYLOAD_JSON = "{\"userId\":\"usr-888\",\"tourId\":\"tour-101\","
-            + "\"questId\":\"quest-201\",\"checkInId\":\"chk-1001\",\"points\":50,"
-            + "\"rewardType\":\"QUEST\",\"idempotencyKey\":\"key-1:quest\"}";
+    private static final String PAYLOAD_JSON = """
+            {"idempotencyKey":"a39eb49e-991c-4c1d-8089-50f844fa649a","grant":{
+            "userId":"usr-888","tourId":"tour-101","questId":"quest-201","checkInId":"chk-1001",
+            "earnedPoints":50,"isTourCompleted":false}}
+            """;
 
     @BeforeEach
     void setUp() {
@@ -120,8 +122,8 @@ class RewardOutboxServiceTest {
         ArgumentCaptor<com.heritagequest.progress.dto.RewardGrantRequest> bodyCaptor =
                 ArgumentCaptor.forClass(com.heritagequest.progress.dto.RewardGrantRequest.class);
         verify(rewardServiceClient).grantReward(headerCaptor.capture(), bodyCaptor.capture());
-        assertEquals("key-1:quest", headerCaptor.getValue());
-        assertEquals(headerCaptor.getValue(), bodyCaptor.getValue().getIdempotencyKey());
+        assertEquals("a39eb49e-991c-4c1d-8089-50f844fa649a", headerCaptor.getValue());
+        assertEquals(50, bodyCaptor.getValue().earnedPoints());
     }
 
     // ------------------------------------------------------------------
@@ -142,7 +144,7 @@ class RewardOutboxServiceTest {
         ArgumentCaptor<String> headerCaptor = ArgumentCaptor.forClass(String.class);
         verify(rewardServiceClient, org.mockito.Mockito.times(2))
                 .grantReward(headerCaptor.capture(), any());
-        assertEquals(List.of("key-1:quest", "key-1:quest"), headerCaptor.getAllValues());
+        assertEquals(List.of("a39eb49e-991c-4c1d-8089-50f844fa649a", "a39eb49e-991c-4c1d-8089-50f844fa649a"), headerCaptor.getAllValues());
         assertEquals(OutboxStatus.SENT, o.getStatus());
     }
 

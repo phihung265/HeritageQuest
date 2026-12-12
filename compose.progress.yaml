@@ -22,6 +22,8 @@ services:
   progress:
     build: ./progress
     depends_on:
+      reward-service:
+        condition: service_started
       progress-init:
         condition: service_completed_successfully
     environment:

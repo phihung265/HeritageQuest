@@ -46,11 +46,11 @@ flowchart LR
     C -->|GET verify| T
     C -->|GET geofence| P
     C -->|POST check-in| H
-    H -. Trao thưởng theo thiết kế .-> R
+    H -->|POST grant, gửi lại qua outbox| R
     P --- PD[(HQ_POIContent)]
     T --- TD[(HQ_TourQuest)]
     C --- CD[(HQ_CheckIn)]
-    H --- HD[(HQ_Progress)]
+    H --- HD[(heritage_progress)]
     R --- RD[(HQ_Reward)]
 ```
 
@@ -79,13 +79,15 @@ flowchart LR
         G --> C[Check-in]
         G --> F[fixtures]
         G --> H[progress-fixture]
+        G --> R[Reward]
+        R --> S
         C --> F
         C --> H
         C --> S[SQL Server 2022]
         Init[db-init] --> S
-        S --- Vol[(Volume năm database)]
+        S --- Vol[(Volume dữ liệu)]
         H --- Receipt[(Volume receipt demo)]
     end
 ```
 
-Hai container fixture phục vụ demo. Đường Progress sang Reward trong sơ đồ SOA thuộc phần bàn giao của chủ Progress và Reward.
+Với `compose.progress.yaml`, Gateway và Check-in gọi Progress thật trên cổng nội bộ 8083. Progress ghi tiến độ và yêu cầu trao thưởng trong cùng transaction, rồi gửi yêu cầu đến Reward trên cổng 8085. Tour và POI dùng dữ liệu mẫu của `fixtures` cho đến khi cấu hình URL của hai service.

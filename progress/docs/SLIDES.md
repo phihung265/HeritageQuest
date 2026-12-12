@@ -52,7 +52,7 @@
 ## Slide 9 — Tích hợp Reward Service: outbox + retry
 - Vấn đề: Reward Service có thể timeout / chết đúng lúc trao thưởng → không được mất yêu cầu.
 - Giải pháp: Transactional Outbox — tạo bản ghi PENDING trong cùng transaction với check-in, gửi ngay sau đó; thất bại thì scheduler retry theo backoff 1p → 5p → 15p → 1h, tối đa 5 lần rồi DEAD, có API retry tay.
-- Lưu ý trung thực: endpoint grant của Reward Service **chưa có trong contract v1.0** — hiện dùng endpoint giả định, cần chủ Reward Service chốt lại (ghi rõ trong README).
+- Progress gọi `POST /internal/v1/rewards/grant`. Mỗi lần thử lại dùng cùng UUID v4 ở header Idempotency-Key. Reward trả về giao dịch đã ghi.
 
 ## Slide 10 — Giao diện Tourist
 - Chụp màn hình giao diện (chạy local ở cổng 8083): chọn tour, thanh tiến độ %, danh sách nhiệm vụ với chip trạng thái, thẻ nội dung đã mở khóa, dòng thời gian lịch sử.
@@ -71,7 +71,7 @@
 5. (Nếu Reward Service đã chạy) kiểm tra bảng reward_outbox: trạng thái SENT.
 
 ## Slide 13 — Khó khăn & hướng phát triển
-- Khó khăn: endpoint trao thưởng của Reward Service chưa chốt trong contract v1.0; tổng số quest của tour không có trong payload check-in nên phải thêm bảng + API riêng.
+- Tour cung cấp tổng số nhiệm vụ qua API cập nhật quest-count để Progress tính phần trăm hoàn thành.
 - Hướng phát triển: thêm event-driven (message broker) thay cho gọi Feign đồng bộ; thêm bảng xếp hạng (leaderboard) theo điểm; thông báo realtime khi mở khóa nội dung.
 - Cảm ơn thầy cô và các bạn — phần hỏi đáp.
 
@@ -80,4 +80,4 @@
 ## Ghi chú cho người trình bày
 - Khi nói về outbox, nhấn mạnh "không mất yêu cầu trao thưởng" — đó là điểm kỹ thuật chính của phần này.
 - Khi bị hỏi "sao không gọi thẳng Reward Service luôn?", trả lời: gọi thẳng thì lúc Reward Service chết là mất yêu cầu; outbox đảm bảo yêu cầu được lưu trước rồi mới gửi, gửi lỗi thì retry sau.
-- Khi bị hỏi về endpoint grant giả định: thừa nhận rõ là giả định, đã ghi trong README và đang chờ chủ Reward Service chốt — không nói dối là đã chốt.
+- Có thể chạy `scripts/test-reward-handoff.ps1` ở repo chung để minh họa kết quả trao thưởng qua Gateway.

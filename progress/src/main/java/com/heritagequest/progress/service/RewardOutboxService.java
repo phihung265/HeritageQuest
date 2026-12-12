@@ -125,13 +125,13 @@ public class RewardOutboxService {
     // ------------------------------------------------------------------
 
     private void sendOnce(RewardOutbox outbox) {
-        RewardGrantRequest payload = readPayload(outbox.getPayloadJson());
+        RewardGrantRequest.Queued payload = readPayload(outbox.getPayloadJson());
         outbox.setAttempts(outbox.getAttempts() + 1);
         try {
             // Gửi Idempotency-Key ở header theo Contract v1.0. Key lấy từ
             // payload đã lưu trong outbox nên mọi lần retry dùng đúng cùng
             // một key — Reward Service dựa vào đó để chống cấp thưởng 2 lần.
-            ApiResponse<?> response = rewardServiceClient.grantReward(payload.getIdempotencyKey(), payload);
+            ApiResponse<?> response = rewardServiceClient.grantReward(payload.idempotencyKey(), payload.grant());
             if (response != null && response.isSuccess()) {
                 outbox.setStatus(OutboxStatus.SENT);
                 outbox.setLastError(null);
@@ -188,9 +188,9 @@ public class RewardOutboxService {
         historyRepository.save(history);
     }
 
-    private RewardGrantRequest readPayload(String json) {
+    private RewardGrantRequest.Queued readPayload(String json) {
         try {
-            return objectMapper.readValue(json, RewardGrantRequest.class);
+            return objectMapper.readValue(json, RewardGrantRequest.Queued.class);
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("Không đọc được payload trao thưởng đã lưu", e);
         }

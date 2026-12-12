@@ -48,6 +48,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Service lõi của Progress Service: xử lý check-in, tính % tour, mở khóa
@@ -186,17 +187,7 @@ public class ProgressService {
         }
 
         // 8. Tạo outbox trao thưởng (gửi ngay ở bước sau, ngoài transaction).
-        List<String> outboxIds = new ArrayList<>();
-        if (request.getEarnedPoints() != null && request.getEarnedPoints() > 0) {
-            outboxIds.add(createRewardOutbox(request, RewardType.QUEST, request.getEarnedPoints(),
-                    idempotencyKey + ":quest"));
-        }
-        if (tourCompleted) {
-            // Phần thưởng hoàn thành tour: points = 0 — mức thưởng do Reward Service
-            // tự quyết theo quy tắc của họ (xem README — mục "Giả định cần chốt").
-            outboxIds.add(createRewardOutbox(request, RewardType.TOUR, 0,
-                    idempotencyKey + ":tour"));
-        }
+        List<String> outboxIds = List.of(createRewardOutbox(request, tourCompleted));
 
         // 9. Lưu response để replay khi trùng Idempotency-Key.
         CheckInResponseData data = new CheckInResponseData(percent, QuestStatus.COMPLETED.name(),
@@ -372,16 +363,16 @@ public class ProgressService {
         }
     }
 
-    private String createRewardOutbox(CheckInRequest request, RewardType rewardType, int points,
-                                      String rewardIdempotencyKey) {
-        RewardGrantRequest payload = new RewardGrantRequest(
-                request.getUserId(), request.getTourId(), request.getQuestId(),
-                request.getCheckInId(), points, rewardType.name(), rewardIdempotencyKey);
+    private String createRewardOutbox(CheckInRequest request, boolean tourCompleted) {
+        int points = request.getEarnedPoints();
+        RewardGrantRequest grant = new RewardGrantRequest(request.getUserId(), request.getTourId(),
+                request.getQuestId(), request.getCheckInId(), points, tourCompleted);
+        var payload = new RewardGrantRequest.Queued(UUID.randomUUID().toString(), grant);
         RewardOutbox outbox = new RewardOutbox();
         outbox.setUserId(request.getUserId());
         outbox.setTourId(request.getTourId());
         outbox.setQuestId(request.getQuestId());
-        outbox.setRewardType(rewardType);
+        outbox.setRewardType(tourCompleted ? RewardType.TOUR : RewardType.QUEST);
         outbox.setPoints(points);
         try {
             outbox.setPayloadJson(objectMapper.writeValueAsString(payload));
@@ -393,7 +384,7 @@ public class ProgressService {
         RewardOutbox saved = rewardOutboxRepository.save(outbox);
         addHistory(request.getUserId(), request.getTourId(), request.getQuestId(),
                 EventType.REWARD_REQUESTED,
-                "Đã tạo yêu cầu trao thưởng (" + rewardType.name() + ")",
+                "Đã tạo yêu cầu trao thưởng (" + outbox.getRewardType().name() + ")",
                 "Yêu cầu trao " + points + " điểm đang chờ gửi sang Reward Service.");
         return saved.getId();
     }

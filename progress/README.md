@@ -9,16 +9,11 @@ Service quản lý **tiến độ tour, trạng thái nhiệm vụ, mở khóa n
 
 ---
 
-## ⚠ Giả định cần chốt với nhóm (đọc trước khi demo)
+## Tích hợp với Reward và Tour
 
-### 1. Endpoint trao thưởng của Reward Service — CHƯA CÓ TRONG CONTRACT v1.0
-Contract v1.0 không định nghĩa endpoint grant của Reward Service. Progress Service hiện gọi theo **endpoint giả định**:
+### 1. Trao thưởng sau check-in
 
-```
-POST http://reward-service:8085/internal/v1/rewards/grant
-```
-
-Body giả định (xem `dto/RewardGrantRequest.java`):
+Progress lưu một yêu cầu cho mỗi check-in, kể cả nhiệm vụ 0 điểm. Progress gọi `POST /internal/v1/rewards/grant` với header `Idempotency-Key` là UUID v4 được lưu trong outbox. Mọi lần gửi lại dùng cùng khóa và nội dung.
 
 ```json
 {
@@ -26,16 +21,12 @@ Body giả định (xem `dto/RewardGrantRequest.java`):
   "tourId": "tour-101",
   "questId": "quest-201",
   "checkInId": "chk-9999",
-  "points": 50,
-  "rewardType": "QUEST",
-  "idempotencyKey": "idem-...:quest"
+  "earnedPoints": 50,
+  "isTourCompleted": false
 }
 ```
 
-**Chủ Reward Service cần chốt endpoint này trước tuần ghép nối.** Nếu endpoint thật khác (đường dẫn, tên field, format response), chỉ cần sửa 2 chỗ: `client/RewardServiceClient.java` và `dto/RewardGrantRequest.java` — logic outbox/retry không đổi. Ngoài ra:
-- Phần thưởng hoàn thành tour (`rewardType: TOUR`) hiện gửi `points: 0` — mức thưởng hoàn thành tour do Reward Service tự quyết theo quy tắc của họ.
-- Khi Reward Service chưa chạy, các yêu cầu trao thưởng ở lại outbox trạng thái `PENDING`/`FAILED` và scheduler sẽ tự retry khi service lên — **không mất yêu cầu nào**.
-
+Khi nhiệm vụ cuối hoàn thành, cùng yêu cầu mang `isTourCompleted: true` để Reward xét huy hiệu hoàn thành tour. Khi nâng cấp DB cũ, chạy lại `schema.sql` để chuyển các payload đã lưu. Compose tích hợp chạy bước này trong job `progress-init`. Các bản ghi `DEAD` vẫn có thể gửi lại qua API retry nội bộ.
 ### 2. Tổng số quest của tour — đề xuất đưa vào contract v1.1
 Payload check-in (contract v1.0) không mang theo tổng số quest của tour, nên Progress Service dùng bảng `tour_quest_count` và endpoint nội bộ:
 
@@ -146,7 +137,7 @@ Check-in Service (đã xác thực 7 tiêu chí)
   → tính lại % tour (completed / total * 100, 1 chữ số thập phân)
   → áp quy tắc mở khóa (theo quest, rồi theo tour nếu hoàn thành tour)
   → ghi lịch sử trải nghiệm
-  → tạo outbox trao thưởng (QUEST, + TOUR nếu hoàn thành tour)
+  → tạo một yêu cầu trao thưởng chứa số điểm và trạng thái hoàn thành tour
   → lưu processed_checkins để replay
   → gửi ngay outbox sang Reward Service (Feign, connect 3s / read 5s)
   → lỗi → FAILED, scheduler retry sau (backoff 1p → 5p → 15p → 1h, tối đa 5 lần → DEAD)

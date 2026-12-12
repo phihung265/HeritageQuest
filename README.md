@@ -18,7 +18,7 @@ Chạy setup một lần để tạo .env. Chờ SQL healthy, db-init thoát 0 v
 
 ## Chạy với Progress Service
 
-Script setup tạo sẵn `PROGRESS_DB_PASSWORD`. Nếu dùng `.env` cũ, thêm biến này với một mật khẩu riêng dài 16–100 ký tự gồm chữ hoa, chữ thường, số và dấu gạch dưới. Giữ giá trị này cho các lần khởi động sau. Từ thư mục repo, chạy:
+Chạy lại `./scripts/setup.ps1` để bổ sung mật khẩu Progress và Reward còn thiếu trong `.env`. Từ thư mục repo, chạy:
 
 ```powershell
 docker compose -f compose.yaml -f compose.progress.yaml up -d --build
@@ -26,7 +26,9 @@ docker compose -f compose.yaml -f compose.progress.yaml up -d --build
 
 Khi các service đã khởi động, chạy `./scripts/test-progress.ps1` để gửi lại cùng một check-in qua Gateway và kiểm tra Progress ghi nhận một nhiệm vụ hoàn thành với 50 điểm.
 
-Cấu hình này nối Check-in và Gateway với Progress tại `http://progress:8083`. Job `progress-init` tạo schema, dữ liệu mẫu và tài khoản ứng dụng trên SQL Server của stack. Dùng JWT của cùng người dùng để gọi `GET /api/v1/progress/tours/tour-101` qua Gateway sau khi check-in. Đặt `REWARD_URL` trỏ đến Reward Service để chuyển yêu cầu trao thưởng trong outbox. Các bài thử phục hồi dùng fixture bên dưới chạy với `compose.yaml` mặc định.
+Cấu hình này nối Check-in và Gateway với Progress tại `http://progress:8083`. Job `progress-init` tạo schema, dữ liệu mẫu và tài khoản ứng dụng trên SQL Server của stack. Dùng JWT của cùng người dùng để gọi `GET /api/v1/progress/tours/tour-101` qua Gateway sau khi check-in. Progress gửi yêu cầu trao thưởng tới `http://reward-service:8085` mặc định. Xem điểm và huy hiệu qua Gateway ở `GET /api/v1/rewards/me`. Các bài thử phục hồi dùng fixture bên dưới chạy với `compose.yaml` mặc định.
+
+Chạy `./scripts/test-reward-handoff.ps1` để kiểm tra cùng một check-in gửi hai lần chỉ cấp 50 điểm. Trên stack demo, chạy thêm `./scripts/test-reward-handoff.ps1 -Recovery` để tạm dừng Reward, gửi check-in, khởi động lại Reward và chờ Progress tự gửi lại. Scheduler quét mỗi 5 phút.
 
 ## Thử lại các tiêu chí nghiệm thu
 

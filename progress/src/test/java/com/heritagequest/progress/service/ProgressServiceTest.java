@@ -217,11 +217,11 @@ class ProgressServiceTest {
     }
 
     // ------------------------------------------------------------------
-    // 4. Hoàn thành tour: mở khóa theo tour + tạo 2 outbox (QUEST + TOUR)
+    // 4. Hoàn thành tour: mở khóa theo tour + tạo một yêu cầu trao thưởng
     // ------------------------------------------------------------------
 
     @Test
-    void processCheckIn_tourCompleted_unlocksTourContentAndCreatesTwoOutboxes() {
+    void processCheckIn_zeroPointFinalQuest_unlocksTourContentAndCreatesOneGrant() throws Exception {
         when(processedCheckinRepository.findByIdempotencyKey("key-3")).thenReturn(Optional.empty());
         when(questProgressRepository.findByUserIdAndTourIdAndQuestId("usr-888", "tour-101", "quest-204"))
                 .thenReturn(Optional.empty());
@@ -242,13 +242,19 @@ class ProgressServiceTest {
         when(contentUnlockRepository.existsByUserIdAndContentId(anyString(), anyString())).thenReturn(false);
         stubOutboxSave();
 
-        ProgressService.CheckInResult result = progressService.processCheckIn(request("chk-1003", "quest-204", 50), "key-3");
+        ProgressService.CheckInResult result = progressService.processCheckIn(request("chk-1003", "quest-204", 0), "key-3");
 
         assertTrue(result.data().isTourCompleted());
         assertEquals(0, BigDecimal.valueOf(100.0).compareTo(result.data().getTourProgressPercent()));
         assertEquals(List.of("cnt-004-audio-khu-thai-hoc", "cnt-101-chung-nhan-van-mieu"),
                 result.data().getUnlockedContentIds());
-        assertEquals(2, result.outboxIdsToSend().size()); // QUEST + TOUR
+        assertEquals(1, result.outboxIdsToSend().size());
+        var outbox = ArgumentCaptor.forClass(RewardOutbox.class);
+        verify(rewardOutboxRepository).save(outbox.capture());
+        var queued = new ObjectMapper().readTree(outbox.getValue().getPayloadJson());
+        assertEquals(4, java.util.UUID.fromString(queued.required("idempotencyKey").asText()).version());
+        assertTrue(queued.required("grant").required("isTourCompleted").asBoolean());
+        assertEquals(0, queued.required("grant").required("earnedPoints").asInt());
 
         ArgumentCaptor<UserTourProgress> tourCaptor = ArgumentCaptor.forClass(UserTourProgress.class);
         verify(userTourProgressRepository).save(tourCaptor.capture());

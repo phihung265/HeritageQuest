@@ -1,0 +1,69 @@
+@startuml
+' HeritageQuest — Business Process Diagram
+' Luồng nghiệp vụ: Check-in -> Ghi nhận tiến độ -> Mở khóa nội dung -> Trao thưởng
+' Người vẽ: Đào Danh Huy (Progress Service) — HeritageQuest Nhóm 4
+' Xem bằng: https://www.plantuml.com/plantuml/ (paste file này) hoặc extension PlantUML trong VS Code.
+
+|Tourist|
+start
+:Tourist đến điểm di sản (POI)
+và mở app quét / check-in;
+|Check-in Service|
+:Nhận yêu cầu check-in;
+:Xác thực 7 tiêu chí
+(đăng ký tour, đúng thứ tự quest,
+geofence, thời gian, ...);
+if (Check-in hợp lệ?) then (không)
+  :Trả lỗi cho Tourist
+  (geofence / sai thứ tự / ...);
+  stop
+else (có)
+endif
+|Progress Service|
+:Ghi nhận check-in
+POST /internal/v1/progress/check-in
+(Idempotency-Key bắt buộc);
+if (Trùng Idempotency-Key?) then (có)
+  :Trả response đã lưu trước đó
+  (không cộng điểm 2 lần);
+  stop
+else (không)
+endif
+if (Quest đã COMPLETED trước đó?) then (có)
+  :Trả 409 CONFLICT;
+  stop
+else (không)
+endif
+:Đánh dấu quest COMPLETED
++ cộng điểm;
+:Tính lại % hoàn thành tour;
+if (Có nội dung đủ điều kiện mở khóa?) then (có)
+  :Mở khóa nội dung
+  (audio / ảnh tư liệu / chứng nhận);
+else (không)
+endif
+if (Tour đã hoàn thành?) then (có)
+  :Đánh dấu tour COMPLETED;
+  :Mở khóa nội dung hoàn thành tour;
+else (không)
+endif
+:Ghi lịch sử trải nghiệm;
+:Tạo yêu cầu trao thưởng (outbox);
+|Reward Service|
+:Gửi yêu cầu trao thưởng
+POST /internal/v1/rewards/grant;
+if (Reward Service phản hồi OK?) then (có)
+  :Cộng điểm / cấp huy hiệu cho user;
+  |Progress Service|
+  :Ghi lịch sử REWARD_GRANTED;
+else (không)
+  |Progress Service|
+  :Để outbox ở trạng thái PENDING/FAILED
+  Scheduler retry sau (1p, 5p, 15p, 1h),
+  tối đa 5 lần rồi DEAD;
+endif
+|Tourist|
+:Xem tiến độ tour, nội dung đã mở khóa
+và lịch sử trên giao diện Tourist;
+stop
+@enduml

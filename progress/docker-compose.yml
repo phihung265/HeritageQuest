@@ -1,0 +1,26 @@
+# HeritageQuest — Progress Service (docker-compose, chỉ service này)
+#
+# Chạy:  docker compose up --build
+# Dừng:  docker compose down
+#
+# SQL Server KHÔNG chạy trong compose này — dùng SQL Server sẵn có trên máy
+# (máy Huy đã có SQL Server local). Trỏ DB_URL tới host chứa SQL Server:
+#   - Chạy trên máy Windows (Docker Desktop): dùng host.docker.internal
+#     VD: DB_URL=jdbc:sqlserver://host.docker.internal:1433;databaseName=heritage_progress;encrypt=true;trustServerCertificate=true
+#   - Chạy trên cùng mạng Docker với SQL Server container khác: dùng tên service đó.
+# Reward Service: nếu chưa chạy, để nguyên URL mặc định — các yêu cầu trao
+# thưởng sẽ ở lại outbox PENDING và scheduler tự retry khi Reward Service lên.
+
+services:
+  progress-service:
+    build: .
+    container_name: heritage-progress-service
+    ports:
+      - "8083:8083"
+    environment:
+      # Sửa 4 biến dưới đây theo môi trường của bạn (có thể đặt trong file .env).
+      DB_URL: jdbc:sqlserver://host.docker.internal:1433;databaseName=heritage_progress;encrypt=true;trustServerCertificate=true
+      DB_USERNAME: sa
+      DB_PASSWORD: ${DB_PASSWORD:-CHANGE_ME}
+      REWARD_SERVICE_URL: http://reward-service:8085
+    restart: unless-stopped

@@ -1,0 +1,26 @@
+# File mau: copy thanh application-local.properties va dien mat khau SQL Server cua ban.
+# KHONG commit file application-local.properties that (da co trong .gitignore).
+# =====================================================================
+# Cấu hình chạy LOCAL cho Huy (máy Windows + SQL Server local).
+#
+# Cách dùng (terminal, trong thư mục progress-service):
+#   .\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=local
+#   (hoặc chạy file jar với: java -jar target\progress-service-1.0.0.jar --spring.profiles.active=local)
+#
+# Đổi 2 dòng dưới theo SQL Server trên máy của bạn rồi lưu file này.
+# =====================================================================
+
+# --- Cách 1: SQL Server mặc định, cổng 1433 ---
+spring.datasource.url=jdbc:sqlserver://localhost:1433;databaseName=heritage_progress;encrypt=true;trustServerCertificate=true
+
+# --- Cách 2: SQL Server Express đặt tên instance (local)\SQLEXPRESS ---
+# (Bỏ dấu # ở dòng dưới và thêm # vào dòng Cách 1 nếu máy bạn dùng SQLEXPRESS.)
+# spring.datasource.url=jdbc:sqlserver://localhost;instanceName=SQLEXPRESS;databaseName=heritage_progress;encrypt=true;trustServerCertificate=true
+
+spring.datasource.username=sa
+# Điền mật khẩu sa của máy bạn (mật khẩu SQL Server local, KHÔNG commit file này
+# lên repo chung nếu đã đổi khác giá trị mẫu).
+spring.datasource.password=CHANGE_ME
+
+# --- Reward Service chạy local (khi bạn của nhóm chạy Reward Service ở cổng 8085) ---
+heritage.reward-service.url=http://localhost:8085

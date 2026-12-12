@@ -1,0 +1,88 @@
+@startuml
+' HeritageQuest — Activity Diagram: xử lý check-in trong Progress Service
+' Người vẽ: Đào Danh Huy — HeritageQuest Nhóm 4
+' Xem bằng: https://www.plantuml.com/plantuml/ hoặc extension PlantUML trong VS Code.
+
+|Check-in Service|
+start
+:Gửi POST /internal/v1/progress/check-in
+kèm header Idempotency-Key
+và body {checkInId, userId, tourId,
+questId, poiId, verifiedAt, earnedPoints};
+|Progress Service|
+:Validate body (Jakarta Validation);
+if (Body hợp lệ?) then (không)
+  :Trả 400 BAD_REQUEST
+  (envelope lỗi chuẩn);
+  stop
+else (có)
+endif
+:Tìm processed_checkins
+theo Idempotency-Key;
+if (Đã có key này?) then (có)
+  :Trả 200 + response đã lưu
+  (không xử lý lại);
+  stop
+else (không)
+endif
+:Tìm QuestProgress
+(user, tour, quest);
+if (Quest đã COMPLETED?) then (có)
+  :Trả 409 CONFLICT
+  (QUEST_ALREADY_COMPLETED);
+  stop
+else (không)
+endif
+:Lấy hoặc tạo UserTourProgress;
+:Đánh dấu quest COMPLETED
++ lưu earnedPoints, checkInId;
+:Đếm số quest COMPLETED
+và tính lại % tour;
+:Ghi lịch sử CHECKIN_COMPLETED;
+if (Có quy tắc mở khóa
+theo quest?) then (có)
+  :Tạo content_unlocks
+  + ghi lịch sử CONTENT_UNLOCKED;
+else (không)
+endif
+if (Tour đã hoàn thành
+(completed == total > 0)?) then (có)
+  :Đánh dấu tour COMPLETED;
+  :Ghi lịch sử TOUR_COMPLETED;
+  if (Có quy tắc mở khóa
+  theo tour?) then (có)
+    :Tạo content_unlocks
+    + ghi lịch sử CONTENT_UNLOCKED;
+  else (không)
+  endif
+  :Tạo outbox trao thưởng TOUR;
+else (không)
+endif
+if (earnedPoints > 0?) then (có)
+  :Tạo outbox trao thưởng QUEST;
+else (không)
+endif
+:Lưu processed_checkins
+(response JSON để replay);
+:Gửi ngay các outbox vừa tạo
+sang Reward Service;
+if (Gửi thành công?) then (có)
+  :Outbox = SENT
+  + ghi lịch sử REWARD_GRANTED;
+else (không)
+  :Outbox = FAILED, hẹn retry
+  theo backoff (1p, 5p, 15p, 1h);
+  note right
+    Scheduler chạy mỗi 5 phút
+    sẽ retry các bản ghi tới hạn.
+    Hết 5 lần → DEAD,
+    chờ retry tay qua API
+    POST /reward-outbox/{id}/retry.
+  end note
+endif
+:Trả 201 Created
+{success, data: {tourProgressPercent,
+questStatus, unlockedContentIds,
+isTourCompleted}, message};
+stop
+@enduml

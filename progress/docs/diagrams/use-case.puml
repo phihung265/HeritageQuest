@@ -1,0 +1,47 @@
+@startuml
+' HeritageQuest — Use Case Diagram (Progress Service)
+' Người vẽ: Đào Danh Huy — HeritageQuest Nhóm 4
+' Xem bằng: https://www.plantuml.com/plantuml/ hoặc extension PlantUML trong VS Code.
+
+left to right direction
+skinparam packageStyle rectangle
+
+actor Tourist as tourist
+actor "Check-in Service" as checkin
+actor "Tour Service" as tourSvc
+actor "Reward Service" as rewardSvc
+actor "Quản trị viên" as admin
+
+rectangle "Progress Service" {
+  usecase "Xem tiến độ các tour" as UC1
+  usecase "Xem chi tiết tiến độ tour\n(kèm trạng thái từng nhiệm vụ)" as UC2
+  usecase "Xem nội dung đã mở khóa" as UC3
+  usecase "Xem lịch sử trải nghiệm" as UC4
+  usecase "Ghi nhận check-in thành công" as UC5
+  usecase "Cập nhật trạng thái nhiệm vụ\n(NOT_STARTED → IN_PROGRESS → COMPLETED)" as UC6
+  usecase "Tính % hoàn thành tour" as UC7
+  usecase "Mở khóa nội dung khi đủ điều kiện" as UC8
+  usecase "Chống xử lý trùng\n(Idempotency-Key)" as UC9
+  usecase "Yêu cầu trao thưởng" as UC10
+  usecase "Retry gửi thưởng khi\nReward Service không phản hồi" as UC11
+  usecase "Cập nhật tổng số quest của tour" as UC12
+  usecase "Cấu hình quy tắc mở khóa nội dung" as UC13
+}
+
+tourist --> UC1
+tourist --> UC2
+tourist --> UC3
+tourist --> UC4
+
+checkin --> UC5
+UC5 ..> UC6 : <<include>>
+UC5 ..> UC7 : <<include>>
+UC5 ..> UC8 : <<include>>
+UC5 ..> UC9 : <<include>>
+UC5 ..> UC10 : <<include>>
+UC10 ..> UC11 : <<extend>> : khi timeout / lỗi
+UC10 --> rewardSvc
+
+tourSvc --> UC12
+admin --> UC13
+@enduml

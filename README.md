@@ -1,5 +1,5 @@
 # HeritageQuest · Check-in và tích hợp
-Gateway (Spring Cloud Gateway), Check-in (Spring Boot/JDBC), SQL Server và màn hình React/Leaflet chạy bằng Compose. Bản demo gọi Tour, POI và Progress qua HTTP tới stub. Phần nghiệp vụ Reward do thành viên phụ trách bàn giao.
+Gateway (Spring Cloud Gateway), Check-in (Spring Boot/JDBC), SQL Server và màn hình React/Leaflet chạy bằng Compose. Bản demo gọi Tour, POI và Progress qua HTTP tới stub. Reward chạy trong mạng Docker và lưu dữ liệu vào HQ_Reward. Xem [hướng dẫn Reward](reward-service/README.md).
 
 ## Khởi động
 
@@ -29,6 +29,9 @@ Khi các service đã khởi động, chạy `./scripts/test-progress.ps1` để
 Cấu hình này nối Check-in và Gateway với Progress tại `http://progress:8083`. Job `progress-init` tạo schema, dữ liệu mẫu và tài khoản ứng dụng trên SQL Server của stack. Dùng JWT của cùng người dùng để gọi `GET /api/v1/progress/tours/tour-101` qua Gateway sau khi check-in. Đặt `REWARD_URL` trỏ đến Reward Service để chuyển yêu cầu trao thưởng trong outbox. Các bài thử phục hồi dùng fixture bên dưới chạy với `compose.yaml` mặc định.
 
 ## Thử lại các tiêu chí nghiệm thu
+
+Để kiểm tra riêng Gateway, chạy `docker compose build gateway`. Bộ test khởi động Gateway với năm đích HTTP độc lập, kiểm tra đường dẫn đến từng service, danh tính và nội dung request Check-in, cùng các origin được phép gọi từ trình duyệt. Các test này chạy được trước khi nhận URL thật của các thành viên.
+
 ```powershell
 docker compose exec -T fixtures python /stubs/test_checkin.py
 ./scripts/test-gateway.ps1
@@ -75,7 +78,7 @@ Nếu đã xử lý, đối chiếu user, tour, quest, POI và số điểm vớ
 
 **Lần ráp đầu với POI.** Nhờ Long cung cấp base URL và một POI đang hoạt động. Từ thư mục repo, chạy `./scripts/test-poi.ps1 -BaseUrl http://host.docker.internal:8081 -PoiId poi-001` (thay cổng ví dụ bằng cổng thực). Lệnh gọi API geofence từ mạng Docker và in tọa độ, bán kính để đối chiếu. Chạy `./scripts/test-poi.ps1` để kiểm tra URL mà Check-in đang dùng. Khi kết quả đúng với dữ liệu của Long, đặt POI_URL trong .env, nạp lại cấu hình như dưới đây, rồi thử check-in ngoài vùng và trong vùng. Giữ Tour và Progress ở stub trong lần ráp này.
 
-Đặt TOUR_URL, POI_URL, PROGRESS_URL, REWARD_URL trong .env trỏ tới base URL mà container truy cập được (Docker DNS trên mạng dùng chung hoặc host.docker.internal cho service chạy trên host). Chạy `docker compose up -d checkin gateway` để nạp cấu hình. Không public API /internal. Từng chủ service cung cấp image, migration, cấu hình đăng nhập DB riêng và fixture khớp nhau trước buổi ráp hệ thống. URL public POI cho màn hình demo là GET /api/v1/pois/poi-001. Màn hình mẫu dùng tour-101 và quest-201.
+Đặt TOUR_URL, POI_URL và PROGRESS_URL trong .env trỏ tới base URL mà container truy cập được (Docker DNS trên mạng dùng chung hoặc host.docker.internal cho service chạy trên host). Chạy `docker compose up -d checkin gateway` để nạp cấu hình. Không public API /internal. Từng chủ service cung cấp image, migration, cấu hình đăng nhập DB riêng và fixture khớp nhau trước buổi ráp hệ thống. URL public POI cho màn hình demo là GET /api/v1/pois/poi-001. Màn hình mẫu dùng tour-101 và quest-201.
 
 ## Quyết định và bàn giao
 - [Contract v1 gốc](docs/API_CONTRACT_V1.md) và [điểm cần chốt](docs/contract-issues.md).

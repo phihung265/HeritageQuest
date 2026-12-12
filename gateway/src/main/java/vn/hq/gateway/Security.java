@@ -1,7 +1,7 @@
 package vn.hq.gateway;
 
 import java.nio.charset.StandardCharsets;
-import java.time.*;
+import java.util.Arrays;
 import java.util.List;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
@@ -34,7 +34,8 @@ class Security {
     @Bean SecurityWebFilterChain chain(ServerHttpSecurity http,GatewayErrors errors,
                                        @Value("${UI_ORIGIN:http://localhost:5173}") String origin) {
         var cors=new CorsConfiguration();
-        cors.setAllowedOrigins(List.of(origin.split(","))); cors.setAllowedMethods(List.of("GET","POST","PUT","PATCH","DELETE","OPTIONS"));
+        cors.setAllowedOrigins(Arrays.stream(origin.split(",")).map(String::strip).filter(value -> !value.isEmpty()).toList());
+        cors.setAllowedMethods(List.of("GET","POST","PUT","PATCH","DELETE","OPTIONS"));
         cors.setAllowedHeaders(List.of("Authorization","Content-Type","Idempotency-Key"));
         var source=new UrlBasedCorsConfigurationSource(); source.registerCorsConfiguration("/api/v1/**",cors);
         var denied=(org.springframework.security.web.server.authorization.ServerAccessDeniedHandler)
@@ -45,9 +46,10 @@ class Security {
                 .cors(c->c.configurationSource(source))
                 .authorizeExchange(a->a
                         .pathMatchers(HttpMethod.POST,"/api/v1/checkin/verify").hasAnyRole("TOURIST","ADMIN")
+                        .pathMatchers("/api/v1/rewards/admin/**").hasRole("ADMIN")
                         .pathMatchers(HttpMethod.GET,"/api/v1/**").authenticated()
                         .pathMatchers(HttpMethod.POST,"/api/v1/tours/*/join").authenticated()
-                        .pathMatchers("/api/v1/pois/**","/api/v1/tours/**","/api/v1/quests/**","/api/v1/rewards/**").hasAnyRole("ORGANIZER","ADMIN")
+                        .pathMatchers("/api/v1/pois/**","/api/v1/tours/**","/api/v1/quests/**").hasAnyRole("ORGANIZER","ADMIN")
                         .anyExchange().denyAll())
                 .exceptionHandling(e->e.authenticationEntryPoint(unauthorized).accessDeniedHandler(denied))
                 .oauth2ResourceServer(o->o.authenticationEntryPoint(unauthorized).accessDeniedHandler(denied)

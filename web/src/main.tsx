@@ -34,7 +34,10 @@ function JourneyMap({poi,fix}:{poi:Poi|null; fix:Fix|null}) {
     if(bounds.isValid()) map.fitBounds(bounds.pad(.25),{maxZoom:18})
     return ()=>{ map.remove() }
   },[poi,fix])
-  return <div ref={box} className="map" aria-label="Bản đồ vị trí và vùng check-in"/>
+  return <figure className="map-panel" id="ban-do">
+    <figcaption>Bản đồ nhiệm vụ</figcaption>
+    <div ref={box} className="map" aria-label="Bản đồ vị trí và vùng check-in"/>
+  </figure>
 }
 
 function App(){
@@ -108,11 +111,14 @@ function App(){
   const tokenForm = <form onSubmit={e=>{e.preventDefault();void connect()}}><label htmlFor="token">JWT demo</label>
     <input id="token" type="password" required value={entry} onChange={e=>setEntry(e.target.value)} autoComplete="off"/>
     <button disabled={busy}>Kết nối</button></form>
-  return <><header>HeritageQuest</header><main><section><p className="tour">Văn Miếu · Hà Nội</p><h1>{poi?.name??'Khuê Văn Các'}</h1>
+  return <><header className="site-header"><div className="header-inner">
+    <span className="brand"><span className="brand-mark" aria-hidden="true"/>HeritageQuest</span>
+    <nav aria-label="Điều hướng chính"><a href="#ban-do">Bản đồ</a>{token && <a href="#reward-heading">Phần thưởng</a>}</nav>
+  </div></header><main><section className="visit-panel"><p className="tour">Văn Miếu · Hà Nội</p><h1>{poi?.name??'Khuê Văn Các'}</h1>
     <p>{poi?'Vùng check-in · '+poi.geofenceRadius+' m':'Kết nối để xem vùng check-in của nhiệm vụ.'}</p>
-    {!token?(demoLogin?<><button disabled={busy} onClick={()=>void connect(true)}>Vào trải nghiệm</button>
+    {!token?(demoLogin?<><button className="primary-action" disabled={busy} onClick={()=>void connect(true)}>Vào trải nghiệm <span aria-hidden="true">→</span></button>
       <details open={entry ? true : undefined}><summary>Dùng JWT có sẵn</summary>{tokenForm}</details></>:tokenForm):
-      <><button disabled={busy||!!pending} onClick={locate}>Lấy vị trí</button>
+      <><button className={fix?'secondary-action':'primary-action'} disabled={busy||!!pending} onClick={locate}>Lấy vị trí</button>
       {import.meta.env.VITE_DEMO_GPS==='true'&&<fieldset className="gps-demo" disabled={busy||!!pending}>
         <legend>GPS giả lập</legend>
         <button onClick={()=>simulate(false)}>Trong vùng</button>

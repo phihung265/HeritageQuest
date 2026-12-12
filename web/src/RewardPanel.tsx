@@ -78,7 +78,7 @@ function Achievements({token}: {token: string}) {
   if (error) return <p role="alert">{error}</p>
   if (!data) return <p role="status">Đang tải thành tích…</p>
   return <>
-    <p><strong>{data.totalPoints}</strong> điểm thưởng</p>
+    <p className="reward-points"><strong>{data.totalPoints}</strong> điểm thưởng</p>
     <h3>Huy hiệu đã nhận</h3>
     {data.badges.length === 0 ? <p>Bạn chưa có huy hiệu.</p> :
       <ul>{data.badges.map(badge =>

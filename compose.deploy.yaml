@@ -1,0 +1,39 @@
+services:
+  web:
+    restart: unless-stopped
+    ports: !override
+      - "127.0.0.1:${HQ_WEB_PORT:-5180}:80"
+  gateway:
+    restart: unless-stopped
+    ports: !reset []
+    environment:
+      UI_ORIGIN: ${HQ_WEB_ORIGIN:-http://localhost:${HQ_WEB_PORT:-5180}}
+  sqlserver:
+    restart: unless-stopped
+  checkin:
+    restart: unless-stopped
+  progress:
+    restart: unless-stopped
+  reward-service:
+    restart: unless-stopped
+  fixtures:
+    restart: unless-stopped
+  progress-fixture:
+    profiles: [fixture]
+  edge:
+    image: caddy:2-alpine
+    profiles: [https]
+    restart: unless-stopped
+    depends_on: [web]
+    environment:
+      HQ_DOMAIN: ${HQ_DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
+      - edge-data:/data
+      - edge-config:/config
+volumes:
+  edge-data:
+  edge-config:

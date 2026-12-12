@@ -1,7 +1,33 @@
 # HeritageQuest · Check-in và tích hợp
 Gateway (Spring Cloud Gateway), Check-in (Spring Boot/JDBC), SQL Server và màn hình React/Leaflet chạy bằng Compose. Bản demo gọi Tour, POI và Progress qua HTTP tới stub. Reward chạy trong mạng Docker và lưu dữ liệu vào HQ_Reward. Xem [hướng dẫn Reward](reward-service/README.md).
 
-## Khởi động
+## Môi trường web chung của nhóm
+
+Từ thư mục repo trên máy có Docker Compose 2.24.4 trở lên và PowerShell, chạy:
+
+```powershell
+./scripts/deploy-web.ps1
+```
+
+Mở [HeritageQuest](http://localhost:5180). Tạo JWT bằng lệnh dưới đây rồi dán vào ô kết nối trên web. Trình duyệt gọi API qua cùng địa chỉ web. Gateway, Check-in, Progress, Reward và SQL Server giao tiếp trong mạng Docker. Tour và POI dùng fixture mặc định; có thể cấu hình `TOUR_URL` và `POI_URL` trong `.env` khi nhận service thật.
+
+```powershell
+./scripts/token.ps1 -UserId ('tourist-' + [guid]::NewGuid())
+```
+
+Script tạo secret cho lần chạy đầu, build phiên bản trong checkout hiện tại và chờ các API sẵn sàng. Chạy lại cùng lệnh sau khi cập nhật mã. Project Compose `heritagequest-web` có volume SQL riêng. Giữ file `.env` trên máy deploy cùng với volume của project. Cổng web local có thể đổi bằng `HQ_WEB_PORT` trong `.env`.
+
+**Để cả nhóm truy cập qua HTTPS**, chạy cùng lệnh trên máy chủ Docker của nhóm. Trỏ DNS của tên miền tới máy chủ, cho phép kết nối TCP đến cổng 80 và 443, rồi thêm `HQ_DOMAIN=ten-mien-cua-nhom` vào `.env` (dùng tên miền đầy đủ). Script bật Caddy để cấp và gia hạn chứng chỉ, cấu hình origin cho Gateway và kiểm tra web tại địa chỉ HTTPS. Dữ liệu chứng chỉ được lưu trong volume của Caddy.
+
+Xem trạng thái và log từ thư mục repo:
+
+```powershell
+$stack = @('compose','-p','heritagequest-web','-f','compose.yaml','-f','compose.progress.yaml','-f','compose.deploy.yaml','--profile','https')
+docker @stack ps -a
+docker @stack logs --tail 80 web gateway checkin progress reward-service
+```
+
+## Khởi động bản demo với fixture
 
 Để thử GPS trên điện thoại ngay, mở [bản mô phỏng HeritageQuest trên Sites](https://heritagequest-gps-nhom4.hiro-hazakur-5097.chatgpt.site). Chọn **Trong vùng** hoặc **Ngoài vùng** rồi bấm **Check-in**. Kết quả được tính trong trình duyệt. Các bước dưới đây chạy bản tích hợp có Gateway, SQL Server và Check-in Service.
 

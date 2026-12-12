@@ -1,0 +1,62 @@
+$ErrorActionPreference = 'Stop'
+$root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$compose = @('compose', '-p', 'heritagequest-web', '-f', 'compose.yaml',
+             '-f', 'compose.progress.yaml', '-f', 'compose.deploy.yaml')
+$previousOrigin = $env:HQ_WEB_ORIGIN
+Push-Location $root
+try {
+    & "$PSScriptRoot/setup.ps1"
+    $json = docker @compose --profile https config --format json
+    if ($LASTEXITCODE) { throw 'Docker Compose could not load the deployment configuration.' }
+    $config = ($json -join "`n") | ConvertFrom-Json
+    $domain = $config.services.edge.environment.HQ_DOMAIN
+    $port = $config.services.web.ports[0].published
+    $url = "http://localhost:$port"
+    if ($domain -ne 'localhost') {
+        if ([Uri]::CheckHostName($domain) -ne 'Dns' -or !$domain.Contains('.')) {
+            throw 'Set HQ_DOMAIN to a DNS hostname without scheme, path or port.'
+        }
+        $url = "https://$domain"
+        $compose += @('--profile', 'https')
+    } else {
+        $edge = docker @compose --profile https ps --status running -q edge
+        if ($LASTEXITCODE) { throw 'Could not inspect the deployment.' }
+        if ($edge) {
+            docker @compose --profile https stop edge
+            if ($LASTEXITCODE) { throw 'Could not switch the deployment to localhost.' }
+        }
+    }
+    $env:HQ_WEB_ORIGIN = $url
+    docker @compose up -d --build
+    if ($LASTEXITCODE) { throw 'Docker Compose deployment failed.' }
+
+    $token = & "$PSScriptRoot/token.ps1" -UserId 'deploy-health'
+    $headers = @{Authorization = "Bearer $token"; Origin = $url}
+    $deadline = [DateTimeOffset]::UtcNow.AddMinutes(4)
+    do {
+        try {
+            $page = Invoke-WebRequest -UseBasicParsing -Uri "$url/" -TimeoutSec 8
+            if ($page.Content -notmatch 'id="root"') { throw 'Unexpected web page.' }
+            foreach ($route in 'pois/poi-001','progress/tours','rewards/me') {
+                $reply = Invoke-RestMethod "$url/api/v1/$route" -Headers $headers -TimeoutSec 8
+                if ($reply.success -ne $true) { throw "Unexpected response from $route." }
+            }
+            # The verification endpoint only accepts POST. Probe routing without creating a visit.
+            try {
+                $null = Invoke-WebRequest -UseBasicParsing "$url/api/v1/checkin/verify" -Headers $headers -TimeoutSec 8
+                throw 'Unexpected GET response from Check-in.'
+            } catch {
+                if ([int]$_.Exception.Response.StatusCode -ne 405) { throw }
+            }
+            Write-Host "HeritageQuest is ready at $url"
+            return
+        } catch {
+            $reason = $_.Exception.Message
+            Start-Sleep -Seconds 3
+        }
+    } while ([DateTimeOffset]::UtcNow -lt $deadline)
+    throw "Web deployment started, but verification at $url failed. $reason"
+} finally {
+    $env:HQ_WEB_ORIGIN = $previousOrigin
+    Pop-Location
+}

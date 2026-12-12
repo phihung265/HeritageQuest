@@ -1,0 +1,43 @@
+services:
+  progress-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      SQLCMDPASSWORD: ${MSSQL_SA_PASSWORD:?run scripts/setup.ps1}
+      ProgressPassword: ${PROGRESS_DB_PASSWORD:?set PROGRESS_DB_PASSWORD}
+    volumes:
+      - ./progress/src/main/resources/schema.sql:/init/schema.sql:ro
+      - ./progress/src/main/resources/data.sql:/init/data.sql:ro
+      - ./infra/sql/progress-login.sql:/init/login.sql:ro
+    entrypoint:
+      - /bin/bash
+      - -ec
+      - |
+        [[ "$$ProgressPassword" =~ ^[A-Za-z0-9_]{16,100}$$ ]] || { echo 'Invalid PROGRESS_DB_PASSWORD format' >&2; exit 1; }
+        for script in schema data login; do
+          /opt/mssql-tools18/bin/sqlcmd -S sqlserver -U sa -C -b -i "/init/$$script.sql"
+        done
+  progress:
+    build: ./progress
+    depends_on:
+      progress-init:
+        condition: service_completed_successfully
+    environment:
+      DB_URL: jdbc:sqlserver://sqlserver:1433;databaseName=heritage_progress;encrypt=true;trustServerCertificate=true
+      DB_USERNAME: hq_progress
+      DB_PASSWORD: ${PROGRESS_DB_PASSWORD:?set PROGRESS_DB_PASSWORD}
+      REWARD_SERVICE_URL: ${REWARD_URL:-http://reward-service:8085}
+  checkin:
+    depends_on:
+      progress:
+        condition: service_started
+    environment:
+      PROGRESS_URL: http://progress:8083
+  gateway:
+    depends_on:
+      progress:
+        condition: service_started
+    environment:
+      PROGRESS_URL: http://progress:8083

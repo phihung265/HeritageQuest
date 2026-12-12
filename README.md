@@ -16,6 +16,18 @@ docker compose ps -a
 
 Chạy setup một lần để tạo .env. Chờ SQL healthy, db-init thoát 0 và log Gateway báo Started. Mở [màn hình check-in](http://localhost:5173) và dán JWT. Gateway nghe tại http://localhost:8080. Token HS256 có hiệu lực một giờ, issuer heritagequest, audience heritagequest-api. Script cấp token dành cho người vận hành demo. Giao diện giữ token trong bộ nhớ của tab. Khi đổi WEB_PORT, đặt UI_ORIGIN trùng origin mới.
 
+## Chạy với Progress Service
+
+Script setup tạo sẵn `PROGRESS_DB_PASSWORD`. Nếu dùng `.env` cũ, thêm biến này với một mật khẩu riêng dài 16–100 ký tự gồm chữ hoa, chữ thường, số và dấu gạch dưới. Giữ giá trị này cho các lần khởi động sau. Từ thư mục repo, chạy:
+
+```powershell
+docker compose -f compose.yaml -f compose.progress.yaml up -d --build
+```
+
+Khi các service đã khởi động, chạy `./scripts/test-progress.ps1` để gửi lại cùng một check-in qua Gateway và kiểm tra Progress ghi nhận một nhiệm vụ hoàn thành với 50 điểm.
+
+Cấu hình này nối Check-in và Gateway với Progress tại `http://progress:8083`. Job `progress-init` tạo schema, dữ liệu mẫu và tài khoản ứng dụng trên SQL Server của stack. Dùng JWT của cùng người dùng để gọi `GET /api/v1/progress/tours/tour-101` qua Gateway sau khi check-in. Đặt `REWARD_URL` trỏ đến Reward Service để chuyển yêu cầu trao thưởng trong outbox. Các bài thử phục hồi dùng fixture bên dưới chạy với `compose.yaml` mặc định.
+
 ## Thử lại các tiêu chí nghiệm thu
 ```powershell
 docker compose exec -T fixtures python /stubs/test_checkin.py

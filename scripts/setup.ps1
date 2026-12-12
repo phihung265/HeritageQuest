@@ -10,7 +10,7 @@ function New-LocalSecret {
 $stream = [IO.File]::Open($target, 'CreateNew', 'Write', 'None')
 try {
     $writer = [IO.StreamWriter]::new($stream)
-    foreach ($name in 'MSSQL_SA_PASSWORD','CHECKIN_DB_PASSWORD','JWT_SECRET') {
+    foreach ($name in 'MSSQL_SA_PASSWORD','CHECKIN_DB_PASSWORD','PROGRESS_DB_PASSWORD','JWT_SECRET') {
         $writer.WriteLine("$name=$(New-LocalSecret)")
     }
     $writer.Dispose()

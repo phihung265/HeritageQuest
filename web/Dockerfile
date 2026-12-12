@@ -5,6 +5,7 @@ RUN npm ci --no-audit --no-fund
 COPY tsconfig.json index.html ./
 COPY src src
 ARG VITE_DEMO_GPS=false
+ARG VITE_DEMO_LOGIN=false
 RUN npm run build
 FROM nginx:alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf

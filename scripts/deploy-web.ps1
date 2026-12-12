@@ -19,6 +19,7 @@ try {
         $url = "https://$domain"
         $compose += @('--profile', 'https')
     } else {
+        $compose += @('-f', 'compose.local-login.yaml')
         $edge = docker @compose --profile https ps --status running -q edge
         if ($LASTEXITCODE) { throw 'Could not inspect the deployment.' }
         if ($edge) {

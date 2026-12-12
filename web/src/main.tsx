@@ -6,6 +6,7 @@ import './style.css'
 import {RewardPanel} from './RewardPanel'
 
 const demoTourId = 'tour-101'
+const demoLogin = import.meta.env.VITE_DEMO_LOGIN === 'true'
 
 type Poi = {name:string; latitude:number; longitude:number; geofenceRadius:number}
 type Fix = {latitude:number; longitude:number; accuracy:number; capturedAt:string}
@@ -50,13 +51,19 @@ function App(){
   const [busy,setBusy]=useState(false)
   const [pending,setPending]=useState<{key:string;body:string}|null>(null)
   const [message,setMessage]=useState('')
-  async function connect(){
+  async function connect(asGuest = false){
     setBusy(true); setMessage('')
     try{
-      const res=await fetch('/api/v1/pois/poi-001',{headers:{Authorization:'Bearer '+entry.trim()}})
+      let accessToken = entry.trim()
+      if (asGuest) {
+        const session = await fetch('/api/v1/demo/session', {method: 'POST'})
+        if (!session.ok) throw Error('Chưa mở được phiên khách. Hãy thử lại.')
+        accessToken = (await session.json()).accessToken
+      }
+      const res=await fetch('/api/v1/pois/poi-001',{headers:{Authorization:'Bearer '+accessToken}})
       const json=await res.json()
       if(!res.ok) throw Error(json.error.message)
-      setPoi(json.data); setToken(entry.trim()); setEntry('')
+      setPoi(json.data); setToken(accessToken); setEntry('')
     }catch(e){ setMessage(e instanceof Error?e.message:'Không kết nối được Gateway.') }
     finally{setBusy(false)}
   }
@@ -98,11 +105,13 @@ function App(){
     }catch{setMessage('Mất kết nối. Bấm gửi lại để dùng cùng khóa yêu cầu.')}
     finally{setBusy(false)}
   }
+  const tokenForm = <form onSubmit={e=>{e.preventDefault();void connect()}}><label htmlFor="token">JWT demo</label>
+    <input id="token" type="password" required value={entry} onChange={e=>setEntry(e.target.value)} autoComplete="off"/>
+    <button disabled={busy}>Kết nối</button></form>
   return <><header>HeritageQuest</header><main><section><p className="tour">Văn Miếu · Hà Nội</p><h1>{poi?.name??'Khuê Văn Các'}</h1>
     <p>{poi?'Vùng check-in · '+poi.geofenceRadius+' m':'Kết nối để xem vùng check-in của nhiệm vụ.'}</p>
-    {!token?<form onSubmit={e=>{e.preventDefault();void connect()}}><label htmlFor="token">JWT demo</label>
-      <input id="token" type="password" required value={entry} onChange={e=>setEntry(e.target.value)} autoComplete="off"/>
-      <button disabled={busy}>Kết nối</button></form>:
+    {!token?(demoLogin?<><button disabled={busy} onClick={()=>void connect(true)}>Vào trải nghiệm</button>
+      <details open={entry ? true : undefined}><summary>Dùng JWT có sẵn</summary>{tokenForm}</details></>:tokenForm):
       <><button disabled={busy||!!pending} onClick={locate}>Lấy vị trí</button>
       {import.meta.env.VITE_DEMO_GPS==='true'&&<fieldset className="gps-demo" disabled={busy||!!pending}>
         <legend>GPS giả lập</legend>

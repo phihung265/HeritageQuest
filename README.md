@@ -9,7 +9,7 @@ Từ thư mục repo trên máy có Docker Compose 2.24.4 trở lên và PowerSh
 ./scripts/deploy-web.ps1
 ```
 
-Mở [HeritageQuest](http://localhost:5180). Tạo JWT bằng lệnh dưới đây rồi dán vào ô kết nối trên web. Trình duyệt gọi API qua cùng địa chỉ web. Gateway, Check-in, Progress, Reward và SQL Server giao tiếp trong mạng Docker. Tour và POI dùng fixture mặc định; có thể cấu hình `TOUR_URL` và `POI_URL` trong `.env` khi nhận service thật.
+Mở [HeritageQuest](http://localhost:5180) và bấm **Vào trải nghiệm**. Mỗi lần bấm, Gateway cấp một phiên khách TOURIST riêng có hiệu lực một giờ. Để dùng lại một mã người dùng cụ thể, chọn **Dùng JWT có sẵn** và nhập token từ lệnh dưới đây. Khi deploy lên tên miền, web dùng chế độ nhập JWT. Tour và POI dùng fixture mặc định; có thể cấu hình `TOUR_URL` và `POI_URL` trong `.env` khi nhận service thật.
 
 ```powershell
 ./scripts/token.ps1 -UserId ('tourist-' + [guid]::NewGuid())

@@ -20,6 +20,10 @@ function Wait-ProgressEvent($event, $seconds) {
 $before = Invoke-RestMethod "$base/api/v1/rewards/me" -Headers $headers
 if (!$before.success -or $before.data.totalPoints -ne 0) { throw 'Expected a fresh Reward account' }
 if ($Recovery) {
+    $rewardUrl = docker @compose exec -T progress printenv REWARD_SERVICE_URL
+    if ($LASTEXITCODE -or $rewardUrl -ne 'http://reward-service:8085') {
+        throw 'Recovery requires Progress to use the Reward service in this Compose project.'
+    }
     docker @compose stop reward-service
     if ($LASTEXITCODE) { throw 'Could not stop Reward' }
 }

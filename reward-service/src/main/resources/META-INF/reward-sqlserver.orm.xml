@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<entity-mappings xmlns="https://jakarta.ee/xml/ns/persistence/orm" version="3.1">
+    <entity class="com.heritagequest.reward_service.domain.Badge" access="FIELD">
+        <attributes>
+            <basic name="rule">
+                <column name="&quot;rule&quot;" nullable="false" length="30"/>
+                <enumerated>STRING</enumerated>
+            </basic>
+        </attributes>
+    </entity>
+</entity-mappings>

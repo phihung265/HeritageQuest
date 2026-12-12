@@ -1,7 +1,12 @@
-param([switch]$Recovery)
+param([switch]$Recovery, [switch]$Web)
 $ErrorActionPreference = 'Stop'
 $compose = @('compose','-f','compose.yaml','-f','compose.progress.yaml')
-$address = docker @compose port gateway 8080
+if ($Web) {
+    $compose += @('-p','heritagequest-web','-f','compose.deploy.yaml')
+    $address = docker @compose port web 80
+} else {
+    $address = docker @compose port gateway 8080
+}
 if ($LASTEXITCODE -or !$address) { throw 'Start the integrated stack first.' }
 $base = "http://$address"
 $userId = 'reward-' + [Guid]::NewGuid().ToString('N')

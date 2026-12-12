@@ -1,5 +1,5 @@
 # HeritageQuest · Check-in và tích hợp
-Gateway (Spring Cloud Gateway), Check-in (Spring Boot/JDBC), SQL Server và màn hình React/Leaflet chạy bằng Compose. Bản demo gọi Tour, POI và Progress qua HTTP tới stub. Reward chạy trong mạng Docker và lưu dữ liệu vào HQ_Reward. Xem [hướng dẫn Reward](reward-service/README.md).
+Web tích hợp dùng Gateway, Check-in, Progress, Reward và SQL Server qua Docker Compose. Check-in và Gateway build bằng JDK 21, chạy bằng Temurin JRE 25. Tour và POI hiện dùng dữ liệu mẫu. Xem [hướng dẫn Reward](reward-service/README.md).
 
 ## Môi trường web chung của nhóm
 
@@ -26,6 +26,8 @@ $stack = @('compose','-p','heritagequest-web','-f','compose.yaml','-f','compose.
 docker @stack ps -a
 docker @stack logs --tail 80 web gateway checkin progress reward-service
 ```
+
+Để kiểm tra sau khi deploy, chạy `./scripts/test-reward-handoff.ps1 -Web`. Script tạo một khách thử, gửi cùng check-in hai lần qua cổng web và kiểm tra tài khoản nhận đúng 50 điểm.
 
 ## Khởi động bản demo với fixture
 

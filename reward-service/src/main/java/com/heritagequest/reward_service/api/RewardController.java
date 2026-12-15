@@ -1,5 +1,6 @@
 package com.heritagequest.reward_service.api;
 
+import static com.heritagequest.reward_service.api.RewardModels.MAX_TOUR_QUEST_ID_LENGTH;
 import static com.heritagequest.reward_service.api.RewardModels.MAX_USER_ID_LENGTH;
 
 import com.heritagequest.reward_service.api.RewardModels.*;
@@ -45,7 +46,7 @@ public class RewardController {
     @GetMapping(PUBLIC + "/tours/{tourId}/leaderboard")
     public ApiResponse<List<RankingEntry>> leaderboard(
             @RequestHeader(value = "X-User-Id", required = false) String userId,
-            @PathVariable @Size(max = 100) String tourId,
+            @PathVariable @Size(max = MAX_TOUR_QUEST_ID_LENGTH) String tourId,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int limit) {
         requireUser(userId);
         return ApiResponse.ok(service.leaderboard(tourId, limit), "Leaderboard retrieved.");

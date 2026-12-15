@@ -18,6 +18,10 @@ IF COL_LENGTH('dbo.badges', 'description') = 500
     ALTER TABLE dbo.badges ALTER COLUMN description nvarchar(500) NOT NULL;
 IF COL_LENGTH('dbo.reward_transactions', 'user_id') = 100
     ALTER TABLE dbo.reward_transactions ALTER COLUMN user_id varchar(128) NOT NULL;
+IF COL_LENGTH('dbo.reward_transactions', 'tour_id') = 100
+    ALTER TABLE dbo.reward_transactions ALTER COLUMN tour_id varchar(128) NOT NULL;
+IF COL_LENGTH('dbo.reward_transactions', 'quest_id') = 100
+    ALTER TABLE dbo.reward_transactions ALTER COLUMN quest_id varchar(128) NOT NULL;
 IF COL_LENGTH('dbo.user_badges', 'user_id') = 100
     ALTER TABLE dbo.user_badges ALTER COLUMN user_id varchar(128) NOT NULL;
 GO

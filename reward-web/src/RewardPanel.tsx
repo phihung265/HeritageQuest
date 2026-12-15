@@ -20,13 +20,15 @@ function isAdmin(token: string) {
   }
 }
 
-async function rewardRequest<T>(token: string, path: string, options?: RequestInit): Promise<T> {
+export async function rewardRequest<T>(token: string, path: string, options?: RequestInit): Promise<T> {
   const headers = new Headers(options?.headers)
   headers.set('Authorization', 'Bearer ' + token)
   if (options?.body) headers.set('Content-Type', 'application/json')
   const response = await fetch('/api/v1/rewards' + path, {...options, headers})
-  const result = await response.json()
-  if (!response.ok) throw new Error(result.error?.message || 'Không tải được dữ liệu phần thưởng.')
+  const result = await response.json().catch(() => null)
+  if (!response.ok || result?.success !== true) {
+    throw new Error(result?.error?.message || 'Không kết nối được API phần thưởng.')
+  }
   return result.data as T
 }
 
@@ -60,7 +62,7 @@ function useRewardData<T>(token: string, path: string, autoRefresh = false) {
     }
 
     void load()
-    // Points may arrive after the check-in response.
+    // Tải lại khi trang đang mở để thấy điểm mới.
     const timer = autoRefresh ? window.setInterval(() => {
       if (!document.hidden) void load()
     }, rewardRefreshMs) : undefined
@@ -78,16 +80,38 @@ function Achievements({token}: {token: string}) {
   if (error) return <p role="alert">{error}</p>
   if (!data) return <p role="status">Đang tải thành tích…</p>
   return <>
-    <p><strong>{data.totalPoints}</strong> điểm thưởng</p>
+    <h2>Thành tích của tôi</h2>
+    <p className="points-summary"><strong>{data.totalPoints.toLocaleString('vi-VN')}</strong> điểm thưởng</p>
     <h3>Huy hiệu đã nhận</h3>
     {data.badges.length === 0 ? <p>Bạn chưa có huy hiệu.</p> :
-      <ul>{data.badges.map(badge =>
-        <li key={badge.code}><strong>{badge.name}</strong> · {badge.description}</li>
+      <ul className="badge-list">{data.badges.map(badge =>
+        <li key={badge.code}><strong>{badge.name}</strong><span>{badge.description}</span></li>
       )}</ul>}
   </>
 }
 
-function Leaderboard({token, tourId}: {token: string; tourId: string}) {
+function Leaderboard({token}: {token: string}) {
+  const [entry, setEntry] = useState('tour-101')
+  const [tourId, setTourId] = useState('tour-101')
+
+  function chooseTour(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const id = entry.trim()
+    if (id) setTourId(id)
+  }
+
+  return <>
+    <h2>Bảng xếp hạng theo tour</h2>
+    <form className="tour-form" onSubmit={chooseTour}>
+      <label>Mã tour<input required maxLength={128} value={entry}
+        onChange={event => setEntry(event.target.value)}/></label>
+      <button type="submit">Xem bảng xếp hạng</button>
+    </form>
+    <LeaderboardResults key={tourId} token={token} tourId={tourId}/>
+  </>
+}
+
+function LeaderboardResults({token, tourId}: {token: string; tourId: string}) {
   const {data, error} = useRewardData<Ranking[]>(token, '/tours/' + encodeURIComponent(tourId) + '/leaderboard', true)
   if (error) return <p role="alert">{error}</p>
   if (!data) return <p role="status">Đang tải bảng xếp hạng…</p>
@@ -137,6 +161,7 @@ function BadgeAdmin({token}: {token: string}) {
   if (error) return <p role="alert">{error}</p>
   if (!data) return <p role="status">Đang tải danh mục huy hiệu…</p>
   return <>
+    <h2>Danh mục huy hiệu</h2>
     <table>
       <thead><tr><th>Huy hiệu</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
       <tbody>{data.map(badge => <tr key={badge.code}>
@@ -148,7 +173,7 @@ function BadgeAdmin({token}: {token: string}) {
         }}>Sửa</button></td>
       </tr>)}</tbody>
     </table>
-    <form onSubmit={save}>
+    <form className="badge-form" onSubmit={save}>
       <h3>{editing ? 'Sửa huy hiệu' : 'Tạo huy hiệu'}</h3>
       <fieldset disabled={saving}>
         <label>Mã huy hiệu<input required pattern="[A-Z][A-Z0-9_]{0,39}" maxLength={40} value={draft.code}
@@ -175,18 +200,17 @@ function BadgeAdmin({token}: {token: string}) {
   </>
 }
 
-export function RewardPanel({token, tourId}: {token: string; tourId: string}) {
-  const [section, setSection] = useState<'achievements' | 'leaderboard' | 'admin'>('achievements')
+export function RewardPanel({token}: {token: string}) {
   const admin = isAdmin(token)
-  return <section className="reward-panel" aria-labelledby="reward-heading">
-    <h2 id="reward-heading">Phần thưởng</h2>
+  const [section, setSection] = useState<'achievements' | 'leaderboard' | 'admin'>(admin ? 'admin' : 'achievements')
+  return <section className="reward-panel" aria-label="Phần thưởng">
     <nav aria-label="Phần thưởng">
       <button type="button" aria-pressed={section === 'achievements'} onClick={() => setSection('achievements')}>Thành tích</button>
       <button type="button" aria-pressed={section === 'leaderboard'} onClick={() => setSection('leaderboard')}>Bảng xếp hạng</button>
       {admin && <button type="button" aria-pressed={section === 'admin'} onClick={() => setSection('admin')}>Quản lý huy hiệu</button>}
     </nav>
     {section === 'achievements' && <Achievements token={token}/>}
-    {section === 'leaderboard' && <Leaderboard token={token} tourId={tourId}/>}
+    {section === 'leaderboard' && <Leaderboard token={token}/>}
     {admin && section === 'admin' && <BadgeAdmin token={token}/>}
   </section>
 }

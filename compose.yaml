@@ -75,6 +75,10 @@ services:
     build: ./web
     depends_on: [gateway]
     ports: ["127.0.0.1:${WEB_PORT:-5173}:80"]
+  reward-web:
+    build: ./reward-web
+    depends_on: [gateway, reward-service]
+    ports: ["127.0.0.1:${REWARD_WEB_PORT:-5174}:80"]
 volumes:
   fixture-state:
   heritage-data:

@@ -31,11 +31,11 @@ img,svg {display:block}
 a {color:inherit;text-underline-offset:4px}
 a:hover {color:var(--green)}
 button,input,textarea,select {font:inherit;color:inherit}
-a,button,summary,input,textarea,select {
+a,button,input,textarea,select {
   transition:color var(--feedback),background-color var(--feedback),border-color var(--feedback),transform var(--feedback);
   -webkit-tap-highlight-color:transparent;
 }
-button,summary {
+button {
   cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;
   font-size:.875rem;line-height:20px;font-weight:500;
   padding:8px 16px;min-height:44px;border:1px solid transparent;border-radius:8px;
@@ -55,10 +55,10 @@ strong,th {font-weight:500}
 small {font-size:.8125rem;line-height:20px;color:var(--muted)}
 .wrap {width:min(calc(100% - 2 * var(--gutter)),1280px);margin-inline:auto}
 .primary-action {width:100%;min-height:48px;font-size:.9375rem;padding-inline:20px}
-.quiet,.secondary-action,.icon-btn,.logout,summary {background:transparent;color:var(--ink)}
+.quiet,.secondary-action,.icon-btn,.logout {background:transparent;color:var(--ink)}
 .secondary-action {border-color:var(--edge)}
 .icon-btn {padding:0;width:44px;flex:none}
-:is(.quiet,.secondary-action,.icon-btn,.logout,summary):hover:not(:disabled) {background-color:var(--raised)}
+:is(.quiet,.secondary-action,.icon-btn,.logout):hover:not(:disabled) {background-color:var(--raised)}
 label {display:block;font-size:.875rem;font-weight:500}
 input,select,textarea {
   width:100%;min-width:0;min-height:44px;background:var(--paper);border:1px solid var(--edge);
@@ -82,19 +82,7 @@ input[readonly] {background:var(--raised)}
 .header-inner nav a[aria-current],.header-inner nav a:hover {color:var(--green);text-decoration:underline;text-underline-offset:8px}
 .header-inner nav:has(a:nth-child(5)) {gap:20px}
 .account {position:relative}
-.logout,summary {padding:4px 8px;min-height:36px;white-space:nowrap}
-summary {list-style:none}
-summary::-webkit-details-marker {display:none}
-summary svg {transition:transform var(--feedback)}
-.sign-in[open] summary svg {transform:rotate(180deg)}
-.login-box {
-  position:absolute;right:0;top:calc(100% + 8px);width:min(336px,100vw - 32px);
-  padding:24px;border:1px solid var(--line);border-radius:16px;background:var(--paper);
-  box-shadow:var(--shadow);animation:rise .2s var(--ease);
-}
-.login-box h2 {font-size:1.5rem}
-.login-box form,.login-box button {margin-top:16px}
-.login-box button {width:100%}
+.logout {padding:4px 8px;min-height:36px;white-space:nowrap}
 .menu-toggle,.menu-shade {display:none}
 footer {border-top:1px solid var(--line);margin-top:64px}
 footer .wrap {gap:24px;padding:32px 0;font-size:.875rem;flex-wrap:wrap}
@@ -152,9 +140,8 @@ footer .brand img {width:28px}
   h1,h2 {font-size:1.5rem}
   .brand {font-size:1.125rem}
   .brand img {width:28px}
-  .logout,summary {min-height:44px;font-size:.8125rem;padding:4px;gap:4px}
+  .logout {min-height:44px;font-size:.8125rem;padding:4px;gap:4px}
   .account {position:static}
-  .login-box {top:100%;right:16px}
   footer {margin-top:48px}
   footer .wrap {gap:16px;font-size:.8125rem}
   footer .brand {width:100%}
@@ -162,7 +149,7 @@ footer .brand img {width:28px}
 @media(max-width:400px){
   :root {--gutter:16px}
   .header-inner {gap:4px}
-  .logout svg,summary svg {display:none}
+  .logout svg {display:none}
   .header-inner .brand {font-size:1rem;gap:4px}
   .menu-toggle {width:40px}
 }

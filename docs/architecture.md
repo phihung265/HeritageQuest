@@ -39,6 +39,8 @@ sequenceDiagram
 ```mermaid
 flowchart LR
     U[React hoặc Postman] --> G[API Gateway]
+    G -->|Đăng nhập và kiểm tra phiên| A[Auth]
+    A --- AD[(HQ_Auth)]
     G --> P[POI Content]
     G --> T[Tour và Quest]
     G --> C[Check-in Verification]
@@ -85,17 +87,18 @@ flowchart LR
         G --> T[Tour 8082]
         G --> H[Progress 8083]
         G --> R[Reward 8085]
+        G --> A[Auth 8086]
         C --> T & P & H
         T --> P & H
         P --> H
         H --> R
-        C & T & P & H & R --> S[SQL Server 2022]
-        Init[db-init và progress-init] --> S
+        A & C & T & P & H & R --> S[SQL Server 2022]
+        Init[db-init, auth-init và progress-init] --> S
         S --- Vol[(Volume dữ liệu)]
     end
 ```
 
-Bản cục bộ ghép compose.yaml, compose.progress.yaml, compose.deploy.yaml và compose.local-login.yaml. Cổng 8080 của Gateway và Check-in thuộc hai container khác nhau. Mỗi dịch vụ chỉ mở kết nối tới database của mình. Các lời gọi nội bộ dùng DNS Docker. Bản HTTPS thêm Caddy, tắt đăng nhập khách. Cấu hình chỉ dùng compose.yaml dành cho thử lỗi có Tour và Progress giả lập.
+Bản cục bộ ghép compose.yaml, compose.progress.yaml, compose.deploy.yaml và compose.local-login.yaml. Cổng 8080 của Gateway và Check-in thuộc hai container khác nhau. Mỗi dịch vụ chỉ mở kết nối tới database của mình. Các lời gọi nội bộ dùng DNS Docker. Bản HTTPS thêm Caddy và dùng cookie Secure. Xem [vòng đời phiên](auth.md). Cấu hình chỉ dùng compose.yaml dành cho thử lỗi có Tour và Progress giả lập.
 
 ## Sequence · xuất bản tour
 

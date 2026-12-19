@@ -8,9 +8,9 @@ Dùng Docker Desktop chạy Linux containers, Docker Compose từ 2.24.4 và Pow
 ./scripts/deploy-web.ps1
 ```
 
-Lệnh tạo các khóa còn thiếu trong `.env`, khởi tạo năm database, build web và các dịch vụ, rồi thử phản hồi qua Gateway. Chờ dòng `HeritageQuest is ready`. Mở [web cục bộ](http://localhost:5180). Xem [README](../README.md) nếu cần đổi cổng hoặc triển khai HTTPS.
+Lệnh tạo các khóa còn thiếu trong `.env`, khởi tạo các database dịch vụ, bao gồm HQ_Auth, build web và các dịch vụ, rồi thử phản hồi qua Gateway. Chờ dòng `HeritageQuest is ready`. Mở [web cục bộ](http://localhost:5180). Xem [README](../README.md) nếu cần đổi cổng hoặc triển khai HTTPS.
 
-Nếu thấy 503 ngay sau khi khởi động, xem trạng thái và log bằng các lệnh dưới đây. Hai container khởi tạo kết thúc với mã 0 là bình thường. Sau khi sửa cấu hình, chạy lại lệnh triển khai. Giữ nguyên volume và file `.env` để bảo toàn dữ liệu.
+Nếu thấy 503 ngay sau khi khởi động, xem trạng thái và log bằng các lệnh dưới đây. Ba container khởi tạo kết thúc với mã 0 là bình thường. Sau khi sửa cấu hình, chạy lại lệnh triển khai. Giữ nguyên volume và file `.env` để bảo toàn dữ liệu.
 
 ```powershell
 docker ps -a --filter name=heritagequest-web
@@ -20,13 +20,7 @@ docker logs --tail 40 heritagequest-web-tour-1
 
 ## Đăng nhập theo vai trò
 
-**Vào trải nghiệm** tạo một khách mới cho mỗi lần bấm. Để giữ tiến độ, cấp token cục bộ cùng UserId rồi chọn **Đăng nhập** và nhập mã vào ô **Mã truy cập (JWT)** rồi bấm **Kết nối**. Chỉ cấp vai trò quản trị trong môi trường nhóm kiểm soát. Không đưa token vào ảnh chụp, collection hoặc Git.
-
-```powershell
-./scripts/token.ps1 -UserId khach-01 -Role TOURIST
-./scripts/token.ps1 -UserId bientap -Role ORGANIZER
-./scripts/token.ps1 -UserId quantri -Role ADMIN
-```
+Chọn **Đăng nhập** để đăng ký hoặc truy cập tài khoản. **Vào trải nghiệm** tạo phiên khách. Chọn **Khách → Đăng ký và giữ tiến độ** để tiếp tục trên thiết bị khác. Vào **Hồ sơ** để cập nhật tên, đổi mật khẩu hoặc đăng xuất. Xem [Auth Service](auth.md) để cấp quyền người tổ chức và quản trị.
 
 ### Du khách
 
@@ -49,7 +43,7 @@ ADMIN có thể thao tác với điểm và bản nháp của mọi chủ sở h
 
 ## OpenAPI và Postman
 
-Mỗi đường dẫn công khai bắt đầu bằng `/api/v1`. Gửi JWT qua `Authorization: Bearer <token>`. Gateway tự điền danh tính. Các đường dẫn `/internal/v1` chỉ dùng trong mạng Compose. Tài liệu gốc là [hợp đồng v1](API_CONTRACT_V1.md). Xem thêm [các quyết định tích hợp](contract-issues.md) và [thao tác xuất bản](catalog.md).
+Các API [xác thực](auth.md) sử dụng cookie phiên. Với API nghiệp vụ dưới `/api/v1`, gửi JWT qua `Authorization: Bearer <token>`. Gateway tự điền danh tính. Các đường dẫn `/internal/v1` chỉ dùng trong mạng Compose. Tài liệu gốc là [hợp đồng v1](API_CONTRACT_V1.md). Xem thêm [các quyết định tích hợp](contract-issues.md) và [thao tác xuất bản](catalog.md).
 
 | Dịch vụ | OpenAPI | Nội dung |
 |---|---|---|

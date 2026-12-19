@@ -1,0 +1,14 @@
+.identity-sheet.preview {width:min(430px,100% - 28px); text-align:left}
+.identity-sheet .sheet {padding:26px 28px 16px; background:var(--paper)}
+.identity-mark {display:flex; align-items:center; gap:8px; color:var(--green); font:600 1rem var(--serif); margin-bottom:18px}
+.identity-sheet p {font-size:.9rem; margin:8px 0 16px; overflow-wrap:anywhere}
+.identity-sheet fieldset {display:grid; gap:14px}
+.identity-sheet small {margin-top:-10px}
+.identity-sheet .primary-action {margin-top:6px}
+.identity-sheet [role=status] {color:var(--green)}
+.identity-actions {border-top:1px solid var(--line); margin-top:18px; padding-top:6px; display:flex; justify-content:center; flex-wrap:wrap}
+.identity-actions button {color:var(--green);padding-inline:10px}
+.password-field {position:relative}
+.password-field input {padding-right:46px}
+.password-field button {position:absolute; bottom:1px; right:1px}
+@media(max-width:480px){.identity-sheet .sheet{padding:20px 18px 12px}}

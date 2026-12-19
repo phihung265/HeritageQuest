@@ -1,6 +1,10 @@
-# Mô hình dữ liệu của năm dịch vụ
+# Mô hình dữ liệu các dịch vụ
 
 Các sơ đồ ghi những trường dùng để nhận diện và kiểm tra luồng nghiệp vụ. Khóa ngoại chỉ nằm trong một cơ sở dữ liệu. Đường nét đứt chỉ liên hệ logic. Gateway xác thực JWT và không có bảng người dùng riêng.
+
+## Auth · HQ_Auth
+
+`Accounts` lưu userId, email, displayName, passwordHash, role và createdAt. Phiên khách có email và passwordHash rỗng (NULL). Email đăng ký là duy nhất. `Sessions` chứa sessionId, userId tham chiếu Accounts, refreshHash và expiresAt. Một tài khoản có thể có nhiều phiên. Khi nâng cấp khách, userId được giữ nguyên, xem [Auth](auth.md).
 
 ## POI Content · HQ_POIContent
 

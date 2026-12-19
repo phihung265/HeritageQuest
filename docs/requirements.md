@@ -6,7 +6,7 @@ Nhóm 4, môn Phát triển phần mềm hướng dịch vụ. Tài liệu mô t
 
 Một du khách muốn khám phá di tích theo tuyến và lưu lại những gì đã xem. Người tổ chức muốn thay đổi nội dung và mở tuyến mới mà không phải triển khai lại phần mềm. HeritageQuest liên kết mỗi nhiệm vụ với một điểm tham quan (POI). Du khách hoàn thành theo thứ tự, đọc nội dung mở khóa và so sánh thành tích trong cùng tour.
 
-Ứng dụng React gọi REST qua Gateway. Năm dịch vụ chạy độc lập với năm cơ sở dữ liệu logic trên SQL Server. Bản môn học dùng JWT cấp cục bộ và hỗ trợ GPS giả lập. Phạm vi chưa bao gồm hệ thống tài khoản sản xuất, đặt vé, thanh toán hay chứng thực phần cứng GPS.
+Ứng dụng React gọi REST qua Gateway. Năm dịch vụ nghiệp vụ và [dịch vụ tài khoản](auth.md) dùng cơ sở dữ liệu riêng trên SQL Server. Người dùng có thể đăng ký bằng email hoặc chơi với tư cách khách rồi đăng ký để giữ tiến độ. Bản môn học hỗ trợ GPS giả lập. Phạm vi chưa bao gồm xác minh email, đặt vé, thanh toán hay chứng thực phần cứng GPS.
 
 ## Yêu cầu chức năng
 

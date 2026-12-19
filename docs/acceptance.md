@@ -66,7 +66,8 @@ Cần Node.js, Chrome, PowerShell 7 và Playwright. Dùng project thử đã s�
 $qa=Join-Path $env:TEMP 'heritagequest-browser'
 npm install --prefix $qa --no-audit --no-fund playwright@1.62.1
 $env:NODE_PATH=Join-Path $qa 'node_modules'
-node scripts/test-web.cjs http://127.0.0.1:15183
+node scripts/test-auth.cjs hq-course-test
+node scripts/test-web.cjs http://127.0.0.1:15183 hq-course-test
 ```
 
 ## Ca kiểm thử và kết quả ngày 19/12/2026
@@ -93,6 +94,8 @@ node scripts/test-web.cjs http://127.0.0.1:15183
 | T18 | F01, F03, F05 | Chrome nhận phản hồi check-in hỏng, mất phản hồi xuất bản, sửa POI cùng lúc | Check-in gửi lại cùng khóa và nội dung. Tour xuất hiện sau một lần POST. Bản nhập POI được giữ khi chuyển tour và phiên bản cũ bị từ chối. |
 | T19 | F05–F06 | Xác minh check-in khi đọc Progress chậm hơn 1,5 giây | Lần đầu trả 201, gửi lại cùng khóa trả nguyên phản hồi và mã check-in. |
 | T20 | F05–F07 | Chrome chọn GPS ngoài vùng, sau đó vào vùng và kiểm tra phần thưởng | Giữ tiến độ 0% khi bị từ chối, sau khi thành công hiển thị 50 điểm, bảng xếp hạng và lịch sử. |
+| T21 | Tài khoản | test-auth, cookie luân chuyển, nâng cấp khách, đổi mật khẩu và đổi vai trò | Từ chối nâng quyền khi đăng ký, không chuyển được phiên của khách khác. Thu hồi phiên cũ khi đổi mật khẩu hoặc đổi vai trò. |
+| T22 | Tài khoản | Chrome tải lại sau check-in, đăng ký khách, cập nhật tên, đổi mật khẩu, đăng nhập lại, gia hạn | Giữ đúng tiến độ 25%, 50 điểm, tên và bài đọc. Admin đăng nhập bằng email. |
 
 **Kết quả kiểm thử** của bản tích hợp ban đầu gồm Gateway 9, Check-in 17, catalog 15, Progress 34, Reward 14. Bản Tour độc lập có thêm 23 test Java đạt. Sau bản vá khởi động và xác minh check-in, chạy lại Gateway đạt 9/9 và catalog đạt 23/23 test. POI và Tour dùng chung bộ catalog nên chỉ tính một lần. Web qua TypeScript và Vite. Đã kiểm tra cấu trúc 5 bản OpenAPI và kết xuất 12 sơ đồ Mermaid bằng trình duyệt. Các ca trong bảng là kiểm thử bổ sung, không cộng vào số test Java.
 

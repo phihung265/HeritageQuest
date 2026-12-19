@@ -44,6 +44,8 @@ try {
         try {
             $page = Invoke-WebRequest -UseBasicParsing -Uri "$url/" -TimeoutSec 8
             if ($page.Content -notmatch 'id="root"') { throw 'Unexpected web page.' }
+            $auth = Invoke-RestMethod "$url/api/v1/auth/refresh" -Method Post -Headers @{'X-HQ-Auth'='1';Origin=$url} -TimeoutSec 8
+            if (!$auth.success -or $auth.data.authenticated -ne $false) { throw 'Auth service not ready.' }
             foreach ($route in 'pois','tours','tours/tour-101','progress/tours','rewards/me') {
                 $reply = Invoke-RestMethod "$url/api/v1/$route" -Headers $headers -TimeoutSec 8
                 if ($reply.success -ne $true) { throw "Unexpected response from $route." }

@@ -41,7 +41,7 @@ docker @stack ps -a
 docker @stack logs --tail 10 gateway poi tour checkin progress reward-service
 ```
 
-Chờ cả năm dịch vụ và Gateway báo Started. Nếu chỉ web sẵn sàng, lần gọi Progress sớm có thể trả 503. Trong cùng cửa sổ PowerShell, chạy
+Chờ các dịch vụ và Gateway báo Started. Với `compose.deploy.yaml`, Web chờ tối đa 90 giây để các cổng API mở trước khi khởi động Nginx, kể cả khi Docker Desktop tự khởi động lại. Nếu một dịch vụ vẫn chưa sẵn sàng sau thời hạn này, Web ghi cảnh báo và phục vụ các chức năng còn khả dụng. Kiểm tra log và API trước khi chạy thử. Trong cùng cửa sổ PowerShell, chạy
 
 ```powershell
 $base='http://127.0.0.1:15183'
@@ -54,7 +54,7 @@ $base='http://127.0.0.1:15183'
 ./scripts/test-reward-handoff.ps1 -Web -Project hq-course-test -Recovery
 ```
 
-Bài thử `test-publish-delay.ps1` lần lượt giữ khóa trên bảng POI và Progress 6 giây, sau đó giữ khóa 3 giây khi đọc tiến độ đã lưu của usr-888. Chỉ dùng project thử có tên dạng `hq-…-test` và không chạy đồng thời với các bài thử khác.
+Bài thử `test-publish-delay.ps1` lần lượt giữ khóa trên bảng POI và Progress 6 giây, sau đó giữ khóa 3 giây cho từng ca đọc tiến độ đã lưu của usr-888 và xác minh check-in mới. Chỉ dùng project thử có tên dạng `hq-…-test` và không chạy đồng thời với các bài thử khác.
 
 Lệnh cuối chủ động dừng và khởi động Reward trong project thử. Chờ tối đa một chu kỳ quét khoảng năm phút và thời gian dịch vụ khởi động lại. Sau khi chạy xong cả phần giao diện bên dưới, chạy `docker @stack down` rồi `Remove-Item Env:HQ_WEB_PORT` nếu đã đặt biến cho riêng cửa sổ này. Lệnh down giữ volume. Các ca mất phản hồi và hết lượt dùng [cấu hình giả lập riêng](../README.md).
 
@@ -91,8 +91,10 @@ node scripts/test-web.cjs http://127.0.0.1:15183
 | T16 | F03–F04 | Tour độc lập, thêm nhiệm vụ trùng thứ tự hoặc thiếu POI, gỡ xuất bản và đăng lại | Trả 409 khi trùng và 400 khi thiếu POI. Danh sách cá nhân ẩn bản nháp và tour lưu trữ, giữ tư cách thành viên khi xuất bản lại. |
 | T17 | F04–F06 | Đọc tour khi Progress chậm 3 giây | Tour trả 200, giữ đúng thành viên, phần trăm và mã các chặng đã hoàn thành. |
 | T18 | F01, F03, F05 | Chrome nhận phản hồi check-in hỏng, mất phản hồi xuất bản, sửa POI cùng lúc | Check-in gửi lại cùng khóa và nội dung. Tour xuất hiện sau một lần POST. Bản nhập POI được giữ khi chuyển tour và phiên bản cũ bị từ chối. |
+| T19 | F05–F06 | Xác minh check-in khi đọc Progress chậm hơn 1,5 giây | Lần đầu trả 201, gửi lại cùng khóa trả nguyên phản hồi và mã check-in. |
+| T20 | F05–F07 | Chrome chọn GPS ngoài vùng, sau đó vào vùng và kiểm tra phần thưởng | Giữ tiến độ 0% khi bị từ chối, sau khi thành công hiển thị 50 điểm, bảng xếp hạng và lịch sử. |
 
-**Kết quả kiểm thử** của bản tích hợp ban đầu gồm Gateway 9, Check-in 17, catalog 15, Progress 34, Reward 14. Bản Tour độc lập có thêm 23 test Java đạt. Sau bản vá, chạy lại riêng catalog đạt 22/22 test, gồm 7 ca bổ sung. POI và Tour dùng chung bộ catalog nên chỉ tính một lần. Web qua TypeScript và Vite. Đã kiểm tra cấu trúc 5 bản OpenAPI và kết xuất 12 sơ đồ Mermaid bằng trình duyệt. Các ca trong bảng là kiểm thử bổ sung, không cộng vào số test Java.
+**Kết quả kiểm thử** của bản tích hợp ban đầu gồm Gateway 9, Check-in 17, catalog 15, Progress 34, Reward 14. Bản Tour độc lập có thêm 23 test Java đạt. Sau bản vá khởi động và xác minh check-in, chạy lại Gateway đạt 9/9 và catalog đạt 23/23 test. POI và Tour dùng chung bộ catalog nên chỉ tính một lần. Web qua TypeScript và Vite. Đã kiểm tra cấu trúc 5 bản OpenAPI và kết xuất 12 sơ đồ Mermaid bằng trình duyệt. Các ca trong bảng là kiểm thử bổ sung, không cộng vào số test Java.
 
 ## Trước buổi báo cáo
 

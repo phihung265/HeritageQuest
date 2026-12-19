@@ -101,7 +101,7 @@ Mảng quests theo thứ tự có tối đa 30 chặng khác POI, mỗi chặng 
 
 ## Xuất bản và phục hồi
 
-Khi mở chi tiết tour đã tham gia hoặc kiểm tra quyền đọc nội dung, Catalog chờ Progress tối đa 1,5 giây mỗi lượt và thử lại một lần sau 200 ms nếu gặp lỗi kết nối hoặc lỗi HTTP tạm thời. Riêng xác minh nội bộ chỉ gọi một lần để đáp ứng giới hạn 3 giây của Check-in. Chỉ phản hồi 404 `NOT_FOUND` đúng hợp đồng của Progress mới được hiểu là người dùng chưa có tiến độ.
+Khi mở chi tiết tour đã tham gia hoặc kiểm tra quyền đọc nội dung, Catalog chờ Progress tối đa 1,5 giây mỗi lượt và thử lại một lần sau 200 ms nếu gặp lỗi kết nối hoặc lỗi HTTP tạm thời. Riêng xác minh nội bộ chỉ gọi một lần, chờ tối đa 2,6 giây để còn thời gian xử lý trong giới hạn 3 giây của Check-in. Chỉ phản hồi 404 `NOT_FOUND` đúng hợp đồng của Progress mới được hiểu là người dùng chưa có tiến độ.
 
 Nếu mất phản hồi khi xuất bản, giao diện đọc lại danh sách quản trị và kiểm tra mã tour, trạng thái `PUBLISHED` cùng phiên bản kế tiếp trước khi báo thành công. Trình duyệt không tự gửi lại lệnh xuất bản.
 

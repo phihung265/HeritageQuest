@@ -10,4 +10,5 @@ ARG VITE_DEMO_LOGIN=false
 RUN npm run build
 FROM nginx:alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --chmod=755 wait-for-api.sh /docker-entrypoint.d/40-wait-for-api.sh
 COPY --from=build /app/dist /usr/share/nginx/html

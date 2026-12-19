@@ -38,6 +38,10 @@ async function main() {
     assert.equal(await p.locator('.tour-picker select').inputValue(),'tour-101')
     console.log('PASS mobile guide, preview and route selection')
     await p.getByRole('button',{name:/Tham gia hành trình/}).click()
+    await click('Ngoài vùng')
+    await click('Check-in')
+    await p.getByText(/GEOFENCE_OUT_OF_RANGE/).waitFor()
+    assert.equal(await p.locator('progress').getAttribute('value'),'0')
     await click('Trong vùng')
     await p.locator('.user-location').waitFor()
     let original
@@ -67,6 +71,17 @@ async function main() {
     await p.locator('#library button').first().click()
     await p.locator('#library .reader').waitFor()
     console.log('PASS tourist, image, check-in, progress and library')
+
+    const rewards = p.locator('section[aria-labelledby=reward-heading]')
+    await rewards.locator('.reward-points strong').filter({hasText:/^50$/}).waitFor()
+    await click('Bảng xếp hạng')
+    await rewards.locator('table.ranking tbody tr').first().waitFor()
+    await click('Lịch sử tour')
+    await rewards.locator('.journal li strong').first().waitFor()
+    await click('Thành tích')
+    await rewards.locator('.reward-points strong').filter({hasText:/^50$/}).waitFor()
+    await checkWidth()
+    console.log('PASS rejected GPS, earned points, leaderboard and tour history')
 
     await click('Đổi tài khoản')
     await p.locator('summary').click()
@@ -109,7 +124,6 @@ async function main() {
     console.log('PASS admin reorder, publish and switch tour, desktop and mobile widths')
 
     await click('Quản lý huy hiệu')
-    const rewards = p.locator('section[aria-labelledby=reward-heading]')
     await rewards.getByLabel('Mã huy hiệu').fill('TEST_'+stamp)
     await rewards.getByLabel('Tên',{exact:true}).fill('Huy hiệu '+stamp)
     await rewards.getByLabel('Mô tả').fill('Kiểm thử')

@@ -11,18 +11,26 @@ import org.springframework.web.client.*;
 @Component
 public class ProgressClient {
     private final RestClient client;
+    private final RestClient verificationClient;
 
     ProgressClient(@Value("${PROGRESS_URL}") String url) {
         var http = java.net.http.HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(1)).build();
+        client = progressClient(http, url, 1500);
+        // One read inside Check-in's 3s deadline. Leave room for Tour's SQL queries and response.
+        verificationClient = progressClient(http, url, 2600);
+    }
+
+    private static RestClient progressClient(java.net.http.HttpClient http, String url, int timeoutMs) {
         var factory = new JdkClientHttpRequestFactory(http);
-        factory.setReadTimeout(Duration.ofMillis(1500));
-        client = RestClient.builder().baseUrl(url + "/api/v1/progress").requestFactory(factory).build();
+        factory.setReadTimeout(Duration.ofMillis(timeoutMs));
+        return RestClient.builder().baseUrl(url + "/api/v1/progress").requestFactory(factory).build();
     }
 
     private JsonNode read(String path, String user, boolean retry) {
+        var reader = retry ? client : verificationClient;
         for (int attempt = 1; ; attempt++) {
             try {
-                var body = client.get().uri(path).header("X-User-Id", user).header("X-User-Role","TOURIST")
+                var body = reader.get().uri(path).header("X-User-Id", user).header("X-User-Role","TOURIST")
                         .retrieve().body(JsonNode.class);
                 if (body == null || !body.path("success").isBoolean() || !body.path("success").booleanValue()
                         || !body.hasNonNull("data")) throw invalid();

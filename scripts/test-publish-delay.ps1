@@ -52,3 +52,25 @@ $ms=$timer.ElapsedMilliseconds
 if ($ms -lt 1500 -or !$after.joined -or $before.progressPercent -ne $after.progressPercent -or
     (Compare-Object $before.completed $after.completed)) { throw "Lost or undelayed progress, ${ms}ms" }
 Write-Host "PASS delayed tour detail, ${ms}ms, saved completions preserved"
+
+# Verification must fit inside Check-in's 3s deadline without a second client POST.
+$user='slow-visit-'+[guid]::NewGuid().ToString('N')
+$visitor=@{Authorization='Bearer '+(& "$PSScriptRoot/token.ps1" -UserId $user)}
+$null=Invoke-RestMethod "$detail/join" -Method Post -Headers $visitor
+$visitor['Idempotency-Key']=[guid]::NewGuid().ToString()
+$visit=@{tourId='tour-101';questId='quest-201';latitude=21.0285866;longitude=105.8358909;
+    accuracy=4;capturedAt=[DateTimeOffset]::UtcNow.ToString('o')} | ConvertTo-Json
+$request=@{Uri="http://$address/api/v1/checkin/verify";Method='POST';Headers=$visitor;Body=$visit;
+    ContentType='application/json';TimeoutSec=10}
+docker @dc exec -T -d sqlserver bash -c ($sql+' -Q "'+$lock+'"')
+if ($LASTEXITCODE) { throw 'Could not delay check-in verification' }
+Start-Sleep -Milliseconds 750
+$timer.Restart()
+$first=Invoke-WebRequest @request
+$ms=$timer.ElapsedMilliseconds
+if ($first.StatusCode -ne 201 -or $ms -lt 1500 -or !($first.Content|ConvertFrom-Json).data.checkInId) {
+    throw "Expected one delayed check-in, ${ms}ms"
+}
+$second=Invoke-WebRequest @request
+if ($second.StatusCode -ne 201 -or $second.Content -cne $first.Content) { throw 'Check-in replay mismatch' }
+Write-Host "PASS delayed check-in, ${ms}ms, identical replay"

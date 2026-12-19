@@ -48,6 +48,28 @@ class ProgressClientTest {
         assertEquals(1, calls.get());
     }
 
+    @Test void slowVerificationReadsProgressOnce() {
+        server.createContext("/api/v1/progress/", exchange -> {
+            try (exchange) {
+                calls.incrementAndGet();
+                try {
+                    Thread.sleep(1800);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+                byte[] bytes = """
+                        {"success":true,"data":{"tourId":"t","quests":[{"questId":"q","status":"COMPLETED"}]}}
+                        """.getBytes(StandardCharsets.UTF_8);
+                exchange.getResponseHeaders().set("Content-Type", "application/json");
+                exchange.sendResponseHeaders(200, bytes.length);
+                exchange.getResponseBody().write(bytes);
+            }
+        });
+        assertEquals(Set.of("q"), client.completedForVerification("guest", "t"));
+        assertEquals(1, calls.get());
+    }
+
     @Test void persistentOutageDoesNotGrantAccess() {
         reply(503, "{}", null);
         assertEquals(503, assertThrows(Fault.class, () -> client.unlocked("guest","content")).status);

@@ -1,7 +1,9 @@
 package vn.hq.gateway;
 
+import java.time.Duration;
 import org.springframework.boot.*;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.cloud.gateway.config.HttpClientCustomizer;
 import org.springframework.cloud.gateway.route.*;
 import org.springframework.cloud.gateway.route.builder.RouteLocatorBuilder;
 import org.springframework.context.annotation.Bean;
@@ -10,6 +12,12 @@ import org.springframework.core.env.Environment;
 @SpringBootApplication
 public class GatewayApplication {
     public static void main(String[] args) { SpringApplication.run(GatewayApplication.class,args); }
+
+    @Bean HttpClientCustomizer serviceDns() {
+        // A Compose service can move to another IP while the gateway stays up.
+        return client -> client.resolver(dns -> dns.cacheMaxTimeToLive(Duration.ofSeconds(2))
+                .cacheNegativeTimeToLive(Duration.ZERO));
+    }
 
     @Bean RouteLocator routes(RouteLocatorBuilder builder, Environment env) {
         var routes=builder.routes();

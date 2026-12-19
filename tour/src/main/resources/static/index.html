@@ -1,0 +1,12 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HeritageQuest — Tour & Quest</title><link rel="stylesheet" href="styles.css"></head>
+<body><header><h1>HeritageQuest</h1><p>Tour &amp; Quest Service</p></header>
+<nav><button id="tabTourist" class="on">Khách tham quan</button><button id="tabAdmin">Quản trị</button>
+<label>User <input id="userId" value="usr-888"></label><label>Role <select id="role"><option>TOURIST</option><option>ADMIN</option><option>ORGANIZER</option></select></label></nav>
+<main>
+<section id="tourist"><h2>Tour đã xuất bản</h2><div id="tours" class="grid"></div><div id="detail"></div></section>
+<section id="admin" hidden><h2>Quản trị tour &amp; nhiệm vụ</h2>
+<form id="tourForm"><input name="id" placeholder="id (vd tour-103)"><input name="name" required placeholder="Tên tour"><input name="location" placeholder="Địa điểm"><input name="description" placeholder="Mô tả"><button>Tạo tour</button></form>
+<div id="adminTours"></div>
+<form id="questForm"><input name="tourId" required placeholder="tourId"><input name="id" placeholder="quest id"><input name="poiId" placeholder="poiId"><input name="title" required placeholder="Tên nhiệm vụ"><input name="questOrder" type="number" value="1" min="1"><input name="points" type="number" value="50" min="0"><button>Tạo nhiệm vụ</button></form>
+</section><p id="msg"></p></main><script src="app.js"></script></body></html>

@@ -1,0 +1,430 @@
+{
+  "info": {
+    "name": "HeritageQuest — Tour & Quest Service",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8082"
+    },
+    {
+      "key": "userId",
+      "value": "usr-888"
+    },
+    {
+      "key": "role",
+      "value": "ADMIN"
+    }
+  ],
+  "item": [
+    {
+      "name": "Tourist",
+      "item": [
+        {
+          "name": "Danh sách tour",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}"
+              },
+              {
+                "key": "X-User-Role",
+                "value": "{{role}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tours"
+            }
+          }
+        },
+        {
+          "name": "Chi tiết tour",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}"
+              },
+              {
+                "key": "X-User-Role",
+                "value": "{{role}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tours/tour-101"
+            }
+          }
+        },
+        {
+          "name": "Nhiệm vụ tour",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}"
+              },
+              {
+                "key": "X-User-Role",
+                "value": "{{role}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tours/tour-101/quests"
+            }
+          }
+        },
+        {
+          "name": "Tham gia tour",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}"
+              },
+              {
+                "key": "X-User-Role",
+                "value": "{{role}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tours/tour-101/join"
+            }
+          }
+        },
+        {
+          "name": "Tour của tôi",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}"
+              },
+              {
+                "key": "X-User-Role",
+                "value": "{{role}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tours/mine"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Tất cả tour",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}"
+              },
+              {
+                "key": "X-User-Role",
+                "value": "{{role}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/tours"
+            }
+          }
+        },
+        {
+          "name": "Tạo tour",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}"
+              },
+              {
+                "key": "X-User-Role",
+                "value": "{{role}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/tours"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id\": \"tour-103\", \"name\": \"Chùa Một Cột\", \"location\": \"Hà Nội\", \"description\": \"Tour mẫu\"}"
+            }
+          }
+        },
+        {
+          "name": "Sửa tour",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}"
+              },
+              {
+                "key": "X-User-Role",
+                "value": "{{role}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/tours/tour-103"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Chùa Một Cột (sửa)\", \"location\": \"Hà Nội\"}"
+            }
+          }
+        },
+        {
+          "name": "Xuất bản",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}"
+              },
+              {
+                "key": "X-User-Role",
+                "value": "{{role}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/tours/tour-101/publish"
+            }
+          }
+        },
+        {
+          "name": "Tạo nhiệm vụ",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}"
+              },
+              {
+                "key": "X-User-Role",
+                "value": "{{role}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/tours/tour-101/quests"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id\": \"quest-205\", \"poiId\": \"poi-005\", \"title\": \"Nhiệm vụ mới\", \"questOrder\": 5, \"points\": 30}"
+            }
+          }
+        },
+        {
+          "name": "Sắp xếp thứ tự",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}"
+              },
+              {
+                "key": "X-User-Role",
+                "value": "{{role}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/tours/tour-101/quests/reorder"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"questIds\": [\"quest-201\", \"quest-202\", \"quest-203\", \"quest-204\"]}"
+            }
+          }
+        },
+        {
+          "name": "Liên kết POI",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}"
+              },
+              {
+                "key": "X-User-Role",
+                "value": "{{role}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/tours/tour-101/pois"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"poiId\": \"poi-005\", \"displayOrder\": 5}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Internal",
+      "item": [
+        {
+          "name": "Verify quest (contract)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}"
+              },
+              {
+                "key": "X-User-Role",
+                "value": "{{role}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/internal/v1/tours/tour-101/quests/quest-201/verify?userId=usr-888"
+            }
+          }
+        },
+        {
+          "name": "Kiểm tra tham gia",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}"
+              },
+              {
+                "key": "X-User-Role",
+                "value": "{{role}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/internal/v1/tours/tour-101/participants/usr-888"
+            }
+          }
+        },
+        {
+          "name": "Quest count",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}"
+              },
+              {
+                "key": "X-User-Role",
+                "value": "{{role}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/internal/v1/tours/tour-101/quest-count"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

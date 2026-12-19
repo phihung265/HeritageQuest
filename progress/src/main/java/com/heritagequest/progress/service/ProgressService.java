@@ -336,12 +336,18 @@ public class ProgressService {
 
     @Transactional
     public int setQuestCount(String tourId, int totalQuests) {
-        TourQuestCount count = tourQuestCountRepository.findById(tourId)
+        // Serialize both writers. A count-only update cannot replace a published definition.
+        TourQuestCount count = tourQuestCountRepository.lockDefinition(tourId)
                 .orElseGet(() -> {
                     TourQuestCount c = new TourQuestCount();
                     c.setTourId(tourId);
                     return c;
                 });
+        if (count.getDefinitionRevision() != null) {
+            if (count.getTotalQuests() == totalQuests) return totalQuests;
+            throw new BusinessException("VERSIONED_DEFINITION", org.springframework.http.HttpStatus.CONFLICT,
+                    "Hành trình có phiên bản. Hãy đồng bộ đầy đủ định nghĩa hành trình.");
+        }
         count.setTotalQuests(totalQuests);
         tourQuestCountRepository.save(count);
 

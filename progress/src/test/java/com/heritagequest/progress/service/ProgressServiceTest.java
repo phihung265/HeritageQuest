@@ -321,6 +321,31 @@ class ProgressServiceTest {
         verify(contentUnlockRepository, never()).save(any());
     }
     @Test
+    void countOnlyUpdateCannotInvalidatePublishedTourOrChangeProgress() {
+        TourQuestCount saved = new TourQuestCount();
+        saved.setDefinitionRevision(1);
+        saved.setTotalQuests(2);
+        when(tourQuestCountRepository.lockDefinition("trip")).thenReturn(Optional.of(saved));
+
+        assertEquals(2, progressService.setQuestCount("trip", 2));
+        BusinessException error = assertThrows(BusinessException.class,
+                () -> progressService.setQuestCount("trip", 7));
+        assertEquals("VERSIONED_DEFINITION", error.getCode());
+        assertEquals(2, saved.getTotalQuests());
+        verify(tourQuestCountRepository, never()).save(any());
+        org.mockito.Mockito.verifyNoInteractions(userTourProgressRepository, contentUnlockRuleRepository);
+    }
+
+    @Test
+    void countOnlyUpdateStillWorksForUnversionedTours() {
+        TourQuestCount saved = new TourQuestCount();
+        when(tourQuestCountRepository.lockDefinition("legacy")).thenReturn(Optional.of(saved));
+        assertEquals(3, progressService.setQuestCount("legacy", 3));
+        assertEquals(3, saved.getTotalQuests());
+        verify(tourQuestCountRepository).save(saved);
+    }
+
+    @Test
     void samePublicationAfterLostResponseDoesNotRewriteRules() {
         TourQuestCount saved = new TourQuestCount();
         saved.setDefinitionRevision(2);

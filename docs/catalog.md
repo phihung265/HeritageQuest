@@ -107,6 +107,8 @@ Progress khóa bản ghi hoặc khoảng khóa của tour trong giao dịch SQL 
 
 ## Đối chiếu với bản Tour độc lập
 
+Progress giữ API `PUT /internal/v1/progress/tours/{tourId}/quest-count` cho tour chưa có phiên bản. Với tour đã nhận `definition`, gửi lại đúng số chặng chỉ trả kết quả hiện có. Gửi số khác trả 409 `VERSIONED_DEFINITION` và giữ nguyên tiến độ cùng quy tắc mở khóa.
+
 Bản [tour](../tour) dùng JPA, database `heritage_tour` và đường dẫn `/api/v1/admin/tours`. Bản riêng có API quản lý từng nhiệm vụ, liên kết POI, gỡ xuất bản và lưu trữ. Các thao tác ghi yêu cầu `Idempotency-Key`. Bản tích hợp quản lý toàn bộ bản nháp theo phiên bản ở `/api/v1/tours/admin`, khóa thứ tự khi công khai và kiểm tra tiến độ trước khi check-in. Các danh sách của bản tích hợp dùng `tourId`, `questId` và `expectedPoints` theo hợp đồng của web hiện tại. Giữ riêng cấu hình cho hai database. Không trỏ Gateway vào bản độc lập hoặc gửi số nhiệm vụ thử vào Progress dùng chung.
 
 ## Nghiệm thu

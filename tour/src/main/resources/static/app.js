@@ -1,5 +1,8 @@
 const $ = selector => document.querySelector(selector)
-const msg = text => { $('#msg').textContent = text }
+function msg(text, error = false) {
+  $('#msg').textContent = text
+  $('#msg').classList.toggle('error', error)
+}
 const path = id => encodeURIComponent(id)
 const admin = '/api/v1/admin/tours'
 const tours = '/api/v1/tours'
@@ -17,7 +20,7 @@ function run(action) {
   return async event => {
     event.preventDefault()
     msg('')
-    try { await action(event) } catch (error) { msg(error.message) }
+    try { await action(event) } catch (error) { msg(error.message, true) }
   }
 }
 
@@ -27,8 +30,9 @@ function element(tag, text = '') {
   return node
 }
 
-function button(label, action) {
+function button(label, action, style = '') {
   const node = element('button', label)
+  node.className = style
   node.onclick = run(action)
   return node
 }
@@ -39,30 +43,61 @@ function card() {
   return node
 }
 
+function actions(...buttons) {
+  const group = element('div')
+  group.className = 'actions'
+  group.append(...buttons)
+  return group
+}
+
+function summary(tour, details, showDescription = true) {
+  const group = element('div')
+  group.className = 'summary'
+  const meta = element('p', details.filter(Boolean).join(' · '))
+  meta.className = 'meta'
+  group.append(element('h3', tour.name))
+  if (tour.description && showDescription) group.append(element('p', tour.description))
+  group.append(meta)
+  return group
+}
+
+function questEntry(q, remove) {
+  const entry = element('li')
+  const info = element('div')
+  const meta = element('p', [remove && q.id, q.poiId, q.points+' điểm'].filter(Boolean).join(' · '))
+  meta.className = 'meta'
+  info.append(element('strong', q.title), meta)
+  entry.append(info)
+  if (remove) entry.append(button('Xóa', remove, 'delete'))
+  return entry
+}
+
 async function loadTours() {
   const list = await api(tours)
   $('#tours').replaceChildren(...list.map(tour => {
     const item = card()
     const url = tours + '/' + path(tour.id)
-    item.append(element('h3', tour.name), element('p', tour.description),
-      element('p', [tour.location, tour.questCount+' nhiệm vụ', tour.participantCount+' người tham gia'].filter(Boolean).join(' · ')),
+    const details = [tour.location, tour.questCount+' nhiệm vụ', tour.participantCount+' người tham gia']
+    item.append(summary(tour, details), actions(
       button('Xem chi tiết', async () => {
         const quests = await api(url+'/quests')
-        const detail = card()
         const entries = element('ol')
-        for (const q of quests) entries.append(element('li', q.title+' ('+(q.poiId || '–')+') — '+q.points+' điểm'))
-        detail.append(element('h3', tour.name), entries)
-        $('#detail').replaceChildren(detail)
+        entries.append(...quests.map(q => questEntry(q)))
+        const detail = $('#detail')
+        detail.replaceChildren(element('h3', tour.name), quests.length ? entries : element('p','Chưa có nhiệm vụ'))
+        detail.focus()
       }),
       button('Tham gia', async () => {
         await api(url+'/join', 'POST')
         msg('Đã tham gia '+tour.name)
         await loadTours()
-      }))
+      }, 'primary')))
     return item
   }))
   if (!list.length) msg('Chưa có tour')
 }
+
+const statuses = {PUBLISHED:'Đã xuất bản', DRAFT:'Bản nháp', ARCHIVED:'Đã lưu trữ'}
 
 async function loadAdmin() {
   $('#adminTours').replaceChildren()
@@ -77,16 +112,15 @@ async function loadAdmin() {
     }
     async function showQuests() {
       const quests = await api(url+'/quests')
-      entries.replaceChildren(...quests.map(q => {
-        const entry = element('li', q.title+' ('+q.id+'/'+(q.poiId || '–')+') '+q.points+' điểm ')
-        entry.append(button('Xóa', () => change('/quests/'+path(q.id), 'DELETE')))
-        return entry
-      }))
+      entries.replaceChildren(...quests.map(q =>
+        questEntry(q, () => change('/quests/'+path(q.id), 'DELETE'))))
+      if (!quests.length) msg('Tour này chưa có nhiệm vụ')
     }
-    item.append(element('b', tour.id), ' '+tour.name+' ['+tour.status+'] '+tour.questCount+' nhiệm vụ ',
-      button('Xuất bản', () => change('/publish')), button('Gỡ', () => change('/unpublish')),
-      button('Lưu trữ', () => change('/archive')), button('Xóa', () => change('', 'DELETE')),
-      button('Nhiệm vụ', showQuests), entries)
+    const details = [tour.id, statuses[tour.status] || tour.status, tour.questCount+' nhiệm vụ']
+    item.append(summary(tour, details, false), actions(
+      button('Xuất bản', () => change('/publish')), button('Gỡ xuất bản', () => change('/unpublish')),
+      button('Lưu trữ', () => change('/archive')), button('Xóa', () => change('', 'DELETE'), 'delete'),
+      button('Nhiệm vụ', showQuests)), entries)
     return item
   }))
 }
@@ -94,8 +128,8 @@ async function loadAdmin() {
 function switchTab(editing) {
   $('#tourist').hidden = editing
   $('#admin').hidden = !editing
-  $('#tabTourist').classList.toggle('on', !editing)
-  $('#tabAdmin').classList.toggle('on', editing)
+  $('#tabTourist').setAttribute('aria-pressed', !editing)
+  $('#tabAdmin').setAttribute('aria-pressed', editing)
   $('#role').value = editing ? 'ADMIN' : 'TOURIST'
   $('#detail').replaceChildren()
   return editing ? loadAdmin() : loadTours()
@@ -113,4 +147,4 @@ $('#questForm').onsubmit = run(async event => {
   await api(admin+'/'+path(tourId)+'/quests', 'POST', data)
   await loadAdmin()
 })
-loadTours().catch(error => msg(error.message))
+loadTours().catch(error => msg(error.message, true))

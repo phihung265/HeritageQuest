@@ -1,89 +1,69 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Tiến độ của tôi — HeritageQuest</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tiến độ của tôi · HeritageQuest</title>
+  <link rel="icon" href="pavilion.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500&amp;family=Lora:wght@500;600&amp;display=swap">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand">
-        <span class="brand-mark">🏛️</span>
-        <div>
-          <h1>HeritageQuest</h1>
-          <p>Khám phá di sản văn hóa qua nhiệm vụ tương tác</p>
-        </div>
-      </div>
-      <div class="user-box">
-        <label for="userIdInput">Mã người dùng</label>
-        <div class="user-row">
-          <input id="userIdInput" type="text" value="usr-888" placeholder="VD: usr-888">
-          <button id="loadBtn" class="btn btn-primary" type="button">Tải tiến độ</button>
-        </div>
-        <small>Demo local: nhập mã user rồi bấm tải. Khi chạy qua Gateway, hệ thống tự nhận user từ tài khoản đăng nhập.</small>
-      </div>
+  <header>
+    <div class="wrap masthead">
+      <h1 class="brand"><img src="pavilion.svg" width="36" height="36" alt="">HeritageQuest</h1>
+      <p>Tiến độ hành trình · Bản thực hành</p>
     </div>
+    <form class="wrap" id="userForm">
+      <div class="user-row">
+        <label for="userIdInput">Mã người dùng</label>
+        <input id="userIdInput" type="text" value="usr-888" placeholder="Ví dụ usr-888" aria-describedby="userHelp">
+        <button id="loadBtn" class="primary" type="submit">Tải tiến độ</button>
+      </div>
+      <small id="userHelp">Dùng mã mẫu để xem thử. Khi chạy qua Gateway, tiến độ thuộc về tài khoản đang đăng nhập.</small>
+    </form>
   </header>
-
-  <main class="container">
-    <div id="errorBox" class="error-box hidden" role="alert"></div>
-
-    <section class="card">
-      <h2>Tour của tôi</h2>
-      <p class="hint">Chọn một tour để xem tiến độ, nhiệm vụ và nội dung đã mở khóa.</p>
-      <select id="tourSelect" class="select">
-        <option value="">— Đang tải danh sách tour... —</option>
-      </select>
-
-      <div id="tourSummary" class="tour-summary hidden">
-        <div class="tour-summary-head">
-          <div>
-            <h3 id="tourName">Tour</h3>
-            <p id="tourMeta" class="meta"></p>
-          </div>
-          <span id="tourStatusChip" class="chip chip-progress">IN_PROGRESS</span>
+  <main class="wrap">
+    <div id="errorBox" class="hidden" role="alert"></div>
+    <section class="overview">
+      <div class="picker">
+        <h2><label for="tourSelect">Tour của tôi</label></h2>
+        <p id="hint">Chọn tour để xem nhiệm vụ và nội dung đã mở khóa</p>
+        <select id="tourSelect" aria-describedby="hint">
+          <option value="">Đang tải danh sách tour…</option>
+        </select>
+      </div>
+      <div id="tourSummary" class="hidden">
+        <h3 id="tourName"></h3>
+        <p id="tourMeta" class="meta"></p>
+        <div class="progress-label">
+          <span><span id="tourStatusChip"></span> · <span id="progressText"></span></span>
+          <strong id="progressPercent"></strong>
         </div>
-        <div class="progress-wrap">
-          <div class="progress-bar"><div id="progressFill" class="progress-fill" style="width: 0%"></div></div>
-          <div class="progress-label"><span id="progressText">0/0 nhiệm vụ</span><strong id="progressPercent">0%</strong></div>
+        <div class="progress-bar" role="progressbar" aria-labelledby="tourName" aria-describedby="progressText" aria-valuenow="0">
+          <div id="progressFill"></div>
         </div>
       </div>
     </section>
-
-    <section class="card">
-      <h2>Nhiệm vụ trong tour</h2>
-      <ul id="questList" class="quest-list">
-        <li class="empty">Chưa chọn tour.</li>
-      </ul>
+    <section class="tasks">
+      <h2>Nhiệm vụ đã ghi nhận</h2>
+      <ul id="questList"></ul>
     </section>
-
     <div class="grid-2">
-      <section class="card">
+      <section>
         <h2>Nội dung đã mở khóa</h2>
-        <div id="unlockList" class="unlock-list">
-          <p class="empty">Chưa có nội dung nào được mở khóa.</p>
-        </div>
+        <div id="unlockList"></div>
       </section>
-
-      <section class="card">
+      <section>
         <h2>Lịch sử trải nghiệm</h2>
-        <ol id="historyList" class="history-list">
-          <li class="empty">Chưa có sự kiện nào.</li>
-        </ol>
-        <button id="moreHistoryBtn" class="btn btn-ghost hidden" type="button">Xem thêm</button>
+        <ol id="historyList"></ol>
+        <button id="moreHistoryBtn" class="hidden" type="button">Xem thêm</button>
       </section>
     </div>
   </main>
-
-  <footer class="footer">
-    <p>Progress Service — HeritageQuest Nhóm 4 · Dữ liệu demo: tour-101 Văn Miếu – Quốc Tử Giám</p>
-  </footer>
-
+  <footer class="wrap">HeritageQuest · Nhóm 4 · Progress Service · Dữ liệu mẫu tour-101, Văn Miếu – Quốc Tử Giám</footer>
   <script src="app.js"></script>
 </body>
 </html>

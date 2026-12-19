@@ -20,10 +20,10 @@
     'tour-103': 'Chùa Một Cột'
   };
   var QUEST_NAMES = {
-    'quest-201': ['Khuê Văn Các', 'poi-001 · 50 điểm'],
-    'quest-202': ['Nhà Bia Tiến sĩ', 'poi-002 · 40 điểm'],
-    'quest-203': ['Văn Miếu Môn', 'poi-003 · 40 điểm'],
-    'quest-204': ['Khu Thái Học', 'poi-004 · 50 điểm'],
+    'quest-201': ['Khuê Văn Các', 'poi-001', 50],
+    'quest-202': ['Nhà Bia Tiến sĩ', 'poi-002', 40],
+    'quest-203': ['Văn Miếu Môn', 'poi-003', 40],
+    'quest-204': ['Khu Thái Học', 'poi-004', 50],
     'quest-211': ['Điện Kính Thiên', 'poi-011'],
     'quest-212': ['Cột cờ Hà Nội', 'poi-012'],
     'quest-213': ['Hậu Lâu', 'poi-013'],
@@ -46,7 +46,7 @@
   };
   var STATUS_LABEL = {
     NOT_STARTED: 'Chưa bắt đầu',
-    IN_PROGRESS: 'Đang làm',
+    IN_PROGRESS: 'Đang thực hiện',
     COMPLETED: 'Đã hoàn thành'
   };
 
@@ -65,8 +65,27 @@
     return { 'X-User-Id': state.userId, 'Content-Type': 'application/json' };
   }
 
+  var requests = new AbortController();
+
+  function clearTour() {
+    requests.abort();
+    requests = new AbortController();
+    state.currentTourId = null;
+    state.historyPage = 0;
+    state.historyHasMore = false;
+    $('tourSummary').classList.add('hidden');
+    $('tourName').textContent = '';
+    $('tourMeta').textContent = '';
+    $('moreHistoryBtn').classList.add('hidden');
+    $('moreHistoryBtn').disabled = false;
+    $('questList').replaceChildren();
+    $('unlockList').replaceChildren();
+    $('historyList').replaceChildren();
+    showError(null);
+  }
+
   function api(path) {
-    return fetch(API_BASE + path, { headers: headers() }).then(function (resp) {
+    return fetch(API_BASE + path, { headers: headers(), signal: requests.signal }).then(function (resp) {
       return resp.json().then(function (body) {
         if (!resp.ok || body.success === false) {
           var msg = (body.error && body.error.message) || ('Lỗi HTTP ' + resp.status);
@@ -75,12 +94,6 @@
         return body.data;
       });
     });
-  }
-
-  function escapeHtml(text) {
-    return String(text == null ? '' : text)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
   function formatTime(iso) {
@@ -98,40 +111,44 @@
 
   // ---- Tải danh sách tour ----
   function loadTours() {
-    showError(null);
+    clearTour();
+    $('tourSelect').replaceChildren(new Option('Đang tải danh sách tour…', ''));
+    $('tourSelect').disabled = true;
     return api('/api/v1/progress/tours').then(function (tours) {
       state.tours = tours || [];
       var select = $('tourSelect');
       select.innerHTML = '';
       if (state.tours.length === 0) {
-        select.innerHTML = '<option value="">— Chưa tham gia tour nào —</option>';
-        $('tourSummary').classList.add('hidden');
-        $('questList').innerHTML = '<li class="empty">Chưa có tour nào.</li>';
+        select.innerHTML = '<option value="">Chưa tham gia tour nào</option>';
+        $('questList').innerHTML = '<li class="empty">Chưa có tour nào</li>';
         return;
       }
+      select.disabled = false;
       state.tours.forEach(function (t) {
         var opt = document.createElement('option');
         opt.value = t.tourId;
-        opt.textContent = (TOUR_NAMES[t.tourId] || t.tourId) + ' — ' + t.progressPercent + '%';
+        opt.textContent = t.progressPercent + '% · ' + (TOUR_NAMES[t.tourId] || t.tourId);
         select.appendChild(opt);
       });
       selectTour(state.tours[0].tourId);
     }).catch(function (err) {
+      if (err.name === 'AbortError') return;
+      $('tourSelect').replaceChildren(new Option('Chưa tải được danh sách', ''));
       showError('Không tải được danh sách tour: ' + err.message);
     });
   }
 
   // ---- Chọn tour: chi tiết + nhiệm vụ + nội dung + lịch sử ----
   function selectTour(tourId) {
+    clearTour();
     state.currentTourId = tourId;
-    state.historyPage = 0;
     $('tourSelect').value = tourId;
     if (!tourId) return;
-    showError(null);
     api('/api/v1/progress/tours/' + encodeURIComponent(tourId)).then(function (detail) {
       renderTourSummary(detail);
       renderQuests(detail.quests || []);
     }).catch(function (err) {
+      if (err.name === 'AbortError') return;
       showError('Không tải được chi tiết tour: ' + err.message);
     });
     loadUnlocked(tourId);
@@ -147,7 +164,8 @@
     var chip = $('tourStatusChip');
     chip.textContent = STATUS_LABEL[detail.status] || detail.status;
     chip.className = chipClass(detail.status);
-    $('progressFill').style.width = detail.progressPercent + '%';
+    $('progressFill').style.transform = 'scaleX(' + detail.progressPercent / 100 + ')';
+    $('progressFill').parentElement.setAttribute('aria-valuenow', detail.progressPercent);
     $('progressText').textContent = detail.completedQuests + '/' + detail.totalQuests + ' nhiệm vụ';
     $('progressPercent').textContent = detail.progressPercent + '%';
   }
@@ -155,21 +173,23 @@
   function renderQuests(quests) {
     var list = $('questList');
     if (quests.length === 0) {
-      list.innerHTML = '<li class="empty">Tour này chưa có nhiệm vụ nào được ghi nhận.</li>';
+      list.innerHTML = '<li class="empty">Tour này chưa có nhiệm vụ nào được ghi nhận</li>';
       return;
     }
     list.innerHTML = '';
     quests.forEach(function (q) {
       var info = QUEST_NAMES[q.questId] || [q.questId, q.poiId || ''];
       var li = document.createElement('li');
+      li.className = 'quest-item';
       var left = document.createElement('div');
       var name = document.createElement('div');
       name.className = 'quest-name';
       name.textContent = info[0];
       var sub = document.createElement('div');
       sub.className = 'quest-sub';
-      sub.textContent = info[1] + (q.earnedPoints ? ' · +' + q.earnedPoints + ' điểm' : '')
-        + (q.completedAt ? ' · ' + formatTime(q.completedAt) : '');
+      var points = q.earnedPoints ? '+' + q.earnedPoints : info[2];
+      sub.textContent = [info[1], points && points + ' điểm', formatTime(q.completedAt)]
+        .filter(Boolean).join(' · ');
       left.appendChild(name);
       left.appendChild(sub);
       var chip = document.createElement('span');
@@ -185,7 +205,7 @@
     api('/api/v1/progress/unlocked-content?tourId=' + encodeURIComponent(tourId)).then(function (items) {
       var box = $('unlockList');
       if (!items || items.length === 0) {
-        box.innerHTML = '<p class="empty">Chưa có nội dung nào được mở khóa ở tour này. Hoàn thành nhiệm vụ để mở khóa!</p>';
+        box.innerHTML = '<p class="empty">Hoàn thành nhiệm vụ để mở khóa nội dung của tour</p>';
         return;
       }
       box.innerHTML = '';
@@ -204,21 +224,24 @@
         box.appendChild(card);
       });
     }).catch(function (err) {
+      if (err.name === 'AbortError') return;
       showError('Không tải được nội dung đã mở khóa: ' + err.message);
     });
   }
 
   function loadHistory(tourId, page, reset) {
+    $('moreHistoryBtn').disabled = true;
     api('/api/v1/progress/history?tourId=' + encodeURIComponent(tourId) + '&page=' + page + '&size=20')
       .then(function (data) {
         var list = $('historyList');
         if (reset) list.innerHTML = '';
         var items = data.items || [];
         if (items.length === 0 && reset) {
-          list.innerHTML = '<li class="empty">Chưa có sự kiện nào.</li>';
+          list.innerHTML = '<li class="empty">Chưa có sự kiện nào</li>';
         }
         items.forEach(function (h) {
           var li = document.createElement('li');
+          li.className = 'history-item';
           var title = document.createElement('div');
           title.className = 'history-title';
           title.textContent = h.title;
@@ -233,24 +256,29 @@
           li.appendChild(time);
           list.appendChild(li);
         });
+        state.historyPage = page;
+        $('moreHistoryBtn').disabled = false;
         state.historyHasMore = data.page + 1 < data.totalPages;
         $('moreHistoryBtn').classList.toggle('hidden', !state.historyHasMore);
       }).catch(function (err) {
+        if (err.name === 'AbortError') return;
+        $('moreHistoryBtn').disabled = false;
         showError('Không tải được lịch sử: ' + err.message);
       });
   }
 
   // ---- Sự kiện ----
-  $('loadBtn').addEventListener('click', function () {
+  $('userForm').addEventListener('submit', function (event) {
+    event.preventDefault();
     var value = $('userIdInput').value.trim();
-    if (!value) { showError('Nhập mã người dùng trước đã (VD: usr-888).'); return; }
+    if (!value) { showError('Nhập mã người dùng, ví dụ usr-888'); return; }
     state.userId = value;
     loadTours();
   });
   $('tourSelect').addEventListener('change', function (e) { selectTour(e.target.value); });
   $('moreHistoryBtn').addEventListener('click', function () {
-    state.historyPage += 1;
-    loadHistory(state.currentTourId, state.historyPage, false);
+    showError(null);
+    loadHistory(state.currentTourId, state.historyPage + 1, false);
   });
 
   // Tải lần đầu với user mặc định usr-888 (dữ liệu demo trong data.sql).

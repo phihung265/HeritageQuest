@@ -10,11 +10,16 @@ const titles={login:'Đăng nhập',register:'Tạo tài khoản',profile:'Hồ 
 
 function Password({name,label,fresh=false}:{name:string;label:string;fresh?:boolean}){
   const [visible,setVisible]=useState(false)
+  const explain=fresh&&name==='password'
   return <div className="password-field">
-    <label>{label}<input name={name} type={visible?'text':'password'} required minLength={fresh?10:1}
-      autoComplete={fresh?'new-password':'current-password'}/></label>
-    <button type="button" className="quiet icon-btn" aria-label={(visible?'Ẩn ':'Hiện ')+label.toLowerCase()}
-      aria-pressed={visible} onClick={()=>setVisible(!visible)}>{visible?<EyeOff/>:<Eye/>}</button>
+    <label htmlFor={'account-'+name}>{label}</label>
+    <div className="password-control">
+      <input id={'account-'+name} name={name} type={visible?'text':'password'} required minLength={fresh?10:1}
+        aria-describedby={explain?'password-hint':undefined} autoComplete={fresh?'new-password':'current-password'}/>
+      <button type="button" className="quiet icon-btn" aria-label={(visible?'Ẩn ':'Hiện ')+label.toLowerCase()}
+        aria-pressed={visible} onClick={()=>setVisible(!visible)}>{visible?<EyeOff/>:<Eye/>}</button>
+    </div>
+    {explain&&<small id="password-hint">Ít nhất 10 ký tự, tối đa 72 byte. Chữ có dấu có thể chiếm nhiều byte.</small>}
   </div>
 }
 
@@ -73,14 +78,14 @@ export function AccountMenu({account,disabled,changed}:Props){
       onCancel={e=>{if(busy)e.preventDefault()}} onClick={e=>{if(!busy&&e.target===dialog.current)dialog.current.close()}}>
       <div className="sheet">
         <button className="icon-btn close" aria-label="Đóng" disabled={busy} onClick={()=>dialog.current?.close()}><X/></button>
-        <div className="identity-mark"><img src="/pavilion.svg" width="34" alt=""/>HeritageQuest</div>
+        <div className="identity-mark"><img src="/pavilion.svg" width="36" alt=""/>HeritageQuest</div>
         <h2 id="account-heading">{guest&&mode==='profile'?'Hành trình khách':titles[mode]}</h2>
         {mode==='profile'&&account&&(guest?
-          <p>Đăng ký ngay trong phiên này để giữ các chặng đã đi, bài đọc, điểm thưởng và huy hiệu.</p>:
+          <p>Tạo tài khoản trước khi đăng xuất để giữ các chặng đã đi, bài đọc, điểm thưởng và huy hiệu</p>:
           <p>{account.email}<br/><strong>{roles[account.role]}</strong><br/><small>Mã người dùng · {account.userId}</small></p>)}
-        {mode==='login'&&<p>Tiếp tục hành trình đã lưu của bạn.</p>}
-        {mode==='register'&&<p>{guest?'Toàn bộ tiến độ khách sẽ được giữ lại.':'Lưu hành trình của bạn trên nhiều thiết bị.'}</p>}
-        {mode==='password'&&<p>Đổi mật khẩu sẽ đăng xuất các thiết bị khác.</p>}
+        {mode==='login'&&<p>Tiếp tục hành trình đã lưu</p>}
+        {mode==='register'&&<p>{guest?'Bạn sẽ giữ được toàn bộ tiến độ khách':'Lưu hành trình để tiếp tục trên thiết bị khác'}</p>}
+        {mode==='password'&&<p>Các thiết bị khác sẽ đăng xuất khi bạn đổi mật khẩu</p>}
         {guest&&mode==='profile'?<button className="primary-action" onClick={()=>open('register')}>Đăng ký và giữ tiến độ <ArrowRight/></button>:
         <form key={mode} onSubmit={submit}>
           <fieldset disabled={busy}>
@@ -90,7 +95,6 @@ export function AccountMenu({account,disabled,changed}:Props){
             {mode==='password'&&<Password name="currentPassword" label="Mật khẩu hiện tại"/>}
             {mode!=='profile'&&<Password name="password" label={mode==='password'?'Mật khẩu mới':'Mật khẩu'} fresh={mode!=='login'}/>}
             {(mode==='password'||mode==='register')&&<>
-              <small>Ít nhất 10 ký tự, tối đa 72 byte.</small>
               <Password name="confirmation" label="Nhập lại mật khẩu" fresh/>
             </>}
             <button className="primary-action">{busy?'Đang xử lý…':mode==='profile'?'Lưu thay đổi':titles[mode]}</button>

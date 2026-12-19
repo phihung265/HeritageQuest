@@ -97,4 +97,10 @@ class PublicationClientTest {
         assertEquals(409, assertThrows(Fault.class, () -> publication.define(STAGES)).status);
         assertEquals(1, calls.get());
     }
+
+    @Test void fractionalRevisionCannotBeTruncatedIntoAnAcknowledgement() {
+        server.createContext("/", ex -> respond(ex, 200, ACK.replace(":3,", ":3.5,")));
+        var publication = new PublicationClient(url, url).start("trip", 3);
+        assertEquals(502, assertThrows(Fault.class, () -> publication.define(STAGES)).status);
+    }
 }

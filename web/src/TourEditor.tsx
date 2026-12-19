@@ -1,6 +1,6 @@
 import {useEffect,useState,type FormEvent} from 'react'
 import {ArrowDown, ArrowUp} from 'lucide-react'
-import {api,errorText,type Poi,type Tour} from './catalog'
+import {api,errorText,RequestError,type Poi,type Tour} from './catalog'
 
 type Stop={poiId:string;expectedPoints:number}
 type RecordTour=Tour & {revision:number;state:'DRAFT'|'PUBLISHED';quests:Stop[]}
@@ -64,7 +64,7 @@ export function TourEditor({token,pois,onPublish}:Props) {
     setBusy(true)
     try{
       const url=path+'/'+current.tourId+(publish?'/publish':'')+'?revision='+current.revision
-      const result=await api<RecordTour>(token,url,{method:publish?'POST':'DELETE'})
+      const result=publish?await publishDraft(current,url):await api<RecordTour>(token,url,{method:'DELETE'})
       const rest=list.filter(t=>t.tourId!==current.tourId)
       setList(publish?[result,...rest]:rest)
       if(publish)onPublish(result)
@@ -72,6 +72,22 @@ export function TourEditor({token,pois,onPublish}:Props) {
       setMessage(publish?'Đã xuất bản. Tour đã có trong danh sách hành trình.':'Đã xóa bản nháp.')
     }catch(e){setMessage(errorText(e))}
     finally{setBusy(false)}
+  }
+
+  async function publishDraft(draft:RecordTour,url:string){
+    try {
+      const result=await api<RecordTour>(token,url,{method:'POST'})
+      if(result.tourId!==draft.tourId||result.state!=='PUBLISHED'||result.revision!==draft.revision+1)
+        throw new RequestError(502,'Chưa xác nhận được kết quả xuất bản.')
+      return result
+    } catch(error) {
+      // A lost response can follow a successful commit. Only read back the exact next revision.
+      if(error instanceof RequestError&&error.status<500&&error.code!=='STALE_REVISION')throw error
+      const records=await api<RecordTour[]>(token,path).catch(()=>[])
+      const saved=records.find(t=>t.tourId===draft.tourId)
+      if(saved?.state==='PUBLISHED'&&saved.revision===draft.revision+1)return saved
+      throw error
+    }
   }
 
   return <section id="routes" className="reward-panel editor">

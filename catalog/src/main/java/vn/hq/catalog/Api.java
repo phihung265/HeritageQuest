@@ -4,8 +4,10 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import java.util.*;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.ErrorResponse;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.bind.annotation.*;
 
 @RestControllerAdvice
@@ -26,6 +28,8 @@ public class Api {
     ResponseEntity<?> error(Exception ex, HttpServletRequest request) {
         Fault fault;
         if (ex instanceof Fault f) fault = f;
+        else if (ex instanceof HttpMessageNotReadableException || ex instanceof MethodArgumentTypeMismatchException)
+            fault = new Fault(400, "INVALID_REQUEST", "Dữ liệu gửi lên không hợp lệ.");
         else if (ex instanceof DuplicateKeyException)
             fault = new Fault(409, "DUPLICATE_ID", "Mã này đã được sử dụng.");
         else if (ex instanceof ErrorResponse err)

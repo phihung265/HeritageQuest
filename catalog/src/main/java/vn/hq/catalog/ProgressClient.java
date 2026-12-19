@@ -19,19 +19,40 @@ public class ProgressClient {
         client = RestClient.builder().baseUrl(url + "/api/v1/progress").requestFactory(factory).build();
     }
 
-    private JsonNode read(String path, String user) {
-        try {
-            var body = client.get().uri(path).header("X-User-Id", user).header("X-User-Role","TOURIST")
-                    .retrieve().body(JsonNode.class);
-            if (body != null && body.path("success").asBoolean(false) && body.hasNonNull("data"))
+    private JsonNode read(String path, String user, boolean retry) {
+        for (int attempt = 1; ; attempt++) {
+            try {
+                var body = client.get().uri(path).header("X-User-Id", user).header("X-User-Role","TOURIST")
+                        .retrieve().body(JsonNode.class);
+                if (body == null || !body.path("success").isBoolean() || !body.path("success").booleanValue()
+                        || !body.hasNonNull("data")) throw invalid();
                 return body.get("data");
-        } catch (HttpClientErrorException.NotFound ex) {
-            // No tour progress until the first check-in.
-            if (path.startsWith("/tours/")) return null;
-        } catch (RestClientException ex) {
-            throw new Fault(503, "PROGRESS_UNAVAILABLE", "Chưa kết nối được dịch vụ tiến độ.");
+            } catch (HttpClientErrorException.NotFound ex) {
+                // A missing route or an HTML 404 must not reset the user's progress.
+                if (path.startsWith("/tours/")) {
+                    try {
+                        JsonNode body = ex.getResponseBodyAs(JsonNode.class);
+                        if (body != null && body.path("success").isBoolean() && !body.path("success").booleanValue()
+                                && "NOT_FOUND".equals(body.path("error").path("code").asText())) return null;
+                    } catch (RestClientException ignored) {
+                        throw invalid();
+                    }
+                }
+                throw invalid();
+            } catch (RestClientException ex) {
+                int status = ex instanceof RestClientResponseException response ? response.getStatusCode().value() : 0;
+                if (!(ex instanceof ResourceAccessException) && status != 408 && status != 500
+                        && status != 502 && status != 503 && status != 504) throw invalid();
+                if (!retry || attempt == 2) break;
+                try {
+                    Thread.sleep(200);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
         }
-        throw invalid();
+        throw new Fault(503, "PROGRESS_UNAVAILABLE", "Chưa kết nối được dịch vụ tiến độ.");
     }
 
     private Fault invalid() {
@@ -39,7 +60,16 @@ public class ProgressClient {
     }
 
     public Set<String> completed(String user, String tourId) {
-        var data = read("/tours/" + tourId, user);
+        return completed(user, tourId, true);
+    }
+
+    // Check-in itself has a three-second timeout for the entire verification.
+    public Set<String> completedForVerification(String user, String tourId) {
+        return completed(user, tourId, false);
+    }
+
+    private Set<String> completed(String user, String tourId, boolean retry) {
+        var data = read("/tours/" + tourId, user, retry);
         if (data == null) return Set.of();
         if (!tourId.equals(data.path("tourId").asText()) || !data.path("quests").isArray()) throw invalid();
         Set<String> ids = new HashSet<>();
@@ -49,7 +79,7 @@ public class ProgressClient {
     }
 
     public boolean unlocked(String user, String contentId) {
-        var items = read("/unlocked-content", user);
+        var items = read("/unlocked-content", user, true);
         if (!items.isArray()) throw invalid();
         for (var item : items)
             if (contentId.equals(item.path("contentId").asText())) return true;

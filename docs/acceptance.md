@@ -54,7 +54,7 @@ $base='http://127.0.0.1:15183'
 ./scripts/test-reward-handoff.ps1 -Web -Project hq-course-test -Recovery
 ```
 
-Bài thử `test-publish-delay.ps1` lần lượt giữ khóa trên bảng POI và Progress 6 giây. Chỉ dùng project thử có tên dạng `hq-…-test` và không chạy đồng thời với các bài thử khác.
+Bài thử `test-publish-delay.ps1` lần lượt giữ khóa trên bảng POI và Progress 6 giây, sau đó giữ khóa 3 giây khi đọc tiến độ đã lưu của usr-888. Chỉ dùng project thử có tên dạng `hq-…-test` và không chạy đồng thời với các bài thử khác.
 
 Lệnh cuối chủ động dừng và khởi động Reward trong project thử. Chờ tối đa một chu kỳ quét khoảng năm phút và thời gian dịch vụ khởi động lại. Sau khi chạy xong cả phần giao diện bên dưới, chạy `docker @stack down` rồi `Remove-Item Env:HQ_WEB_PORT` nếu đã đặt biến cho riêng cửa sổ này. Lệnh down giữ volume. Các ca mất phản hồi và hết lượt dùng [cấu hình giả lập riêng](../README.md).
 
@@ -89,8 +89,10 @@ node scripts/test-web.cjs http://127.0.0.1:15183
 | T14 | F03–F04 | test-authoring, danh sách nhiệm vụ và tour đã tham gia | Ẩn nháp, giữ thứ tự, chỉ hiện đúng thành viên. |
 | T15 | F03–F04, F06 | Gửi định nghĩa một chặng, gửi số chặng khác qua API cũ, sau đó gửi lại định nghĩa | Lần lượt trả 200, 409 VERSIONED_DEFINITION, 200. Tour chưa có phiên bản vẫn nhận số chặng. |
 | T16 | F03–F04 | Tour độc lập, thêm nhiệm vụ trùng thứ tự hoặc thiếu POI, gỡ xuất bản và đăng lại | Trả 409 khi trùng và 400 khi thiếu POI. Danh sách cá nhân ẩn bản nháp và tour lưu trữ, giữ tư cách thành viên khi xuất bản lại. |
+| T17 | F04–F06 | Đọc tour khi Progress chậm 3 giây | Tour trả 200, giữ đúng thành viên, phần trăm và mã các chặng đã hoàn thành. |
+| T18 | F01, F03, F05 | Chrome nhận phản hồi check-in hỏng, mất phản hồi xuất bản, sửa POI cùng lúc | Check-in gửi lại cùng khóa và nội dung. Tour xuất hiện sau một lần POST. Bản nhập POI được giữ khi chuyển tour và phiên bản cũ bị từ chối. |
 
-**Kết quả kiểm thử** gồm 89 test Java đạt trong bản tích hợp, phân bố Gateway 9, Check-in 17, catalog 15, Progress 34, Reward 14. Bản Tour độc lập có thêm 23 test Java đạt. POI và Tour dùng chung bộ catalog nên chỉ tính một lần. Web qua TypeScript và Vite. Đã kiểm tra cấu trúc 5 bản OpenAPI và kết xuất 12 sơ đồ Mermaid bằng trình duyệt. Các ca trong bảng là kiểm thử bổ sung, không cộng vào số test Java.
+**Kết quả kiểm thử** của bản tích hợp ban đầu gồm Gateway 9, Check-in 17, catalog 15, Progress 34, Reward 14. Bản Tour độc lập có thêm 23 test Java đạt. Sau bản vá, chạy lại riêng catalog đạt 22/22 test, gồm 7 ca bổ sung. POI và Tour dùng chung bộ catalog nên chỉ tính một lần. Web qua TypeScript và Vite. Đã kiểm tra cấu trúc 5 bản OpenAPI và kết xuất 12 sơ đồ Mermaid bằng trình duyệt. Các ca trong bảng là kiểm thử bổ sung, không cộng vào số test Java.
 
 ## Trước buổi báo cáo
 

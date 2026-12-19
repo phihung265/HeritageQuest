@@ -2,7 +2,8 @@ FROM node:22-alpine AS build
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --no-audit --no-fund
-COPY tsconfig.json index.html ./
+COPY tsconfig.json index.html vite.config.mjs ./
+COPY images images
 COPY src src
 COPY public public
 ARG VITE_DEMO_GPS=false

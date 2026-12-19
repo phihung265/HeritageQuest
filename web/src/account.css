@@ -1,14 +1,14 @@
-.identity-sheet.preview {width:min(430px,100% - 28px); text-align:left}
-.identity-sheet .sheet {padding:26px 28px 16px; background:var(--paper)}
-.identity-mark {display:flex; align-items:center; gap:8px; color:var(--green); font:600 1rem var(--serif); margin-bottom:18px}
+.identity-sheet.preview {width:min(432px,100% - 32px); text-align:left}
+.identity-sheet .sheet {padding:24px 28px 16px; background:var(--paper)}
+.identity-mark {display:flex; align-items:center; gap:8px; padding-right:40px; color:var(--green); font:600 1rem var(--serif); margin-bottom:20px}
 .identity-sheet p {font-size:.9rem; margin:8px 0 16px; overflow-wrap:anywhere}
-.identity-sheet fieldset {display:grid; gap:14px}
-.identity-sheet small {margin-top:-10px}
-.identity-sheet .primary-action {margin-top:6px}
+.identity-sheet fieldset {display:grid; gap:16px}
+.password-field small {display:block;margin-top:4px}
+.identity-sheet .primary-action {margin-top:4px}
 .identity-sheet [role=status] {color:var(--green)}
-.identity-actions {border-top:1px solid var(--line); margin-top:18px; padding-top:6px; display:flex; justify-content:center; flex-wrap:wrap}
-.identity-actions button {color:var(--green);padding-inline:10px}
-.password-field {position:relative}
-.password-field input {padding-right:46px}
-.password-field button {position:absolute; bottom:1px; right:1px}
-@media(max-width:480px){.identity-sheet .sheet{padding:20px 18px 12px}}
+.identity-actions {border-top:1px solid var(--line); margin-top:16px; padding-top:8px; display:flex; justify-content:center; flex-wrap:wrap}
+.identity-actions button {color:var(--green);padding-inline:12px}
+.password-control {position:relative;margin-top:4px}
+.password-control input {margin:0;padding-right:48px}
+.password-control button {position:absolute; top:0; right:0}
+@media(max-width:480px){.identity-sheet .sheet{padding:20px 20px 12px}}

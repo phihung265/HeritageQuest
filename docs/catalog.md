@@ -32,7 +32,7 @@ Bốn tâm vùng 50 m của tour-101 tham khảo [© OpenStreetMap contributors,
 | [Văn Miếu Môn](https://www.openstreetmap.org/way/702185143) | 21.0276318 | 105.8355102 |
 | [Khu Thái Học](https://www.openstreetmap.org/node/6597968743) | 21.0296363 | 105.8361363 |
 
-Ví dụ tọa độ trong hợp đồng v1 thuộc dữ liệu cũ. Khi thử bằng mã, lấy tâm từ GET /pois/{id}. Khởi tạo lại chỉ cập nhật tâm cũ của điểm mẫu chưa biên tập. [Nguồn và giấy phép của bảy ảnh](../web/public/images/credits.html) đi kèm ứng dụng.
+Ví dụ tọa độ trong hợp đồng v1 thuộc dữ liệu cũ. Khi thử bằng mã, lấy tâm từ GET /pois/{id}. Khởi tạo lại chỉ cập nhật tâm cũ của điểm mẫu chưa biên tập. [Nguồn và giấy phép của bảy ảnh](../web/images/credits.html) đi kèm ứng dụng.
 
 ## API công khai qua Gateway
 

@@ -11,6 +11,8 @@ import com.heritagequest.progress.service.RewardOutboxService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -99,6 +101,23 @@ public class InternalProgressController {
         return ResponseEntity.ok(ApiResponse.ok(
                 Map.of("tourId", tourId, "totalQuests", total),
                 "Đã cập nhật tổng số quest của tour."));
+    }
+
+    public record Stage(@NotBlank @Pattern(regexp="[a-z0-9_-]{1,64}") String questId,
+                        @Pattern(regexp="[A-Za-z0-9_-]{1,64}") String contentId) {}
+    public record Definition(@NotNull @Min(1) Integer revision, @NotNull @Size(min=1,max=30) List<@NotNull @Valid Stage> stages) {}
+
+    @PutMapping("/tours/{tourId}/definition")
+    @Operation(summary="Đồng bộ số chặng và quy tắc mở khóa khi xuất bản tour mới")
+    public ApiResponse<?> define(@PathVariable @Pattern(regexp="trip-[0-9a-f-]{36}") String tourId,
+                                  @RequestBody @Valid Definition definition) {
+        var content = new java.util.LinkedHashMap<String,String>();
+        for (var stage : definition.stages()) {
+            if (content.containsKey(stage.questId())) throw BusinessException.badRequest("Trùng mã chặng.");
+            content.put(stage.questId(),stage.contentId());
+        }
+        progressService.defineTour(tourId,definition.revision(),content);
+        return ApiResponse.ok(Map.of("tourId",tourId,"revision",definition.revision(),"totalQuests",content.size()),"Đã cấu hình hành trình.");
     }
 
     /** Retry tay một yêu cầu trao thưởng (kể cả bản ghi đã DEAD). */

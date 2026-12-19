@@ -3,10 +3,20 @@ import {createRoot} from 'react-dom/client'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import '@fontsource/lora/500.css'
+import '@fontsource/lora/600.css'
+import '@fontsource/be-vietnam-pro/400.css'
+import '@fontsource/be-vietnam-pro/500.css'
+import '@fontsource/be-vietnam-pro/600.css'
+import {Explore} from './Explore'
+import {Header,Footer} from './Shell'
+import {ArrowRight, Award, Check, CircleCheck, Headphones, LocateFixed, LogOut, MapPin, RefreshCw, ScanLine} from 'lucide-react'
 import './style.css'
+import './explore.css'
+import './journey.css'
 import {RewardPanel} from './RewardPanel'
 
 import {api, errorText, roleOf, RequestError, type Poi, type Tour, type Route} from './catalog'
+import {TourEditor} from './TourEditor'
 import {PoiEditor} from './PoiEditor'
 const demoLogin = import.meta.env.VITE_DEMO_LOGIN === 'true'
 
@@ -17,7 +27,7 @@ function JourneyMap({poi,fix}:{poi:Poi|null; fix:Fix|null}) {
   const box = useRef<HTMLDivElement>(null)
   useEffect(()=>{
     if (!box.current) return
-    const map=L.map(box.current).setView([21.0278,105.8355],17)
+    const map=L.map(box.current,{zoomAnimation:false,fadeAnimation:false}).setView([21.0285866,105.8358909],17)
     setMapError(false)
     const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
       attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -26,27 +36,33 @@ function JourneyMap({poi,fix}:{poi:Poi|null; fix:Fix|null}) {
     const bounds=L.latLngBounds([])
     if(poi) {
       const point:L.LatLngTuple=[poi.latitude,poi.longitude]
-      const circle=L.circle(point,{radius:poi.geofenceRadius,color:'#17654e',fillOpacity:.16}).addTo(map)
-      L.circleMarker(point,{radius:6,color:'#16543e',fillOpacity:1}).addTo(map).bindTooltip(Object.assign(document.createElement('span'),{textContent:poi.name}))
+      const circle=L.circle(point,{radius:poi.geofenceRadius,color:'#17654e',fillOpacity:.15,weight:2,dashArray:'6 5'}).addTo(map)
+      const icon=L.divIcon({className:'map-beacon',iconSize:[24,24],html:'<span></span>'})
+      L.marker(point,{icon,title:poi.name}).addTo(map).bindTooltip(Object.assign(document.createElement('span'),{textContent:poi.name}))
       bounds.extend(circle.getBounds())
     }
     if(fix) {
-      const layer=L.circleMarker([fix.latitude,fix.longitude],{radius:7,color:'#fff',fillColor:'#255eb6',fillOpacity:1}).addTo(map)
+      const icon=L.divIcon({className:'user-location',iconSize:[16,16]})
+      const layer=L.marker([fix.latitude,fix.longitude],{icon,title:'Vị trí của bạn',zIndexOffset:1000}).addTo(map)
       layer.bindTooltip('Vị trí của bạn')
       bounds.extend(layer.getLatLng())
     }
-    if(bounds.isValid()) map.fitBounds(bounds.pad(.25),{maxZoom:18})
-    return ()=>{ map.remove() }
+    if(bounds.isValid()) map.fitBounds(bounds.pad(.25),{maxZoom:18,animate:false})
+    const resize=new ResizeObserver(()=>map.invalidateSize({animate:false}))
+    resize.observe(box.current)
+    return ()=>{resize.disconnect();map.remove()}
   },[poi,fix])
   return <figure className="map-panel" id="ban-do">
-    <figcaption>{poi?'Bản đồ nhiệm vụ':'Văn Miếu · Hà Nội'}
+    <figcaption>Bản đồ nhiệm vụ
       {poi&&<small>{poi.latitude.toFixed(5)}, {poi.longitude.toFixed(5)}</small>}
     </figcaption>
     {mapError&&<p role="status">Chưa tải được nền bản đồ. Bạn vẫn có thể check-in.</p>}
     <div ref={box} className="map" aria-label="Bản đồ vị trí và vùng check-in"/>
+    {fix&&<div className="legend"><span>Điểm tham quan</span><span>Vị trí của bạn</span></div>}
   </figure>
 }
 
+type Unlock={contentId:string;source:string;tourId:string;unlockedAt:string}
 type Session = {token:string; tours:Tour[]; pois:Poi[]; route:Route}
 
 function Reader({token,poi}:{token:string;poi:Poi}){
@@ -78,21 +94,45 @@ function Reader({token,poi}:{token:string;poi:Poi}){
   }
   return <aside className="reader"><h2>Góc khám phá · {poi.name}</h2>
     {error?<p>{error} <button onClick={()=>setRetry(n=>n+1)}>Thử lại</button></p>:<p>{story||'Đang mở bài đọc…'}</p>}
-    {story&&'speechSynthesis' in window&&<button className="secondary-action" onClick={listen}>{playing?'Dừng đọc':'Nghe bài đọc'}</button>}
+    {story&&'speechSynthesis' in window&&<button className="secondary-action" onClick={listen}><Headphones/>{playing?'Dừng đọc':'Nghe bài đọc'}</button>}
     {voiceError&&<p role="status">Thiết bị chưa phát được giọng đọc tiếng Việt.</p>}
   </aside>
 }
 
+function Milestone({finished,celebrate}:{finished:boolean;celebrate:boolean}){
+  return <div className={celebrate?'success celebrate':'success'} role="status">
+    {finished?<Award/>:<CircleCheck/>}
+    {finished?'Đã hoàn thành hành trình':'Đã hoàn thành chặng này'}
+  </div>
+}
+
 function Journey({session,logout}:{session:Session;logout:()=>void}){
-  const {token,tours}=session
+  const {token}=session
+  const [tours,setTours]=useState(session.tours)
   const [pois,setPois]=useState(session.pois)
   const [route,setRoute]=useState(session.route)
+  const [unlocks,setUnlocks]=useState<Unlock[]>([])
+  const [libraryError,setLibraryError]=useState('')
+  const [reading,setReading]=useState('')
+  useEffect(()=>{
+    if(route.fixture)return
+    let active=true
+    setLibraryError('')
+    setReading('')
+    api<Unlock[]>(token,'progress/unlocked-content')
+      .then(data=>{if(active)setUnlocks(data)})
+      .catch(e=>{if(active)setLibraryError(errorText(e))})
+    return ()=>{active=false}
+  },[token,route])
+  const selected=pois.find(p=>p.contentId===reading)
   const [index,setIndex]=useState(()=>nextStop(route))
   const [fix,setFix]=useState<Fix|null>(null)
   const [simulated,setSimulated]=useState(false)
   const [busy,setBusy]=useState(false)
   const [pending,setPending]=useState<{key:string;body:string}|null>(null)
   const [waiting,setWaiting]=useState('')
+  const [milestone,setMilestone]=useState('')
+  const visit=useRef<HTMLElement>(null)
   const [message,setMessage]=useState('')
   const role=roleOf(token)
   const editor=role==='ADMIN'||role==='ORGANIZER'
@@ -101,7 +141,16 @@ function Journey({session,logout}:{session:Session;logout:()=>void}){
   const done=route.completed.includes(quest.questId)
   const next=nextStop(route)
   const finished=route.completed.length===route.quests.length
+  const percent=Math.round(1000*route.completed.length/route.quests.length)/10
   const blocked=busy||!!pending||!!waiting
+
+  // Keep the current stop visible without shifting the rest of the page.
+  const stops=useRef<HTMLDivElement>(null)
+  useEffect(()=>{
+    const row=stops.current
+    const active=row?.children[index] as HTMLElement | undefined
+    if(row&&active) row.scrollLeft=active.offsetLeft-(row.clientWidth-active.offsetWidth)/2
+  },[index,route.tourId])
 
   function nextStop(r:Route){
     const i=r.quests.findIndex(q=>!r.completed.includes(q.questId))
@@ -109,7 +158,10 @@ function Journey({session,logout}:{session:Session;logout:()=>void}){
   }
 
   function select(i:number){
-    setIndex(i); setFix(null); setMessage('')
+    setIndex(i); setFix(null); setMessage('');setMilestone('')
+    if(visit.current&&visit.current.getBoundingClientRect().top<0){
+      requestAnimationFrame(()=>visit.current?.scrollIntoView({block:'start'}))
+    }
   }
 
   async function loadTour(id:string,join=false){
@@ -132,7 +184,7 @@ function Journey({session,logout}:{session:Session;logout:()=>void}){
         const updated=await api<Route>(token,'tours/'+route.tourId)
         if(!active)return
         if(updated.completed.includes(waiting)){
-          setRoute(updated);setWaiting('');setMessage('Đã cập nhật tiến độ và mở bài đọc.')
+          setRoute(updated);setWaiting('');setMilestone(waiting);setMessage('')
           return
         }
       }catch(e){if(active)setMessage(errorText(e))}
@@ -151,7 +203,7 @@ function Journey({session,logout}:{session:Session;logout:()=>void}){
       const {latitude,longitude,accuracy}=pos.coords
       setSimulated(false)
       setFix({latitude,longitude,accuracy,capturedAt:new Date(pos.timestamp).toISOString()})
-      setMessage(accuracy>50?'Sai số trên 50 m. Bạn có thể lấy lại vị trí.':'Đã lấy vị trí.')
+      setMessage(accuracy>50?'Sai số trên 50 m. Bạn có thể lấy lại vị trí.':'Đã lấy vị trí')
       setBusy(false)
     },err=>{setFix(null);setBusy(false);setMessage(err.code===1?'Bạn đã từ chối quyền vị trí. Hãy cho phép trong cài đặt trình duyệt.':'Chưa lấy được vị trí. Hãy thử lại.')},
     {enableHighAccuracy:true,timeout:15000,maximumAge:0})
@@ -187,67 +239,97 @@ function Journey({session,logout}:{session:Session;logout:()=>void}){
   }
 
   return <>
-    <Header signedIn editor={editor}/>
-    <main>
+    <Header links={[
+      ['top','Hành trình'],['ban-do','Bản đồ'],
+      ...(!route.fixture&&role!=='ORGANIZER'?[['library','Thư viện'] as [string,string]]:[]),
+      ...(editor?[['points','Quản lý điểm'],['routes','Quản lý tour']] as [string,string][]:[]),
+      ['reward-heading','Phần thưởng']
+    ]}>
+      <button className="logout" disabled={busy} onClick={logout}><LogOut/>Đổi tài khoản</button>
+    </Header>
+    <main className="wrap dashboard">
       <section className="itinerary">
         <div className="tour-picker">
-          <label>Hành trình
+          <label><span>Hành trình của bạn</span>
             <select disabled={blocked} value={route.tourId} onChange={e=>void loadTour(e.target.value)}>
               {tours.map(t=><option value={t.tourId} key={t.tourId}>{t.name}</option>)}
             </select>
           </label>
-          <button className="quiet" disabled={blocked} onClick={()=>void loadTour(route.tourId)}>Cập nhật</button>
-          <button className="quiet" disabled={busy} onClick={logout}>Đổi tài khoản</button>
+          <button className="refresh icon-btn" disabled={blocked} title="Cập nhật" aria-label="Cập nhật" onClick={()=>void loadTour(route.tourId)}>
+            <RefreshCw/>
+          </button>
+          <div className="tour-progress"><span>{finished?'Đã hoàn thành':percent?'Đang đi':'Chưa bắt đầu'} · {route.completed.length}/{route.quests.length} chặng</span>
+            <strong>{percent.toLocaleString('vi-VN')}%</strong>
+            <progress aria-label="Tiến độ tour" max={100} value={percent}/>
+          </div>
         </div>
-        <div className="stops">
+        <div className="stops" ref={stops} role="group" aria-label="Các chặng">
           {route.quests.map((q,i)=>{
             const checked=route.completed.includes(q.questId)
-            return <button key={q.questId} aria-pressed={index===i} disabled={blocked} onClick={()=>select(i)}>
-              <span className={checked?'checked':''}>{checked?'✓':i+1}</span>
-              {pois.find(p=>p.poiId===q.poiId)?.name??q.poiId}
+            const name=pois.find(p=>p.poiId===q.poiId)?.name??q.poiId
+            return <button key={q.questId} className={checked?'checked':''}
+              aria-label={'Chặng '+(i+1)+', '+name+(checked?', đã hoàn thành':'')} aria-pressed={index===i} disabled={blocked} onClick={()=>select(i)}>
+              <span className="number">{checked?<Check/>:i+1}</span>
+              {name}
             </button>
           })}
         </div>
       </section>
-      <section className="visit-panel">
-        <p className="tour">{finished?'Đã hoàn thành hành trình':route.completed.length+' / '+route.quests.length+' chặng hoàn thành'}</p>
-        <h1>{poi?.name??'Chưa có điểm'}</h1>
+      <section ref={visit} className="visit-panel" key={quest.questId}>
+        <figure className="landmark">
+          {poi?.imageUrl&&<img key={poi.imageUrl} src={poi.imageUrl} alt={poi.name} referrerPolicy="no-referrer" onError={e=>{e.currentTarget.hidden=true}}/>}
+          {poi?.imageUrl?.startsWith('/images/')&&<figcaption><a target="_blank" rel="noreferrer" href="/images/credits.html">Nguồn ảnh</a></figcaption>}
+        </figure>
+        <div className="visit-body">
+        <span className="chapter">Chặng {index+1}</span>
+        <h1>{poi?.name??'Điểm tạm ẩn'}</h1>
         {poi&&<><p>{poi.description}</p>
-          <p className="meta">{poi.geofenceRadius} m quanh tâm · {quest.expectedPoints} điểm</p></>}
-        {role==='ORGANIZER'?<p>Dùng tài khoản du khách để check-in.</p>:
-          done?<><strong>✓ Đã hoàn thành chặng này</strong>
-            {!finished&&<button className="primary-action" onClick={()=>select(next)}>Đến chặng tiếp theo →</button>}</>:
-          !poi||poi.status!=='ACTIVE'||!quest.active?<p>Điểm này đang tạm đóng.</p>:
-          !route.joined?<button disabled={busy} className="primary-action" onClick={()=>void loadTour(route.tourId,true)}>Tham gia hành trình →</button>:
+          <div className="meta"><span><ScanLine/> Bán kính {poi.geofenceRadius} m</span>
+            <span><Award/>{quest.expectedPoints} điểm</span></div></>}
+        {role==='ORGANIZER'?<p>Dùng tài khoản du khách để check-in</p>:
+          done?<><Milestone finished={finished} celebrate={milestone===quest.questId}/>
+            {!finished&&<button className="primary-action" onClick={()=>select(next)}>Đến chặng tiếp theo <ArrowRight/></button>}</>:
+          !poi||poi.hidden||poi.status!=='ACTIVE'||!quest.active?<p>Điểm này đang tạm đóng</p>:
+          !route.joined?<button disabled={busy} className="primary-action" onClick={()=>void loadTour(route.tourId,true)}>Tham gia hành trình <ArrowRight/></button>:
           index!==next?<button onClick={()=>select(next)}>Quay về chặng {next+1}</button>:
-          waiting?<p>Đang đồng bộ tiến độ…</p>:<>
-            <button className={fix?'secondary-action':'primary-action'} disabled={blocked} onClick={locate}>Lấy vị trí</button>
+          waiting?<p className="sync" role="status">Đang đồng bộ tiến độ…</p>:<>
+            <button className={fix?'secondary-action':'primary-action'} disabled={blocked} onClick={locate}><LocateFixed/> Lấy vị trí</button>
             {import.meta.env.VITE_DEMO_GPS==='true'&&<fieldset className="gps-demo" disabled={blocked}>
               <legend>GPS giả lập</legend>
-              <button onClick={()=>simulate(false)}>Trong vùng</button>
-              <button onClick={()=>simulate(true)}>Ngoài vùng</button>
+              <button aria-pressed={simulated&&!!fix&&fix.latitude===poi.latitude} onClick={()=>simulate(false)}>Trong vùng</button>
+              <button aria-pressed={simulated&&!!fix&&fix.latitude!==poi.latitude} onClick={()=>simulate(true)}>Ngoài vùng</button>
             </fieldset>}
-            {fix&&<p>{simulated?'GPS giả lập':'GPS thiết bị'} · {fix.latitude.toFixed(5)}, {fix.longitude.toFixed(5)} · Sai số {Math.round(fix.accuracy)} m</p>}
-            <button className="primary-action" disabled={!fix||busy} onClick={submit}>{pending?'Gửi lại':'Check-in'}</button>
+            {fix&&<p className="fix-info">{simulated?'GPS giả lập':'GPS thiết bị'} · Sai số {Math.round(fix.accuracy)} m<br/>{fix.latitude.toFixed(5)}, {fix.longitude.toFixed(5)}</p>}
+            <button className="primary-action" disabled={!fix||busy} onClick={submit}><MapPin/>{pending?'Gửi lại':'Check-in'}</button>
           </>}
-        {finished&&!route.fixture&&<p>Bạn đã mở đủ {route.quests.length} bài đọc. Chọn lại một chặng để xem hoặc chọn hành trình mới.</p>}
+        {finished&&!route.fixture&&<p>Chọn một chặng để đọc lại câu chuyện hoặc bắt đầu hành trình mới</p>}
         <p role="status">{busy?'Đang xử lý…':message}</p>
+        </div>
       </section>
       <div className="location"><JourneyMap poi={poi??null} fix={fix}/>
-        {done&&poi?.contentId&&!route.fixture&&<Reader key={poi.poiId+'-'+poi.revision} token={token} poi={poi}/>}
+        {done&&poi?.contentId&&!route.fixture&&(!!libraryError||unlocks.some(u=>u.contentId===poi.contentId))&&<Reader key={poi.poiId+'-'+poi.revision} token={token} poi={poi}/>}
       </div>
+      {!route.fixture&&role!=='ORGANIZER'&&<section className="reward-panel" id="library">
+        <h2>Thư viện</h2>
+        {libraryError?<p role="alert">{libraryError} Chọn Cập nhật để tải lại.</p>:!unlocks.length&&<p className="empty">Bài đọc sẽ được lưu ở đây sau khi bạn hoàn thành chặng tương ứng</p>}
+        <ul className="journal">{unlocks.map(u=>{
+          const point=pois.find(p=>p.contentId===u.contentId)
+          const tour=tours.find(t=>t.tourId===u.tourId)
+          return <li key={u.contentId}>
+            <small>{tour?.name} · {new Date(u.unlockedAt).toLocaleString('vi-VN')}</small>
+            {point?<button className="secondary-action" aria-pressed={reading===u.contentId}
+              onClick={()=>setReading(reading===u.contentId?'':u.contentId)}>{point.name} · {reading===u.contentId?'Đóng':'Đọc lại'}</button>:
+              u.source==='TOUR_COMPLETED'?'Chứng nhận hoàn thành hành trình':'Bài đọc tạm ẩn'}
+            {reading===u.contentId&&selected&&<Reader token={token} poi={selected}/>}
+          </li>
+        })}</ul>
+      </section>}
       {editor&&<PoiEditor token={token} pois={pois} onChange={setPois}/>}
+      {editor&&<TourEditor token={token} pois={pois} onPublish={t=>setTours(old=>[...old,t])}/>}
       <RewardPanel token={token} tourId={route.tourId} fixture={route.fixture}/>
     </main>
+    <Footer/>
   </>
-}
-
-function Header({signedIn,editor}:{signedIn?:boolean;editor?:boolean}){
-  return <header className="site-header"><div className="header-inner">
-    <span className="brand"><span className="brand-mark" aria-hidden="true"/>HeritageQuest</span>
-    <nav aria-label="Điều hướng chính"><a href="#ban-do">Bản đồ</a>{editor&&<a href="#points">Quản lý điểm</a>}
-      {signedIn&&<a href="#reward-heading">Phần thưởng</a>}</nav>
-  </div></header>
 }
 
 function App(){
@@ -261,30 +343,26 @@ function App(){
   const [busy,setBusy]=useState(false)
   const [message,setMessage]=useState('')
 
-  async function connect(asGuest=false){
+  async function connect(asGuest=false,tourId?:string){
     setBusy(true);setMessage('')
     try {
       const token=asGuest?(await api<{accessToken:string}>('','demo/session',{method:'POST'})).accessToken:entry.trim()
       const [tours,pois]=await Promise.all([api<Tour[]>(token,'tours'),api<Poi[]>(token,'pois')])
-      const route=await api<Route>(token,'tours/'+tours[0].tourId)
-      if(!route.quests.length||!pois.length)throw new RequestError(502,'Danh sách điểm đang trống. Hãy thử lại.')
+      const target=tourId?tours.find(t=>t.tourId===tourId):tours[0]
+      if(!target)throw new RequestError(404,'Hành trình này hiện chưa mở. Hãy chọn hành trình khác.')
+      const route=await api<Route>(token,'tours/'+target.tourId)
+      if(!route.quests.length)throw new RequestError(502,'Danh sách điểm đang trống. Hãy thử lại.')
+      window.history.replaceState(null,'',window.location.pathname+window.location.search)
+      window.scrollTo({top:0,behavior:'instant'})
       setSession({token,tours,pois,route});setEntry('')
     }catch(e){setMessage(errorText(e))}
     finally{setBusy(false)}
   }
-  if(session)return <Journey session={session} logout={()=>{setSession(undefined);setMessage('');window.scrollTo(0,0)}}/>
-  const tokenForm = <form onSubmit={e=>{e.preventDefault();void connect()}}><label htmlFor="token">JWT demo</label>
+  if(session)return <Journey session={session} logout={()=>{setSession(undefined);setMessage('');window.history.replaceState(null,'',window.location.pathname+window.location.search);window.scrollTo({top:0,behavior:'instant'})}}/>
+  const tokenForm = (tourId?:string)=><form onSubmit={e=>{e.preventDefault();void connect(false,tourId)}}><label htmlFor="token">Mã truy cập (JWT)</label>
     <input id="token" type="password" required value={entry} onChange={e=>setEntry(e.target.value)} autoComplete="off"/>
     <button disabled={busy}>Kết nối</button></form>
-  return <><Header/><main>
-    <section className="visit-panel intro">
-      <p className="tour">Hà Nội · Khám phá di sản</p>
-      <h1>Hành trình qua di tích</h1>
-      <p>Chọn tour, check-in tại từng điểm và mở những bài đọc về di tích. Hoàn thành hành trình để nhận huy hiệu.</p>
-      {demoLogin?<><button className="primary-action" disabled={busy} onClick={()=>void connect(true)}>Vào trải nghiệm <span aria-hidden="true">→</span></button>
-        <details open={entry?true:undefined}><summary>Dùng JWT có sẵn</summary>{tokenForm}</details></>:tokenForm}
-      <p role="status">{busy?'Đang kết nối…':message}</p>
-    </section><JourneyMap poi={null} fix={null}/>
-  </main></>
+  return <Explore guest={demoLogin} tokenForm={tokenForm} invited={!!entry} busy={busy}
+    start={id=>void connect(true,id)} message={message}/>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

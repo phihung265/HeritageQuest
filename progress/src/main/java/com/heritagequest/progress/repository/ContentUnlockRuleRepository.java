@@ -10,6 +10,8 @@ import java.util.List;
 @Repository
 public interface ContentUnlockRuleRepository extends JpaRepository<ContentUnlockRule, String> {
 
+    void deleteByTourId(String tourId);
+
     /** Quy tắc mở khóa khi hoàn thành một quest cụ thể. */
     List<ContentUnlockRule> findByTourIdAndQuestIdAndTriggerType(String tourId, String questId,
                                                                  TriggerType triggerType);

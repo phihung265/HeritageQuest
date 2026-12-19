@@ -2,6 +2,16 @@
 
 Bản tích hợp gồm React, Gateway, POI Content, Tour & Quest, Check-in, Progress, Reward và SQL Server 2022. Mỗi dịch vụ nghiệp vụ dùng một tài khoản và cơ sở dữ liệu riêng. POI và Tour build từ cùng mã nguồn [catalog](catalog) và chạy ở hai container với profile riêng.
 
+Thư mục [tour](tour) là bản thực hành độc lập, dùng database `heritage_tour` và giao diện thử riêng. Bản tích hợp dùng `HQ_TourQuest`, xác thực JWT tại Gateway và đồng bộ phiên bản với Progress. Xem [khác biệt API](docs/catalog.md) trước khi cấu hình dịch vụ.
+
+## Hồ sơ môn học
+
+- [Tổng quan, SRS, quy trình, ca sử dụng và hoạt động](docs/requirements.md)
+- [Kiến trúc SOA, thành phần, trình tự và triển khai](docs/architecture.md) cùng [ERD từng dịch vụ](docs/data-model.md)
+- [Hướng dẫn thao tác và API](docs/guide.md), [POI và Tour](docs/catalog.md), [hợp đồng v1](docs/API_CONTRACT_V1.md)
+- [Đối chiếu phân công, kế hoạch và ca kiểm thử](docs/acceptance.md)
+- [Slide báo cáo nhóm](docs/HeritageQuest.pptx) và [kịch bản trình diễn](docs/demo.md)
+
 ## Môi trường web chung của nhóm
 
 Từ thư mục repo trên máy có Docker Compose 2.24.4 trở lên và PowerShell, chạy:
@@ -10,7 +20,7 @@ Từ thư mục repo trên máy có Docker Compose 2.24.4 trở lên và PowerSh
 ./scripts/deploy-web.ps1
 ```
 
-Mở [HeritageQuest](http://localhost:5180) và bấm **Vào trải nghiệm**. Mỗi lần bấm, Gateway cấp một phiên khách TOURIST riêng có hiệu lực một giờ. Để dùng lại một mã người dùng cụ thể, chọn **Dùng JWT có sẵn** và nhập token từ lệnh dưới đây. Khi deploy lên tên miền, web dùng chế độ nhập JWT. Bản web dùng POI và Tour trên SQL Server. Nếu chuyển từ bản cũ, bỏ các dòng `POI_URL=http://fixtures:8080` và `TOUR_URL=http://fixtures:8080` trong `.env` để dùng cấu hình mặc định.
+Mở [HeritageQuest](http://localhost:5180) và bấm **Vào trải nghiệm**. Mỗi lần bấm, Gateway cấp một phiên khách TOURIST riêng có hiệu lực một giờ. Để dùng lại một mã người dùng cụ thể, chọn **Đăng nhập**, nhập token từ lệnh dưới đây vào ô **Mã truy cập (JWT)** rồi bấm **Kết nối**. Khi deploy lên tên miền, web dùng chế độ nhập JWT. Bản web dùng POI và Tour trên SQL Server. Nếu chuyển từ bản cũ, bỏ các dòng `POI_URL=http://fixtures:8080` và `TOUR_URL=http://fixtures:8080` trong `.env` để dùng cấu hình mặc định.
 
 Chọn một tour, bấm **Tham gia hành trình**, chọn **Trong vùng** rồi **Check-in**. Khi tiến độ đồng bộ, trang mở bài đọc. Bấm **Đến chặng tiếp theo** để đi tiếp. Mỗi lượt trải nghiệm mới có tài khoản riêng. Để xem lại tiến độ sau khi tải lại trang, dùng JWT với cùng UserId. Tài khoản mẫu `usr-888` đã hoàn thành chặng đầu Văn Miếu từ dữ liệu khởi tạo.
 
@@ -123,4 +133,4 @@ Dùng `./scripts/test-poi.ps1` trên project mặc định để gọi API geofe
 - [Contract v1 gốc](docs/API_CONTRACT_V1.md) và [điểm cần chốt](docs/contract-issues.md).
 - [Bốn sơ đồ](docs/architecture.md), [giả định và giới hạn GPS](docs/assumptions.md), [phụ thuộc và người phụ trách](docs/blockers.md).
 - Ngưỡng mặc định: sai số ≤ 50 m, tuổi mẫu ≤ 120 giây, cho phép đồng hồ nhanh tối đa 15 giây. Có thể đặt HQ_MAX_ACCURACY, HQ_MAX_AGE, HQ_FUTURE_SKEW cho container Check-in. Backend tự tính khoảng cách, lấy tâm và bán kính từ POI, điểm từ Tour. GPS spoofing vẫn có thể vượt qua kiểm tra.
-- TOURIST hoặc ADMIN được check-in. ORGANIZER hoặc ADMIN quản lý POI. Chỉ ADMIN quản lý huy hiệu. Gateway giới hạn 120 request/phút/user trên mỗi instance sau xác thực.
+- TOURIST hoặc ADMIN được check-in. ORGANIZER hoặc ADMIN quản lý POI và tour. Chỉ ADMIN quản lý huy hiệu. Gateway giới hạn 120 request/phút/user trên mỗi instance sau xác thực.

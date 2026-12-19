@@ -1,0 +1,841 @@
+{
+  "openapi": "3.0.1",
+  "info": {
+    "title": "HeritageQuest / progress",
+    "description": "Progress Service (Đào Danh Huy) — quản lý tiến độ tour, trạng thái nhiệm vụ,\nmở khóa nội dung và lịch sử trải nghiệm.\nTuân thủ API Contract v1.0: envelope success/error chuẩn,\nGateway inject X-User-Id / X-User-Role, API ghi yêu cầu Idempotency-Key.\n",
+    "license": {
+      "name": "HeritageQuest — Nhóm 4"
+    },
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:5180",
+      "description": "Local web gateway (/api/v1 only)"
+    },
+    {
+      "url": "http://progress:8083",
+      "description": "Private Compose network"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Public — Tourist Progress",
+      "description": "API cho Tourist xem tiến độ, nội dung đã mở khóa và lịch sử"
+    },
+    {
+      "name": "Internal — Progress",
+      "description": "API nội bộ cho Check-in Service và Tour Service"
+    }
+  ],
+  "paths": {
+    "/internal/v1/progress/tours/{tourId}/quest-count": {
+      "put": {
+        "tags": [
+          "Internal — Progress"
+        ],
+        "summary": "Đặt tổng số quest của tour (Tour Service gọi)",
+        "description": "Cập nhật bảng tour_quest_count và tính lại % cho các user đã có tiến độ ở tour này.",
+        "operationId": "setQuestCount",
+        "parameters": [
+          {
+            "name": "tourId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "description": "User ID do Gateway inject (bắt buộc với API public /api/v1/...)",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-Role",
+            "in": "header",
+            "description": "Role do Gateway inject: TOURIST / ORGANIZER / ADMIN",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestCountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseMapStringObject"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/progress/tours/{tourId}/definition": {
+      "put": {
+        "tags": [
+          "Internal — Progress"
+        ],
+        "summary": "Đồng bộ số chặng và quy tắc mở khóa khi xuất bản tour mới",
+        "operationId": "define",
+        "parameters": [
+          {
+            "name": "tourId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "trip-[0-9a-f-]{36}",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "description": "User ID do Gateway inject (bắt buộc với API public /api/v1/...)",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-Role",
+            "in": "header",
+            "description": "Role do Gateway inject: TOURIST / ORGANIZER / ADMIN",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Definition"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseObject"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/progress/reward-outbox/{id}/retry": {
+      "post": {
+        "tags": [
+          "Internal — Progress"
+        ],
+        "summary": "Retry tay một yêu cầu trao thưởng trong outbox",
+        "operationId": "retryRewardOutbox",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "description": "User ID do Gateway inject (bắt buộc với API public /api/v1/...)",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-Role",
+            "in": "header",
+            "description": "Role do Gateway inject: TOURIST / ORGANIZER / ADMIN",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseMapStringObject"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/progress/check-in": {
+      "post": {
+        "tags": [
+          "Internal — Progress"
+        ],
+        "summary": "Ghi nhận check-in thành công (từ Check-in Service)",
+        "description": "Cập nhật tiến độ nhiệm vụ/tour, mở khóa nội dung, tạo yêu cầu trao thưởng. Header Idempotency-Key bắt buộc.",
+        "operationId": "checkIn",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "description": "User ID do Gateway inject (bắt buộc với API public /api/v1/...)",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-Role",
+            "in": "header",
+            "description": "Role do Gateway inject: TOURIST / ORGANIZER / ADMIN",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "BẮT BUỘC với API ghi — UUID v4, dùng để chống xử lý trùng khi retry.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseCheckInResponseData"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/progress/unlocked-content": {
+      "get": {
+        "tags": [
+          "Public — Tourist Progress"
+        ],
+        "summary": "Nội dung đã mở khóa (lọc theo tour nếu có tourId)",
+        "operationId": "getUnlockedContent",
+        "parameters": [
+          {
+            "name": "tourId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListUnlockedContentDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "gatewayJWT": []
+          }
+        ]
+      }
+    },
+    "/api/v1/progress/tours": {
+      "get": {
+        "tags": [
+          "Public — Tourist Progress"
+        ],
+        "summary": "Danh sách tiến độ các tour của người dùng",
+        "operationId": "getMyTours",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListTourProgressDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "gatewayJWT": []
+          }
+        ]
+      }
+    },
+    "/api/v1/progress/tours/{tourId}": {
+      "get": {
+        "tags": [
+          "Public — Tourist Progress"
+        ],
+        "summary": "Chi tiết tiến độ một tour (kèm trạng thái từng nhiệm vụ)",
+        "operationId": "getTourDetail",
+        "parameters": [
+          {
+            "name": "tourId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseTourProgressDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "gatewayJWT": []
+          }
+        ]
+      }
+    },
+    "/api/v1/progress/history": {
+      "get": {
+        "tags": [
+          "Public — Tourist Progress"
+        ],
+        "summary": "Lịch sử trải nghiệm (phân trang, mới nhất trước)",
+        "operationId": "getHistory",
+        "parameters": [
+          {
+            "name": "tourId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseHistoryPageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "gatewayJWT": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "QuestCountRequest": {
+        "required": [
+          "totalQuests"
+        ],
+        "type": "object",
+        "properties": {
+          "totalQuests": {
+            "minimum": 0,
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ApiResponseMapStringObject": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object"
+            }
+          },
+          "message": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Definition": {
+        "required": [
+          "revision",
+          "stages"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "minimum": 1,
+            "type": "integer",
+            "format": "int32"
+          },
+          "stages": {
+            "maxItems": 30,
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Stage"
+            }
+          }
+        }
+      },
+      "Stage": {
+        "required": [
+          "questId"
+        ],
+        "type": "object",
+        "properties": {
+          "questId": {
+            "pattern": "[a-z0-9_-]{1,64}",
+            "type": "string"
+          },
+          "contentId": {
+            "pattern": "[A-Za-z0-9_-]{1,64}",
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseObject": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "type": "object"
+          },
+          "message": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CheckInRequest": {
+        "required": [
+          "checkInId",
+          "earnedPoints",
+          "poiId",
+          "questId",
+          "tourId",
+          "userId",
+          "verifiedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "checkInId": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "tourId": {
+            "type": "string"
+          },
+          "questId": {
+            "type": "string"
+          },
+          "poiId": {
+            "type": "string"
+          },
+          "verifiedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "earnedPoints": {
+            "minimum": 0,
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ApiResponseCheckInResponseData": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CheckInResponseData"
+          },
+          "message": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CheckInResponseData": {
+        "type": "object",
+        "properties": {
+          "tourProgressPercent": {
+            "type": "number"
+          },
+          "questStatus": {
+            "type": "string"
+          },
+          "unlockedContentIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isTourCompleted": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ApiResponseListUnlockedContentDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnlockedContentDto"
+            }
+          },
+          "message": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "UnlockedContentDto": {
+        "type": "object",
+        "properties": {
+          "contentId": {
+            "type": "string"
+          },
+          "tourId": {
+            "type": "string"
+          },
+          "questId": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "unlockedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ApiResponseListTourProgressDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TourProgressDto"
+            }
+          },
+          "message": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TourProgressDto": {
+        "type": "object",
+        "properties": {
+          "tourId": {
+            "type": "string"
+          },
+          "totalQuests": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "completedQuests": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "progressPercent": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ApiResponseTourProgressDetailDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "$ref": "#/components/schemas/TourProgressDetailDto"
+          },
+          "message": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "QuestProgressDto": {
+        "type": "object",
+        "properties": {
+          "questId": {
+            "type": "string"
+          },
+          "poiId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "earnedPoints": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TourProgressDetailDto": {
+        "type": "object",
+        "properties": {
+          "tourId": {
+            "type": "string"
+          },
+          "totalQuests": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "completedQuests": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "progressPercent": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "quests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuestProgressDto"
+            }
+          }
+        }
+      },
+      "ApiResponseHistoryPageDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "$ref": "#/components/schemas/HistoryPageDto"
+          },
+          "message": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "HistoryDto": {
+        "type": "object",
+        "properties": {
+          "eventType": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "tourId": {
+            "type": "string"
+          },
+          "questId": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "HistoryPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryDto"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "gatewayJWT": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}

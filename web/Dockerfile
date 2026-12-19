@@ -4,6 +4,7 @@ COPY package*.json ./
 RUN npm ci --no-audit --no-fund
 COPY tsconfig.json index.html ./
 COPY src src
+COPY public public
 ARG VITE_DEMO_GPS=false
 ARG VITE_DEMO_LOGIN=false
 RUN npm run build

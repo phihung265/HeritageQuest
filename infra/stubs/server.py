@@ -6,7 +6,7 @@ from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
-POI = dict(poiId="poi-001", name="Khuê Văn Các", latitude=21.0278, longitude=105.8355, geofenceRadius=50, status="ACTIVE")
+POI = dict(poiId="poi-001", name="Khuê Văn Các", latitude=21.0285866, longitude=105.8358909, geofenceRadius=50, status="ACTIVE")
 
 class Handler(BaseHTTPRequestHandler):
     def reply(self, status, value):

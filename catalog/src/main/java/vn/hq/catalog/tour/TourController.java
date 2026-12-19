@@ -1,4 +1,7 @@
-package vn.hq.catalog;
+package vn.hq.catalog.tour;
+
+import vn.hq.catalog.Fault;
+import vn.hq.catalog.ProgressClient;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.constraints.Pattern;
@@ -10,12 +13,12 @@ import static vn.hq.catalog.Api.*;
 
 @RestController
 @Profile("tour")
-class TourController {
+public class TourController {
     private static final String BASE = "/api/v1/tours";
     private final JdbcTemplate db;
     private final ProgressClient progress;
 
-    TourController(JdbcTemplate db, ProgressClient progress) {
+    public TourController(JdbcTemplate db, ProgressClient progress) {
         this.db = db;
         this.progress = progress;
     }
@@ -25,16 +28,18 @@ class TourController {
         return ok(db.queryForList("""
                 SELECT t.tourId,t.name,CAST(CASE WHEN p.userId IS NULL THEN 0 ELSE 1 END AS bit) AS joined
                 FROM dbo.Tours t LEFT JOIN dbo.TourParticipants p ON t.tourId=p.tourId AND p.userId=?
-                ORDER BY t.tourId
+                WHERE t.state='PUBLISHED' ORDER BY CASE WHEN t.tourId LIKE 'tour-%' THEN 0 ELSE 1 END,t.tourId
                 """, user(request)));
     }
 
-    record Quest(String questId, String poiId, int questOrder, int expectedPoints, boolean active) {}
+    public record Quest(String questId, String poiId, int questOrder, int expectedPoints, boolean active) {}
 
     private List<Quest> quests(String tour) {
         var items = db.query("""
                 SELECT questId,poiId,questOrder,expectedPoints,active
-                FROM dbo.Quests WHERE tourId=? ORDER BY questOrder
+                FROM dbo.Quests WHERE tourId=? AND EXISTS
+                (SELECT 1 FROM dbo.Tours t WHERE t.tourId=Quests.tourId AND t.state='PUBLISHED')
+                ORDER BY questOrder
                 """, (rs,n) -> new Quest(rs.getString(1),rs.getString(2),rs.getInt(3),rs.getInt(4),rs.getBoolean(5)),tour);
         if (items.isEmpty()) throw new Fault(404,"NOT_FOUND","Không tìm thấy hành trình.");
         return items;
@@ -45,13 +50,51 @@ class TourController {
                 Integer.class,tour,who) > 0;
     }
 
+    @GetMapping(BASE + "/mine")
+    Object mine(HttpServletRequest request) {
+        return ok(db.queryForList("""
+                SELECT t.tourId,t.name,CAST(1 AS bit) AS joined,p.joinedAt
+                FROM dbo.TourParticipants p JOIN dbo.Tours t ON t.tourId=p.tourId
+                WHERE p.userId=? AND t.state='PUBLISHED' ORDER BY p.joinedAt DESC,t.tourId
+                """, user(request)));
+    }
+
+    @GetMapping(BASE + "/{tour}/quests")
+    Object activeQuests(HttpServletRequest request, @PathVariable @Pattern(regexp=ID) String tour) {
+        user(request);
+        return ok(quests(tour).stream().filter(Quest::active).toList());
+    }
+
+    @GetMapping("/internal/v1/tours/{tour}/quest-count")
+    Object questCount(@PathVariable @Pattern(regexp=ID) String tour) {
+        return ok(Map.of("tourId",tour,"totalQuests",quests(tour).stream().filter(Quest::active).count()));
+    }
+
+    @GetMapping("/internal/v1/tours/{tour}/participants/{userId}")
+    Object participant(@PathVariable @Pattern(regexp=ID) String tour,
+                       @PathVariable @Pattern(regexp="[A-Za-z0-9_-]{1,128}") String userId) {
+        var rows = db.queryForList("""
+                SELECT t.tourId, p.joinedAt FROM dbo.Tours t
+                LEFT JOIN dbo.TourParticipants p ON p.tourId=t.tourId AND p.userId=?
+                WHERE t.tourId=? AND t.state='PUBLISHED'
+                """, userId, tour);
+        if (rows.isEmpty()) throw new Fault(404,"NOT_FOUND","Không tìm thấy hành trình.");
+        var participant = rows.getFirst();
+        participant.put("userId", userId);
+        participant.put("isParticipant", participant.get("joinedAt") != null);
+        return ok(participant);
+    }
+
     @GetMapping(BASE + "/{tour}")
     Object detail(HttpServletRequest request, @PathVariable @Pattern(regexp=ID) String tour) {
         String who = user(request);
         var items = quests(tour);
         boolean member = joined(tour,who);
-        return ok(Map.of("tourId",tour,"quests",items,"joined",member,
-                "completed",member ? progress.completed(who,tour) : Set.of()));
+        var completed = member ? progress.completed(who,tour) : Set.<String>of();
+        int count = completed.size();
+        return ok(Map.of("tourId",tour,"quests",items,"joined",member,"completed",completed,
+                "progressPercent",Math.round(1000.0*count/items.size())/10.0,
+                "status",count==0?"NOT_STARTED":count==items.size()?"COMPLETED":"IN_PROGRESS"));
     }
 
     @PostMapping(BASE + "/{tour}/join")
@@ -83,7 +126,7 @@ class TourController {
                 "isParticipant",true,"questOrder",target.questOrder,"isActive",true,"expectedPoints",target.expectedPoints));
     }
 
-    static void checkOrder(List<Quest> items, Quest target, Set<String> completed) {
+    public static void checkOrder(List<Quest> items, Quest target, Set<String> completed) {
         if (completed.contains(target.questId))
             throw new Fault(409,"QUEST_COMPLETED","Nhiệm vụ đã được hoàn thành.");
         for (Quest q : items)

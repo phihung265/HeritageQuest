@@ -1,4 +1,5 @@
 import {useEffect, useState} from 'react'
+import {Award} from 'lucide-react'
 import type {FormEvent} from 'react'
 import {api,roleOf,errorText} from './catalog'
 
@@ -63,25 +64,29 @@ function Achievements({token}: {token: string}) {
   const {data, error} = useRewardData<Summary>(token, '/me', true)
   if (error) return <p role="alert">{error}</p>
   if (!data) return <p role="status">Đang tải thành tích…</p>
-  return <>
-    <p className="reward-points"><strong>{data.totalPoints}</strong> điểm thưởng</p>
-    <h3>Huy hiệu đã nhận</h3>
-    {data.badges.length === 0 ? <p>Bạn chưa có huy hiệu.</p> :
-      <ul>{data.badges.map(badge =>
-        <li key={badge.code}><strong>{badge.name}</strong> · {badge.description}</li>
-      )}</ul>}
-  </>
+  return <div className="achievements">
+    <p className="reward-points">
+      <strong key={data.totalPoints}>{data.totalPoints.toLocaleString('vi-VN')}</strong> điểm thưởng
+    </p>
+    <div>
+      <h3>Huy hiệu đã nhận</h3>
+      {data.badges.length === 0 ? <p>Bạn chưa có huy hiệu</p> :
+        <ul className="badges">{data.badges.map(badge =>
+          <li key={badge.code}><Award/><strong>{badge.name}</strong>{badge.description}</li>
+        )}</ul>}
+    </div>
+  </div>
 }
 
 function Leaderboard({token, tourId}: {token: string; tourId: string}) {
   const {data, error} = useRewardData<Ranking[]>(token, '/tours/' + encodeURIComponent(tourId) + '/leaderboard', true)
   if (error) return <p role="alert">{error}</p>
   if (!data) return <p role="status">Đang tải bảng xếp hạng…</p>
-  if (data.length === 0) return <p>Tour này chưa có người chơi nhận điểm.</p>
-  return <table>
+  if (data.length === 0) return <p>Chưa có người chơi nào nhận điểm trên hành trình này</p>
+  return <table className="ranking">
     <thead><tr><th>Hạng</th><th>Người chơi</th><th>Điểm</th></tr></thead>
     <tbody>{data.map(row => <tr key={row.userId}>
-      <td>{row.rank}</td><td className="reward-user">{row.userId}</td><td>{row.points}</td>
+      <td>{row.rank}</td><td className="reward-user">{row.userId}</td><td>{row.points.toLocaleString('vi-VN')}</td>
     </tr>)}</tbody>
   </table>
 }
@@ -122,18 +127,18 @@ function BadgeAdmin({token}: {token: string}) {
 
   if (error) return <p role="alert">{error}</p>
   if (!data) return <p role="status">Đang tải danh mục huy hiệu…</p>
-  return <>
-    <table>
+  return <div className="edit-layout badge-editor">
+    <div className="badge-list"><table>
       <thead><tr><th>Huy hiệu</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
-      <tbody>{data.map(badge => <tr key={badge.code}>
+      <tbody>{data.map(badge => <tr key={badge.code} data-editing={editing&&badge.code===draft.code}>
         <td>{badge.name}</td><td>{badge.active ? 'Đang bật' : 'Đã tắt'}</td>
-        <td><button type="button" className="quiet" disabled={saving} onClick={() => {
+        <td><button aria-pressed={editing&&badge.code===draft.code} type="button" className="quiet" disabled={saving} onClick={() => {
           setDraft(badge)
           setEditing(true)
           setMessage('')
         }}>Sửa</button></td>
       </tr>)}</tbody>
-    </table>
+    </table></div>
     <form onSubmit={save}>
       <h3>{editing ? 'Sửa huy hiệu' : 'Tạo huy hiệu'}</h3>
       <fieldset disabled={saving}>
@@ -156,9 +161,9 @@ function BadgeAdmin({token}: {token: string}) {
         <button>{saving ? 'Đang lưu…' : 'Lưu huy hiệu'}</button>
         {editing && <button type="button" className="quiet" onClick={reset}>Hủy</button>}
       </fieldset>
+      <p role="status">{message}</p>
     </form>
-    <p role="status">{message}</p>
-  </>
+  </div>
 }
 
 type HistoryPage = {items:{title:string;detail:string;createdAt:string}[]; totalPages:number}
@@ -169,17 +174,17 @@ function Journal({token,tourId}:{token:string;tourId:string}) {
   const {data,error}=useRewardData<HistoryPage>(token,path,page===0,'progress')
   if(error)return <p role="alert">{error}</p>
   if(!data)return <p role="status">Đang tải lịch sử…</p>
-  if(!data.items.length)return <p>Chưa có hoạt động trên hành trình này.</p>
+  if(!data.items.length)return <p>Chưa có hoạt động trên hành trình này</p>
   return <>
     <ul className="journal">{data.items.map((item,i)=><li key={i}>
       <small>{new Date(item.createdAt).toLocaleString('vi-VN')}</small>
       <strong>{item.title}</strong><div>{item.detail}</div>
     </li>)}</ul>
-    {data.totalPages>1&&<>
+    {data.totalPages>1&&<div className="pagination">
       <button disabled={!page} onClick={()=>setPage(page-1)}>Trang trước</button>
       <span> {page+1} / {data.totalPages} </span>
       <button disabled={page+1>=data.totalPages} onClick={()=>setPage(page+1)}>Trang sau</button>
-    </>}
+    </div>}
   </>
 }
 

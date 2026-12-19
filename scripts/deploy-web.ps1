@@ -44,10 +44,18 @@ try {
         try {
             $page = Invoke-WebRequest -UseBasicParsing -Uri "$url/" -TimeoutSec 8
             if ($page.Content -notmatch 'id="root"') { throw 'Unexpected web page.' }
-            foreach ($route in 'pois','pois/poi-001','tours','tours/tour-101','progress/tours','rewards/me') {
+            foreach ($route in 'pois','tours','tours/tour-101','progress/tours','rewards/me') {
                 $reply = Invoke-RestMethod "$url/api/v1/$route" -Headers $headers -TimeoutSec 8
                 if ($reply.success -ne $true) { throw "Unexpected response from $route." }
-                if ($route -eq 'pois' -and 'poi-001' -notin $reply.data.poiId) { throw 'Missing first POI.' }
+                if ($route -eq 'pois') {
+                    # An editor may have hidden the first seed. Probe a currently visible POI.
+                    $poiId = $reply.data | Select-Object -First 1 -ExpandProperty poiId
+                    if (!$poiId) { throw 'No visible POI to verify.' }
+                    $detail = Invoke-RestMethod "$url/api/v1/pois/$([Uri]::EscapeDataString($poiId))" -Headers $headers -TimeoutSec 8
+                    if ($detail.success -ne $true -or $detail.data.poiId -cne $poiId -or $detail.data.hidden) {
+                        throw 'POI list and detail do not match.'
+                    }
+                }
                 if ($route -eq 'tours' -and 'tour-101' -notin $reply.data.tourId) { throw 'Missing first tour.' }
             }
             # The verification endpoint only accepts POST. Probe routing without creating a visit.

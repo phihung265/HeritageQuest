@@ -1,7 +1,7 @@
 export type Poi = {
   poiId:string; name:string; description:string; latitude:number; longitude:number
   geofenceRadius:number; status:'ACTIVE'|'INACTIVE'; revision:number
-  contentId?:string; story?:string; ownerId?:string
+  contentId?:string; story?:string; ownerId?:string; imageUrl?:string; hidden?:boolean
 }
 export type Tour = {tourId:string; name:string}
 export type Quest = {questId:string; poiId:string; expectedPoints:number; active:boolean}

@@ -48,6 +48,7 @@ class Security {
                         .pathMatchers(HttpMethod.POST,DemoSession.PATH).permitAll()
                         .pathMatchers(HttpMethod.POST,"/api/v1/checkin/verify").hasAnyRole("TOURIST","ADMIN")
                         .pathMatchers("/api/v1/rewards/admin/**").hasRole("ADMIN")
+                        .pathMatchers("/api/v1/tours/admin/**").hasAnyRole("ORGANIZER","ADMIN")
                         .pathMatchers(HttpMethod.GET,"/api/v1/**").authenticated()
                         .pathMatchers(HttpMethod.POST,"/api/v1/tours/*/join").authenticated()
                         .pathMatchers("/api/v1/pois/**","/api/v1/tours/**","/api/v1/quests/**").hasAnyRole("ORGANIZER","ADMIN")

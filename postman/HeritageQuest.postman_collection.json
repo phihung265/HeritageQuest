@@ -51,7 +51,7 @@
         "url": "{{baseUrl}}/api/v1/checkin/verify",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"tourId\": \"tour-101\",\n  \"questId\": \"quest-201\",\n  \"latitude\": 21.0278,\n  \"longitude\": 105.8355,\n  \"accuracy\": 5,\n  \"capturedAt\": \"{{captured}}\"\n}",
+          "raw": "{\n  \"tourId\": \"tour-101\",\n  \"questId\": \"quest-201\",\n  \"latitude\": 21.0285866,\n  \"longitude\": 105.8358909,\n  \"accuracy\": 5,\n  \"capturedAt\": \"{{captured}}\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -103,7 +103,7 @@
         "url": "{{baseUrl}}/api/v1/checkin/verify",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"tourId\": \"tour-101\",\n  \"questId\": \"quest-201\",\n  \"latitude\": 21.0278,\n  \"longitude\": 105.8355,\n  \"accuracy\": 5,\n  \"capturedAt\": \"{{captured}}\"\n}",
+          "raw": "{\n  \"tourId\": \"tour-101\",\n  \"questId\": \"quest-201\",\n  \"latitude\": 21.0285866,\n  \"longitude\": 105.8358909,\n  \"accuracy\": 5,\n  \"capturedAt\": \"{{captured}}\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -155,7 +155,7 @@
         "url": "{{baseUrl}}/api/v1/checkin/verify",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"tourId\": \"tour-101\",\n  \"questId\": \"quest-201\",\n  \"latitude\": 21.0278,\n  \"longitude\": 105.8355,\n  \"accuracy\": 5,\n  \"capturedAt\": \"{{captured}}\"\n}",
+          "raw": "{\n  \"tourId\": \"tour-101\",\n  \"questId\": \"quest-201\",\n  \"latitude\": 21.0285866,\n  \"longitude\": 105.8358909,\n  \"accuracy\": 5,\n  \"capturedAt\": \"{{captured}}\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -207,7 +207,7 @@
         "url": "{{baseUrl}}/api/v1/checkin/verify",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"tourId\": \"tour-101\",\n  \"questId\": \"quest-202\",\n  \"latitude\": 21.0278,\n  \"longitude\": 105.8355,\n  \"accuracy\": 5,\n  \"capturedAt\": \"{{captured}}\"\n}",
+          "raw": "{\n  \"tourId\": \"tour-101\",\n  \"questId\": \"quest-202\",\n  \"latitude\": 21.0285866,\n  \"longitude\": 105.8358909,\n  \"accuracy\": 5,\n  \"capturedAt\": \"{{captured}}\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -259,7 +259,7 @@
         "url": "{{baseUrl}}/api/v1/checkin/verify",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"tourId\": \"tour-101\",\n  \"questId\": \"quest-203\",\n  \"latitude\": 21.0278,\n  \"longitude\": 105.8355,\n  \"accuracy\": 5,\n  \"capturedAt\": \"{{captured}}\"\n}",
+          "raw": "{\n  \"tourId\": \"tour-101\",\n  \"questId\": \"quest-203\",\n  \"latitude\": 21.0285866,\n  \"longitude\": 105.8358909,\n  \"accuracy\": 5,\n  \"capturedAt\": \"{{captured}}\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -311,7 +311,7 @@
         "url": "{{baseUrl}}/api/v1/checkin/verify",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"tourId\": \"tour-101\",\n  \"questId\": \"quest-201\",\n  \"latitude\": 22,\n  \"longitude\": 105.8355,\n  \"accuracy\": 5,\n  \"capturedAt\": \"{{captured}}\"\n}",
+          "raw": "{\n  \"tourId\": \"tour-101\",\n  \"questId\": \"quest-201\",\n  \"latitude\": 22,\n  \"longitude\": 105.8358909,\n  \"accuracy\": 5,\n  \"capturedAt\": \"{{captured}}\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -363,7 +363,7 @@
         "url": "{{baseUrl}}/api/v1/checkin/verify",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"tourId\": \"tour-101\",\n  \"questId\": \"quest-201\",\n  \"latitude\": 21.0278,\n  \"longitude\": 105.8355,\n  \"accuracy\": 120,\n  \"capturedAt\": \"{{captured}}\"\n}",
+          "raw": "{\n  \"tourId\": \"tour-101\",\n  \"questId\": \"quest-201\",\n  \"latitude\": 21.0285866,\n  \"longitude\": 105.8358909,\n  \"accuracy\": 120,\n  \"capturedAt\": \"{{captured}}\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -415,7 +415,7 @@
         "url": "{{baseUrl}}/api/v1/checkin/verify",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"tourId\": \"tour-101\",\n  \"questId\": \"quest-201\",\n  \"latitude\": 21.0278,\n  \"longitude\": 105.8355,\n  \"accuracy\": 5,\n  \"capturedAt\": \"{{captured}}\"\n}",
+          "raw": "{\n  \"tourId\": \"tour-101\",\n  \"questId\": \"quest-201\",\n  \"latitude\": 21.0285866,\n  \"longitude\": 105.8358909,\n  \"accuracy\": 5,\n  \"capturedAt\": \"{{captured}}\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -467,7 +467,7 @@
         "url": "{{baseUrl}}/api/v1/checkin/verify",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"tourId\": \"tour-101\",\n  \"questId\": \"quest-201\",\n  \"latitude\": 21.0278,\n  \"longitude\": 105.8355,\n  \"accuracy\": 5,\n  \"capturedAt\": \"{{captured}}\"\n}",
+          "raw": "{\n  \"tourId\": \"tour-101\",\n  \"questId\": \"quest-201\",\n  \"latitude\": 21.0285866,\n  \"longitude\": 105.8358909,\n  \"accuracy\": 5,\n  \"capturedAt\": \"{{captured}}\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -519,7 +519,7 @@
         "url": "{{baseUrl}}/api/v1/checkin/verify",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"tourId\": \"tour-101\",\n  \"questId\": \"quest-201\",\n  \"latitude\": 21.0278,\n  \"longitude\": 105.8355,\n  \"accuracy\": 5,\n  \"capturedAt\": \"{{captured}}\"\n}",
+          "raw": "{\n  \"tourId\": \"tour-101\",\n  \"questId\": \"quest-201\",\n  \"latitude\": 21.0285866,\n  \"longitude\": 105.8358909,\n  \"accuracy\": 5,\n  \"capturedAt\": \"{{captured}}\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -568,7 +568,7 @@
         "url": "{{baseUrl}}/api/v1/checkin/verify",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"tourId\": \"tour-101\",\n  \"questId\": \"quest-201\",\n  \"latitude\": 21.0278,\n  \"longitude\": 105.8355,\n  \"accuracy\": 9,\n  \"capturedAt\": \"{{captured}}\"\n}",
+          "raw": "{\n  \"tourId\": \"tour-101\",\n  \"questId\": \"quest-201\",\n  \"latitude\": 21.0285866,\n  \"longitude\": 105.8358909,\n  \"accuracy\": 9,\n  \"capturedAt\": \"{{captured}}\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -617,7 +617,7 @@
         "url": "{{baseUrl}}/api/v1/checkin/verify",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"tourId\": \"tour-101\",\n  \"questId\": \"quest-201\",\n  \"latitude\": 21.0278,\n  \"longitude\": 105.8355,\n  \"accuracy\": 5,\n  \"capturedAt\": \"{{captured}}\"\n}",
+          "raw": "{\n  \"tourId\": \"tour-101\",\n  \"questId\": \"quest-201\",\n  \"latitude\": 21.0285866,\n  \"longitude\": 105.8358909,\n  \"accuracy\": 5,\n  \"capturedAt\": \"{{captured}}\"\n}",
           "options": {
             "raw": {
               "language": "json"

@@ -25,11 +25,15 @@ CREATE TABLE dbo.TourParticipants (
     joinedAt datetime2 NOT NULL DEFAULT SYSUTCDATETIME(),
     PRIMARY KEY(tourId,userId)
 );
-GRANT SELECT ON dbo.Tours TO hq_tour;
-GRANT SELECT ON dbo.Quests TO hq_tour;
+IF COL_LENGTH('dbo.Tours','ownerId') IS NULL
+    ALTER TABLE dbo.Tours ADD ownerId varchar(128) COLLATE Latin1_General_100_BIN2 NOT NULL DEFAULT 'hq-curator',
+        state varchar(12) NOT NULL DEFAULT 'PUBLISHED' CHECK(state IN ('DRAFT','PUBLISHED','ARCHIVED')),
+        revision int NOT NULL DEFAULT 1;
+GRANT SELECT, INSERT, UPDATE ON dbo.Tours TO hq_tour;
+GRANT SELECT, INSERT, UPDATE, DELETE ON dbo.Quests TO hq_tour;
 GRANT SELECT, INSERT ON dbo.TourParticipants TO hq_tour;
 GO
-INSERT dbo.Tours(tourId,name)
+INSERT INTO dbo.Tours(tourId,name)
 SELECT id,title FROM (VALUES ('tour-101',N'Văn Miếu – Quốc Tử Giám'),
  ('tour-102',N'Hoàng thành Thăng Long'),('tour-103',N'Chùa Một Cột')) s(id,title)
 WHERE NOT EXISTS (SELECT 1 FROM dbo.Tours t WHERE t.tourId=s.id COLLATE Latin1_General_100_BIN2);

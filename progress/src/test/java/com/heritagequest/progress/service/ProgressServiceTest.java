@@ -320,4 +320,83 @@ class ProgressServiceTest {
         assertTrue(result.data().getUnlockedContentIds().isEmpty());
         verify(contentUnlockRepository, never()).save(any());
     }
+    @Test
+    void countOnlyUpdateCannotInvalidatePublishedTourOrChangeProgress() {
+        TourQuestCount saved = new TourQuestCount();
+        saved.setDefinitionRevision(1);
+        saved.setTotalQuests(2);
+        when(tourQuestCountRepository.lockDefinition("trip")).thenReturn(Optional.of(saved));
+
+        assertEquals(2, progressService.setQuestCount("trip", 2));
+        BusinessException error = assertThrows(BusinessException.class,
+                () -> progressService.setQuestCount("trip", 7));
+        assertEquals("VERSIONED_DEFINITION", error.getCode());
+        assertEquals(2, saved.getTotalQuests());
+        verify(tourQuestCountRepository, never()).save(any());
+        org.mockito.Mockito.verifyNoInteractions(userTourProgressRepository, contentUnlockRuleRepository);
+    }
+
+    @Test
+    void countOnlyUpdateStillWorksForUnversionedTours() {
+        TourQuestCount saved = new TourQuestCount();
+        when(tourQuestCountRepository.lockDefinition("legacy")).thenReturn(Optional.of(saved));
+        assertEquals(3, progressService.setQuestCount("legacy", 3));
+        assertEquals(3, saved.getTotalQuests());
+        verify(tourQuestCountRepository).save(saved);
+    }
+
+    @Test
+    void samePublicationAfterLostResponseDoesNotRewriteRules() {
+        TourQuestCount saved = new TourQuestCount();
+        saved.setDefinitionRevision(2);
+        saved.setTotalQuests(1);
+        when(tourQuestCountRepository.lockDefinition("tour")).thenReturn(Optional.of(saved));
+
+        ContentUnlockRule rule = new ContentUnlockRule();
+        rule.setQuestId("q");
+        rule.setContentId("c");
+        when(contentUnlockRuleRepository.findByTourIdAndTriggerType("tour", TriggerType.QUEST_COMPLETED))
+                .thenReturn(List.of(rule));
+        progressService.defineTour("tour", 2, java.util.Map.of("q", "c"));
+        verify(tourQuestCountRepository, never()).save(any());
+        verify(contentUnlockRuleRepository, never()).deleteByTourId(anyString());
+        verify(contentUnlockRuleRepository, never()).save(any());
+    }
+
+    @Test
+    void matchingVersionButDifferentContentCannotBeAcknowledged() {
+        TourQuestCount saved = new TourQuestCount();
+        saved.setDefinitionRevision(2);
+        saved.setTotalQuests(1);
+        when(tourQuestCountRepository.lockDefinition("tour")).thenReturn(Optional.of(saved));
+        assertThrows(BusinessException.class, () -> progressService.defineTour("tour", 2, java.util.Map.of("q", "new")));
+        verify(contentUnlockRuleRepository, never()).deleteByTourId(anyString());
+    }
+
+    @Test
+    void latePublicationCannotOverwriteNewerRevision() {
+        TourQuestCount saved = new TourQuestCount();
+        saved.setDefinitionRevision(3);
+        when(tourQuestCountRepository.lockDefinition("tour")).thenReturn(Optional.of(saved));
+
+        BusinessException error = assertThrows(BusinessException.class,
+                () -> progressService.defineTour("tour", 2, java.util.Map.of("q", "c")));
+        assertEquals("STALE_DEFINITION", error.getCode());
+        verify(tourQuestCountRepository, never()).save(any());
+        org.mockito.Mockito.verifyNoInteractions(contentUnlockRuleRepository);
+    }
+
+    @Test
+    void newerDraftReplacesRulesAndStoresItsVersion() {
+        TourQuestCount saved = new TourQuestCount();
+        saved.setDefinitionRevision(1);
+        when(tourQuestCountRepository.lockDefinition("tour")).thenReturn(Optional.of(saved));
+        progressService.defineTour("tour", 2, java.util.Map.of("q", "c"));
+
+        assertEquals(2, saved.getDefinitionRevision());
+        assertEquals(1, saved.getTotalQuests());
+        verify(tourQuestCountRepository).save(saved);
+        verify(contentUnlockRuleRepository).deleteByTourId("tour");
+        verify(contentUnlockRuleRepository).save(any(ContentUnlockRule.class));
+    }
 }

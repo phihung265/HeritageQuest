@@ -1,0 +1,5 @@
+# Opt-in for collecting specifications on the private Compose network.
+services:
+  reward-service:
+    environment:
+      SPRINGDOC_API_DOCS_ENABLED: "true"

@@ -1,5 +1,8 @@
 package vn.hq.catalog;
 
+import vn.hq.catalog.poi.PoiController;
+import vn.hq.catalog.tour.TourController;
+
 import java.util.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -41,11 +44,22 @@ class CatalogTest {
 
     @Test void emptySearchListsAllWithoutRevealingStory() throws Exception {
         Map<String,Object> row = new HashMap<>(Map.of("poiId","p","ownerId","other","story","secret"));
-        when(db.queryForList("SELECT * FROM dbo.Pois ORDER BY poiId")).thenReturn(List.of(row));
+        when(db.queryForList(contains("ORDER BY p.poiId"))).thenReturn(List.of(row));
         mvc.perform(get("/api/v1/pois").header("X-User-Id","a"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data[0].poiId").value("p"))
                 .andExpect(jsonPath("$.data[0].story").doesNotExist())
                 .andExpect(jsonPath("$.data[0].ownerId").doesNotExist());
+    }
+
+    @Test void hiddenPointCannotBeReadOrUsedForCheckin() throws Exception {
+        when(db.queryForList(anyString(),eq("h"))).thenReturn(List.of(
+                Map.of("ownerId","owner","hidden",true,"status","ACTIVE","story","secret","contentId","c")));
+        mvc.perform(get("/api/v1/pois/h").header("X-User-Id","visitor")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/pois/h/content").header("X-User-Id","visitor")).andExpect(status().isNotFound());
+        mvc.perform(get("/internal/v1/pois/h/geofence")).andExpect(status().isUnprocessableEntity());
+        mvc.perform(get("/api/v1/pois/h").header("X-User-Id","owner").header("X-User-Role","ORGANIZER"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.story").value("secret"));
+        verifyNoInteractions(progress);
     }
 
     @Test void rejectsInvalidLocationBeforeWriting() throws Exception {

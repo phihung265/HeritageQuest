@@ -186,6 +186,11 @@ BEGIN
 END
 GO
 
+-- A late retry must never overwrite a newer draft definition.
+IF COL_LENGTH('dbo.tour_quest_count','definition_revision') IS NULL
+    ALTER TABLE dbo.tour_quest_count ADD definition_revision INT NULL;
+GO
+
 -- Match the case-sensitive JWT subject used by Check-in, Tour and Reward.
 IF COL_LENGTH('dbo.processed_checkins','request_payload') IS NULL
     ALTER TABLE dbo.processed_checkins ADD request_payload varchar(512) NULL;

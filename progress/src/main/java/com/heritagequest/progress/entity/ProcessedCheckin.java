@@ -30,7 +30,7 @@ public class ProcessedCheckin {
     @Column(name = "idempotency_key", nullable = false, length = 128)
     private String idempotencyKey;
 
-    @Column(name = "user_id", nullable = false, length = 64)
+    @Column(name = "user_id", nullable = false, length = 128)
     private String userId;
 
     @Column(name = "tour_id", nullable = false, length = 64)
@@ -38,6 +38,12 @@ public class ProcessedCheckin {
 
     @Column(name = "quest_id", nullable = false, length = 64)
     private String questId;
+
+    @Column(name = "request_payload", length = 512)
+    private String requestPayload;
+
+    public String getRequestPayload() { return requestPayload; }
+    public void setRequestPayload(String payload) { this.requestPayload = payload; }
 
     /** Toàn bộ JSON của response đã trả (CheckInResponseData) — để replay. */
     @Column(name = "response_json", nullable = false, columnDefinition = "NVARCHAR(MAX)")

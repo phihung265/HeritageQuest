@@ -177,6 +177,9 @@ class ProgressServiceTest {
         ProcessedCheckin stored = new ProcessedCheckin();
         stored.setCheckInId("chk-9999");
         stored.setIdempotencyKey("key-dup");
+        stored.setUserId("usr-888");
+        stored.setTourId("tour-101");
+        stored.setQuestId("quest-201");
         stored.setResponseJson("{\"tourProgressPercent\":25.0,\"questStatus\":\"COMPLETED\","
                 + "\"unlockedContentIds\":[\"cnt-001-secret-audio\"],\"isTourCompleted\":false}");
         when(processedCheckinRepository.findByIdempotencyKey("key-dup")).thenReturn(Optional.of(stored));
@@ -185,6 +188,11 @@ class ProgressServiceTest {
                 request("chk-9999", "quest-201", 50), "key-dup");
 
         assertTrue(result.replay());
+        assertThrows(BusinessException.class, () -> progressService.processCheckIn(
+                request("chk-other", "quest-201", 50), "key-dup"));
+        stored.setRequestPayload("poi-001|50|2026-12-01T00:00:00Z");
+        assertThrows(BusinessException.class, () -> progressService.processCheckIn(
+                request("chk-9999", "quest-201", 500), "key-dup"));
         assertEquals(0, BigDecimal.valueOf(25.0).compareTo(result.data().getTourProgressPercent()));
         assertEquals(List.of("cnt-001-secret-audio"), result.data().getUnlockedContentIds());
         assertTrue(result.outboxIdsToSend().isEmpty());

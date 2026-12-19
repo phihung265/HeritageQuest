@@ -28,6 +28,12 @@ try {
         }
     }
     $env:HQ_WEB_ORIGIN = $url
+    # Retire fixture containers left running by older web deployments.
+    if ($config.services.checkin.environment.TOUR_URL -eq 'http://tour:8082' -and
+        $config.services.checkin.environment.POI_URL -eq 'http://poi:8081') {
+        docker @compose --profile fixture stop fixtures progress-fixture
+        if ($LASTEXITCODE) { throw 'Could not stop legacy fixtures.' }
+    }
     docker @compose up -d --build
     if ($LASTEXITCODE) { throw 'Docker Compose deployment failed.' }
 
@@ -38,9 +44,11 @@ try {
         try {
             $page = Invoke-WebRequest -UseBasicParsing -Uri "$url/" -TimeoutSec 8
             if ($page.Content -notmatch 'id="root"') { throw 'Unexpected web page.' }
-            foreach ($route in 'pois/poi-001','progress/tours','rewards/me') {
+            foreach ($route in 'pois','pois/poi-001','tours','tours/tour-101','progress/tours','rewards/me') {
                 $reply = Invoke-RestMethod "$url/api/v1/$route" -Headers $headers -TimeoutSec 8
                 if ($reply.success -ne $true) { throw "Unexpected response from $route." }
+                if ($route -eq 'pois' -and 'poi-001' -notin $reply.data.poiId) { throw 'Missing first POI.' }
+                if ($route -eq 'tours' -and 'tour-101' -notin $reply.data.tourId) { throw 'Missing first tour.' }
             }
             # The verification endpoint only accepts POST. Probe routing without creating a visit.
             try {

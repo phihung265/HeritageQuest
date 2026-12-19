@@ -29,13 +29,18 @@ class Handler(BaseHTTPRequestHandler):
         url = urlparse(self.path)
         if url.path in ["/api/v1/pois/poi-001", "/internal/v1/pois/poi-001/geofence"]:
             return self.ok(POI)
-        if url.path == "/internal/v1/pois/poi-002/geofence":
-            return self.ok(dict(POI, poiId="poi-002", status="INACTIVE"))
+        if url.path == "/internal/v1/pois/poi-maintenance/geofence":
+            return self.ok(dict(POI, poiId="poi-maintenance", status="INACTIVE"))
+        if url.path == "/api/v1/tours":
+            return self.ok([dict(tourId="tour-101", name="Văn Miếu · Bản thử", joined=True)])
+        if url.path == "/api/v1/tours/tour-101":
+            return self.ok(dict(tourId="tour-101", joined=True, completed=[], fixture=True, quests=[
+                dict(questId="quest-201", poiId="poi-001", questOrder=1, expectedPoints=50, active=True)]))
         quest = re.fullmatch(r"/internal/v1/tours/tour-101/quests/(quest-20[123])/verify", url.path)
         if quest:
             user = parse_qs(url.query).get("userId", [""])[0]
             q = quest.group(1)
-            return self.ok(dict(tourId="tour-101", questId=q, userId=user, poiId="poi-002" if q=="quest-203" else "poi-001",
+            return self.ok(dict(tourId="tour-101", questId=q, userId=user, poiId="poi-maintenance" if q=="quest-203" else "poi-001",
                        isParticipant=user!="guest", questOrder=1, isActive=q!="quest-202", expectedPoints=50))
         self.error(404,"NOT_FOUND","Fixture không tồn tại.")
 

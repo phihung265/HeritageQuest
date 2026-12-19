@@ -1,4 +1,5 @@
 param(
+    [switch]$Web,
     [string]$BaseUrl,
     [string]$TourId = 'tour-101',
     [string]$QuestId = 'quest-201',
@@ -6,9 +7,21 @@ param(
     [string]$ExpectedPoiId = 'poi-001'
 )
 $ErrorActionPreference = 'Stop'
+$compose = @('compose')
+if ($Web) {
+    $compose += @('-p','heritagequest-web','-f','compose.yaml','-f','compose.progress.yaml',
+                  '-f','compose.deploy.yaml','--profile','fixture')
+}
 if (!$BaseUrl) {
-    $BaseUrl = docker compose exec -T checkin printenv TOUR_URL
+    $BaseUrl = docker @compose exec -T checkin printenv TOUR_URL
     if ($LASTEXITCODE -or !$BaseUrl) { throw 'Truyền -BaseUrl hoặc khởi động Check-in để đọc TOUR_URL.' }
+}
+
+# usr-888 has already completed quest-201 in the integrated seed.
+if ($BaseUrl.TrimEnd('/') -eq 'http://tour:8082' -and $UserId -eq 'usr-888' -and $TourId -eq 'tour-101' -and
+    !$PSBoundParameters.ContainsKey('QuestId')) {
+    $QuestId = 'quest-202'
+    if (!$PSBoundParameters.ContainsKey('ExpectedPoiId')) { $ExpectedPoiId = 'poi-002' }
 }
 
 # Execute from the same Docker network as Check-in using the demo Python runner.
@@ -36,5 +49,5 @@ if quest.get("isParticipant") is not True or quest.get("isActive") is not True:
 if type(quest.get("questOrder")) is not int or quest["questOrder"] < 1 or type(quest.get("expectedPoints")) is not int:
     sys.exit("Invalid questOrder or expectedPoints")
 print(f"PASS {user_id} joined {tour_id}, {quest_id} refers to {poi_id}, order={quest['questOrder']}, points={quest['expectedPoints']}")
-"@ | docker compose run --rm --no-deps -T fixtures python - $BaseUrl $TourId $QuestId $UserId $ExpectedPoiId
+"@ | docker @compose run --rm --no-deps -T fixtures python - $BaseUrl $TourId $QuestId $UserId $ExpectedPoiId
 if ($LASTEXITCODE) { throw 'Kiểm tra dữ liệu Tour & Quest thất bại.' }

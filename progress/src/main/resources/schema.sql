@@ -186,6 +186,40 @@ BEGIN
 END
 GO
 
+-- Match the case-sensitive JWT subject used by Check-in, Tour and Reward.
+IF COL_LENGTH('dbo.processed_checkins','request_payload') IS NULL
+    ALTER TABLE dbo.processed_checkins ADD request_payload varchar(512) NULL;
+GO
+SET XACT_ABORT ON;
+IF COL_LENGTH('dbo.user_tour_progress','user_id') = 64
+BEGIN
+    BEGIN TRANSACTION;
+    ALTER TABLE dbo.user_tour_progress DROP CONSTRAINT UQ_user_tour;
+    ALTER TABLE dbo.quest_progress DROP CONSTRAINT UQ_user_tour_quest;
+    ALTER TABLE dbo.content_unlocks DROP CONSTRAINT UQ_user_content;
+    DROP INDEX IX_user_tour_progress_user ON dbo.user_tour_progress;
+    DROP INDEX IX_quest_progress_user_tour ON dbo.quest_progress;
+    DROP INDEX IF EXISTS IX_content_unlocks_user_tour ON dbo.content_unlocks;
+    DROP INDEX IX_history_user_tour ON dbo.experience_history;
+
+    ALTER TABLE dbo.user_tour_progress ALTER COLUMN user_id varchar(128) COLLATE Latin1_General_100_BIN2 NOT NULL;
+    ALTER TABLE dbo.quest_progress ALTER COLUMN user_id varchar(128) COLLATE Latin1_General_100_BIN2 NOT NULL;
+    ALTER TABLE dbo.content_unlocks ALTER COLUMN user_id varchar(128) COLLATE Latin1_General_100_BIN2 NOT NULL;
+    ALTER TABLE dbo.experience_history ALTER COLUMN user_id varchar(128) COLLATE Latin1_General_100_BIN2 NOT NULL;
+    ALTER TABLE dbo.processed_checkins ALTER COLUMN user_id varchar(128) COLLATE Latin1_General_100_BIN2 NOT NULL;
+    ALTER TABLE dbo.reward_outbox ALTER COLUMN user_id varchar(128) COLLATE Latin1_General_100_BIN2 NOT NULL;
+
+    ALTER TABLE dbo.user_tour_progress ADD CONSTRAINT UQ_user_tour UNIQUE (user_id,tour_id);
+    ALTER TABLE dbo.quest_progress ADD CONSTRAINT UQ_user_tour_quest UNIQUE (user_id,tour_id,quest_id);
+    ALTER TABLE dbo.content_unlocks ADD CONSTRAINT UQ_user_content UNIQUE (user_id,content_id);
+    CREATE INDEX IX_user_tour_progress_user ON dbo.user_tour_progress (user_id);
+    CREATE INDEX IX_quest_progress_user_tour ON dbo.quest_progress (user_id,tour_id);
+    CREATE INDEX IX_content_unlocks_user_tour ON dbo.content_unlocks (user_id,tour_id);
+    CREATE INDEX IX_history_user_tour ON dbo.experience_history (user_id,tour_id,created_at DESC);
+    COMMIT TRANSACTION;
+END
+GO
+
 -- Older builds queued separate QUEST and TOUR requests for the same check-in.
 -- Give both rows the same UUID and grant so a retry returns the same receipt.
 ;WITH legacy AS (

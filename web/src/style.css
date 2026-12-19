@@ -4,7 +4,7 @@
   --muted: #53675e;
   --line: #d5dbcf;
   --paper: #fffcf5;
-  --serif: Georgia, "Times New Roman", serif;
+  --serif: Lora, Georgia, "Times New Roman", serif;
   font: 16px/1.55 'Source Sans 3', system-ui, sans-serif;
   color: var(--ink);
   background: #f3f1e8;
@@ -29,7 +29,7 @@ main { display: grid; grid-template-columns: minmax(300px, .85fr) minmax(0, 1.65
 }
 .visit-panel, .reward-panel { padding: clamp(22px, 3vw, 38px); }
 .tour { margin: 0; color: #775730; font-size: .82rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
-h1 { margin: 16px 0; font: 500 clamp(2.8rem, 4.6vw, 4rem)/1.08 var(--serif); }
+h1 { margin: 16px 0; font: 500 clamp(2rem, 3.2vw, 3.1rem)/1.22 var(--serif); }
 .visit-panel > p:not(.tour) { color: var(--muted); }
 form, label, input { display: block; }
 input, select { width: 100%; padding: 11px; border: 1px solid #899c8f; border-radius: 7px; background: white; color: var(--ink); font: inherit; }
@@ -50,6 +50,8 @@ p[role="status"] { overflow-wrap: anywhere; }
 p[role="status"]:empty { margin: 0; }
 .map-panel { overflow: hidden; }
 .map-panel figcaption { padding: 12px 18px; font-weight: 600; border-bottom: 1px solid var(--line); }
+.map-panel figcaption small { display:block; color:var(--muted); font-weight:400; }
+.map-panel p { padding:0 18px; }
 .map { height: clamp(350px, 54vh, 590px); background: #e5ebe0; }
 .reward-panel { grid-column: 1 / -1; }
 .reward-panel h2 { margin: 0; font: 500 2.1rem var(--serif); }
@@ -64,6 +66,41 @@ p[role="status"]:empty { margin: 0; }
 .reward-panel label { margin-bottom: 12px; }
 .reward-check { display: flex; align-items: center; gap: 8px; }
 .reward-check input { width: auto; }
+.itinerary { grid-column: 1/-1; }
+.tour-picker,.stops { display:flex; gap: 10px; align-items:end; flex-wrap:wrap; }
+.tour-picker label { flex:1; font-weight:600; }
+.tour-picker select { margin-top: 6px; background: var(--paper); }
+.stops { margin-top: 20px; align-items:stretch; }
+.stops button,.point-list button {
+  display:flex; gap:12px; align-items:center; text-align:left; background:var(--paper);
+  color:var(--ink); border:1px solid var(--line); margin:0; min-width:0; overflow-wrap:anywhere;
+}
+.stops button { flex:1 1 180px; }
+.stops span {
+  display:grid; place-items:center; flex:0 0 30px; height:30px; border-radius:50%;
+  font:600 1rem var(--serif); background:#ece9d9; color:var(--green);
+}
+.stops .checked { background:#cbe5d0; }
+.stops [aria-pressed="true"],.point-list [aria-pressed="true"] { background:var(--ink); color:var(--paper); }
+.visit-panel h1,.reader h2,.editor { overflow-wrap:anywhere; }
+.visit-panel .meta { border-block:1px solid var(--line); padding:12px 0; font-weight:600; }
+.location,.tour-picker label,.coordinates label,.editor fieldset { min-width:0; }
+.location .map { height:clamp(320px,50vh,540px); }
+.intro h1 { font-size:clamp(2.6rem,4vw,3.6rem); }
+.journal { padding:0; list-style:none; }
+.journal li { padding:12px 0; border-bottom:1px solid var(--line); }
+.journal small { color:var(--muted); display:block; }
+@media(max-width:760px) { .location .map { height:300px; } }
+.reader { border-left:4px solid #b79658; padding:4px 20px; margin:24px 0; }
+.reader h2,.editor h3 { font:500 1.7rem/1.2 var(--serif); margin:0 0 14px; }
+.reader p { margin:8px 0; white-space:pre-line; }
+.edit-layout,.coordinates { display:grid; gap:24px; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.edit-layout { margin-top:24px; }
+.coordinates { gap:12px; }
+.editor textarea { display:block; width:100%; padding:10px; font:inherit; color:inherit; border:1px solid #899c8f; border-radius:7px; resize:vertical; }
+.point-list { overflow:auto; max-height:440px; display:grid; gap:6px; }
+.point-list button { display:block; width:100%; }
+.point-list small { display:block; font-weight:400; }
 @media (max-width: 760px) {
   .header-inner, main { width: calc(100% - 32px); }
   .header-inner { min-height: 60px; }
@@ -71,4 +108,13 @@ p[role="status"]:empty { margin: 0; }
   .brand-mark { width: 22px; }
   main { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 20px 0; }
   .map { height: clamp(280px, 44vh, 420px); }
+  .edit-layout { grid-template-columns:minmax(0,1fr); }
+  .header-inner { flex-wrap:wrap; gap:6px; padding-block:12px; }
+  .tour-picker label { flex-basis:100%; }
+  .tour-picker button { padding:4px; margin:0 12px 0 0; }
+  .stops { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-top:12px; }
+  .stops button { padding:8px; font-size:.875rem; gap:6px; }
+  .stops span { flex-basis:24px; height:24px; }
+  .reward-panel th,.reward-panel td { padding:6px 3px; overflow-wrap:anywhere; }
+  .point-list { max-height:240px; }
 }

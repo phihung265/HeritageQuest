@@ -8,7 +8,7 @@ final class Rules {
         if (!v.tourId().equals(q.tourId()) || !v.questId().equals(q.questId()) || !user.equals(q.userId()))
             throw new Fault(502,"INVALID_UPSTREAM","Tour trả dữ liệu sai định danh.");
         if (!q.isParticipant()) throw new Fault(403,"NOT_PARTICIPANT","Bạn chưa tham gia tour.");
-        // TODO(contract) Tour owns sequence validation and rejects out-of-order quests.
+        // Tour owns sequence validation and rejects out-of-order quests.
         if (!q.isActive() || q.questOrder()<1) throw new Fault(422,"INVALID_QUEST","Nhiệm vụ không hợp lệ.");
     }
 
@@ -25,7 +25,7 @@ final class Rules {
     }
 
     static void requireIncomplete(boolean completed) {
-        // TODO(contract) Local uniqueness covers quests accepted by this Check-in service.
+        // Local uniqueness covers quests accepted by this Check-in service.
         if (completed) throw new Fault(409,"QUEST_COMPLETED","Nhiệm vụ đã được hoàn thành.");
     }
 }

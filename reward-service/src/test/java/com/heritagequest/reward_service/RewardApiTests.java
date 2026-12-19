@@ -151,6 +151,22 @@ class RewardApiTests {
     }
 
     @Test
+    void acceptsLongTourAndQuestIdsForRewardAndLeaderboard() throws Exception {
+        String tourId = "t".repeat(128);
+        String questId = "q".repeat(128);
+        String body = """
+                {"checkInId":"long-tour-check-in","userId":"long-tour-user","tourId":"%s",
+                 "questId":"%s","earnedPoints":50,"isTourCompleted":false}
+                """.formatted(tourId, questId);
+
+        grant(UUID.randomUUID(), body.replace(tourId, tourId + "t")).andExpect(status().isBadRequest());
+        grant(UUID.randomUUID(), body.replace(questId, questId + "q")).andExpect(status().isBadRequest());
+        grant(UUID.randomUUID(), body).andExpect(status().isCreated());
+        mvc.perform(get(BASE + "/tours/" + tourId + "/leaderboard").header("X-User-Id", "long-tour-user"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data[0].points").value(50));
+    }
+
+    @Test
     void publishesOpenApiDocumentation() throws Exception {
         var grantDoc = "$.paths['" + GRANT + "'].post";
         mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())

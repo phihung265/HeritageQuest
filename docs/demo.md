@@ -1,4 +1,13 @@
-# Kịch bản demo 12 bước
+# Demo bản tích hợp
+
+1. Chạy `./scripts/deploy-web.ps1` và mở http://localhost:5180. Chọn **Vào trải nghiệm**.
+2. Chọn Văn Miếu và **Tham gia hành trình**. Chọn thử chặng 2 để thấy yêu cầu quay về chặng 1.
+3. Tại Khuê Văn Các chọn **Ngoài vùng** rồi **Check-in**. Kiểm tra lỗi ngoài bán kính. Chọn **Trong vùng** và gửi lại.
+4. Chờ chặng đầu được đánh dấu hoàn thành. Xem bài đọc, huy hiệu và 50 điểm. Chọn **Lịch sử tour** để đối chiếu sự kiện. Nhấn **Đến chặng tiếp theo** và hoàn thành 3 chặng còn lại. Tổng điểm Văn Miếu là 180.
+5. Chuyển sang tour khác rồi quay lại kiểm tra trạng thái đã lưu. Đổi tài khoản và đăng nhập bằng token ADMIN để xem chức năng quản lý POI.
+6. Dùng `./scripts/test-journey.ps1` để kiểm tra tự động cả ba tour. Bộ dữ liệu ban đầu có 9 chặng và 3 huy hiệu.
+
+## Kịch bản Postman 12 bước với Tour và Progress giả lập
 
 1. Từ checkout mới, chạy `./scripts/setup.ps1`. Giữ file .env cục bộ cho các lần chạy tiếp theo.
 2. Chạy `docker compose up -d --build`. Kiểm tra `docker compose ps -a` thấy SQL healthy và db-init thoát 0.
@@ -11,7 +20,7 @@
 9. Chạy Replay ngay trong cùng collection. So sánh cả timestamp và checkInId. Chạy hai request cuối để thấy 409 khi đổi payload hoặc dùng key mới cho quest đã hoàn thành.
 10. Chạy `./scripts/test-recovery.ps1`. Script tắt riêng Progress stub, gửi check-in bằng user mới, kiểm tra PENDING, bật lại stub rồi kiểm tra SYNCED và đúng một receipt theo ID.
 11. Mở http://localhost:5173 bằng JWT Tourist mới. Trong **GPS giả lập**, chọn **Ngoài vùng → Check-in** để thấy 422, sau đó chọn **Trong vùng → Check-in** để nhận 201. Dùng **Lấy vị trí** để thử GPS thiết bị. Đặt DEMO_GPS=false và build lại web để ẩn lựa chọn giả lập.
-12. Đối chiếu kiến trúc với phần bàn giao thực tế. Khi đủ bốn service thật, đổi bốn URL, dùng dữ liệu do nhóm cung cấp, xác nhận tiến độ/mở khóa và một giao dịch thưởng bằng API của từng chủ service. Chạy lại bước 5–11 trên bộ dữ liệu tương thích.
+12. Chạy lại kịch bản tích hợp phía trên trên cổng 5180 để đối chiếu với dịch vụ thật.
 
 ## Bảy tình huống nghiệp vụ
 
@@ -19,7 +28,7 @@
 |---|---|---|
 | Chưa tham gia | sub = guest | 403 NOT_PARTICIPANT |
 | Nhiệm vụ không hợp lệ | quest-202 | 422 INVALID_QUEST |
-| POI tạm ngừng | quest-203 tham chiếu poi-002 | 422 POI_INACTIVE |
+| POI tạm ngừng | quest-203 tham chiếu poi-maintenance | 422 POI_INACTIVE |
 | Ngoài bán kính | latitude = 22 | 422 GEOFENCE_OUT_OF_RANGE |
 | Sai số GPS lớn | accuracy = 120 | 422 GPS_INACCURATE |
 | Tọa độ hết hạn | capturedAt cách đây 5 phút | 422 INVALID_TIME |

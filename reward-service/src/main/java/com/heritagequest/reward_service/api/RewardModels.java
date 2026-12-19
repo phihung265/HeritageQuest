@@ -13,14 +13,15 @@ import java.util.UUID;
 
 public final class RewardModels {
     public static final int MAX_USER_ID_LENGTH = 128;
+    public static final int MAX_TOUR_QUEST_ID_LENGTH = 128;
 
     private RewardModels() {}
 
     public record GrantRequest(
             @NotBlank @Size(max = 100) String checkInId,
             @NotBlank @Size(max = MAX_USER_ID_LENGTH) String userId,
-            @NotBlank @Size(max = 100) String tourId,
-            @NotBlank @Size(max = 100) String questId,
+            @NotBlank @Size(max = MAX_TOUR_QUEST_ID_LENGTH) String tourId,
+            @NotBlank @Size(max = MAX_TOUR_QUEST_ID_LENGTH) String questId,
             @NotNull @PositiveOrZero Integer earnedPoints,
             @NotNull Boolean isTourCompleted) {}
 

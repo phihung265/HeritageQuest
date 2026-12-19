@@ -105,20 +105,33 @@ public class ProgressService {
     // Check-in
     // ------------------------------------------------------------------
 
+    private static String payload(CheckInRequest request) {
+        return request.getPoiId() + "|" + request.getEarnedPoints() + "|" + request.getVerifiedAt().toInstant();
+    }
+
+    private static BusinessException conflict() {
+        return new BusinessException("CHECKIN_CONFLICT", org.springframework.http.HttpStatus.CONFLICT,
+                "Mã check-in hoặc khóa yêu cầu đã được dùng cho dữ liệu khác.");
+    }
+
     @Transactional
     public CheckInResult processCheckIn(CheckInRequest request, String idempotencyKey) {
         // 1. Idempotency: cùng key → trả đúng response đã lưu, KHÔNG xử lý lại.
         Optional<ProcessedCheckin> existing = processedCheckinRepository.findByIdempotencyKey(idempotencyKey);
         if (existing.isPresent()) {
             ProcessedCheckin stored = existing.get();
-            if (!stored.getCheckInId().equals(request.getCheckInId())) {
-                log.warn("Idempotency-Key {} đã dùng cho checkInId {} nhưng request mới mang checkInId {} — "
-                                + "trả response cũ, không xử lý lại.",
-                        idempotencyKey, stored.getCheckInId(), request.getCheckInId());
+            if (!stored.getCheckInId().equals(request.getCheckInId())
+                    || !request.getUserId().equals(stored.getUserId())
+                    || !request.getTourId().equals(stored.getTourId())
+                    || !request.getQuestId().equals(stored.getQuestId())
+                    || (stored.getRequestPayload() != null && !stored.getRequestPayload().equals(payload(request)))) {
+                throw conflict();
             }
             CheckInResponseData replayed = readResponse(stored.getResponseJson());
             return new CheckInResult(replayed, List.of(), true);
         }
+
+        if (processedCheckinRepository.existsById(request.getCheckInId())) throw conflict();
 
         // 2. Quest đã hoàn thành trước đó (với mã check-in khác) → 409 theo contract.
         Optional<QuestProgress> questOpt = questProgressRepository
@@ -198,6 +211,7 @@ public class ProgressService {
         processed.setUserId(request.getUserId());
         processed.setTourId(request.getTourId());
         processed.setQuestId(request.getQuestId());
+        processed.setRequestPayload(payload(request));
         processed.setResponseJson(writeResponse(data));
         processedCheckinRepository.save(processed);
 

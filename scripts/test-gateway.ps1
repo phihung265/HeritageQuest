@@ -24,6 +24,11 @@ try {
     $null=Send-Visit 'bad.token.value' $payload 401
     $organizer=& "$PSScriptRoot/token.ps1" -UserId $UserId -Role ORGANIZER
     $null=Send-Visit $organizer $payload 403
+    $headers = @{Authorization = "Bearer $token"}
+    $tour = Invoke-RestMethod "$BaseUrl/api/v1/tours/tour-101" -Headers $headers
+    if (!$tour.data.joined) {
+        $null = Invoke-RestMethod "$BaseUrl/api/v1/tours/tour-101/join" -Headers $headers -Method Post
+    }
     $first=Send-Visit $token $payload 201
     $second=Send-Visit $token $payload 201
     if ($first -cne $second) { throw 'Replay differs' }

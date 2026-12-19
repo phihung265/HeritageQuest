@@ -1,4 +1,16 @@
 services:
+  tour:
+    build: ./catalog
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      SPRING_PROFILES_ACTIVE: tour
+      DB_PASSWORD: ${TOUR_DB_PASSWORD:?run scripts/setup.ps1}
+      PROGRESS_URL: http://progress:8083
+  poi:
+    environment:
+      PROGRESS_URL: http://progress:8083
   progress-init:
     image: mcr.microsoft.com/mssql/server:2022-latest
     depends_on:
@@ -36,10 +48,12 @@ services:
       progress:
         condition: service_started
     environment:
+      TOUR_URL: ${TOUR_URL:-http://tour:8082}
       PROGRESS_URL: http://progress:8083
   gateway:
     depends_on:
       progress:
         condition: service_started
     environment:
+      TOUR_URL: ${TOUR_URL:-http://tour:8082}
       PROGRESS_URL: http://progress:8083

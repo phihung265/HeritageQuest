@@ -1,5 +1,6 @@
 package com.heritagequest.reward_service.domain;
 
+import static com.heritagequest.reward_service.api.RewardModels.MAX_TOUR_QUEST_ID_LENGTH;
 import static com.heritagequest.reward_service.api.RewardModels.MAX_USER_ID_LENGTH;
 
 import com.heritagequest.reward_service.api.RewardModels.GrantRequest;
@@ -25,9 +26,9 @@ public class RewardTransaction {
     private String checkInId;
     @Column(name = "user_id", nullable = false, length = MAX_USER_ID_LENGTH)
     private String userId;
-    @Column(name = "tour_id", nullable = false, length = 100)
+    @Column(name = "tour_id", nullable = false, length = MAX_TOUR_QUEST_ID_LENGTH)
     private String tourId;
-    @Column(name = "quest_id", nullable = false, length = 100)
+    @Column(name = "quest_id", nullable = false, length = MAX_TOUR_QUEST_ID_LENGTH)
     private String questId;
     @Column(nullable = false)
     private int points;

@@ -1,10 +1,16 @@
 param(
+    [switch]$Web,
     [string]$BaseUrl,
     [string]$PoiId = 'poi-001'
 )
 $ErrorActionPreference = 'Stop'
+$compose = @('compose')
+if ($Web) {
+    $compose += @('-p','heritagequest-web','-f','compose.yaml','-f','compose.progress.yaml',
+                  '-f','compose.deploy.yaml','--profile','fixture')
+}
 if (!$BaseUrl) {
-    $BaseUrl = docker compose exec -T checkin printenv POI_URL
+    $BaseUrl = docker @compose exec -T checkin printenv POI_URL
     if ($LASTEXITCODE -ne 0 -or !$BaseUrl) { throw 'Chưa lấy được POI_URL từ Check-in. Truyền -BaseUrl để thử trực tiếp.' }
 }
 
@@ -35,5 +41,5 @@ lat, lon, radius = number("latitude"), number("longitude"), number("geofenceRadi
 if not (-90 <= lat <= 90 and -180 <= lon <= 180 and radius > 0):
     sys.exit("Invalid POI coordinates or radius")
 print(f"PASS {poi_id} ({poi['name']}), GPS {lat}, {lon}, radius {radius} m")
-'@ | docker compose run --rm --no-deps -T fixtures python - $BaseUrl $PoiId
+'@ | docker @compose run --rm --no-deps -T fixtures python - $BaseUrl $PoiId
 if ($LASTEXITCODE -ne 0) { throw 'Kiểm tra POI thất bại.' }

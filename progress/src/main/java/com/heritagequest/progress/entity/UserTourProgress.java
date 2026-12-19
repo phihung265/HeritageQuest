@@ -27,7 +27,7 @@ public class UserTourProgress {
     @Column(name = "id", length = 36)
     private String id;
 
-    @Column(name = "user_id", nullable = false, length = 64)
+    @Column(name = "user_id", nullable = false, length = 128)
     private String userId;
 
     @Column(name = "tour_id", nullable = false, length = 64)

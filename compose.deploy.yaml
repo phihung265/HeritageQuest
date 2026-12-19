@@ -10,6 +10,10 @@ services:
       UI_ORIGIN: ${HQ_WEB_ORIGIN:-http://localhost:${HQ_WEB_PORT:-5180}}
   sqlserver:
     restart: unless-stopped
+  poi:
+    restart: unless-stopped
+  tour:
+    restart: unless-stopped
   checkin:
     restart: unless-stopped
   progress:
@@ -17,7 +21,7 @@ services:
   reward-service:
     restart: unless-stopped
   fixtures:
-    restart: unless-stopped
+    profiles: [fixture]
   progress-fixture:
     profiles: [fixture]
   edge:

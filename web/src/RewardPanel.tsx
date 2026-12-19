@@ -1,5 +1,6 @@
 import {useEffect, useState} from 'react'
 import type {FormEvent} from 'react'
+import {api,roleOf,errorText} from './catalog'
 
 type BadgeRule = 'QUEST_COUNT' | 'TOUR_COMPLETED'
 type EarnedBadge = {code: string; name: string; description: string}
@@ -11,28 +12,13 @@ const emptyBadge: Badge = {
   code: '', name: '', description: '', rule: 'QUEST_COUNT', threshold: 1, active: true
 }
 
-function isAdmin(token: string) {
-  try {
-    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
-    return JSON.parse(atob(payload)).role === 'ADMIN'
-  } catch {
-    return false
-  }
-}
-
-async function rewardRequest<T>(token: string, path: string, options?: RequestInit): Promise<T> {
-  const headers = new Headers(options?.headers)
-  headers.set('Authorization', 'Bearer ' + token)
-  if (options?.body) headers.set('Content-Type', 'application/json')
-  const response = await fetch('/api/v1/rewards' + path, {...options, headers})
-  const result = await response.json()
-  if (!response.ok) throw new Error(result.error?.message || 'Không tải được dữ liệu phần thưởng.')
-  return result.data as T
+async function rewardRequest<T>(token:string,path:string,options?:RequestInit):Promise<T>{
+  return api<T>(token,'rewards'+path,options)
 }
 
 const rewardRefreshMs = 5000
 
-function useRewardData<T>(token: string, path: string, autoRefresh = false) {
+function useRewardData<T>(token: string, path: string, autoRefresh = false, scope='rewards') {
   const [data, setData] = useState<T>()
   const [error, setError] = useState('')
   useEffect(() => {
@@ -45,14 +31,14 @@ function useRewardData<T>(token: string, path: string, autoRefresh = false) {
       if (loading) return
       loading = true
       try {
-        const result = await rewardRequest<T>(token, path, {signal: request.signal, cache: 'no-store'})
+        const result = await api<T>(token, scope+path, {signal: request.signal})
         if (!request.signal.aborted) {
           setData(result)
           setError('')
         }
       } catch (error) {
         if (!request.signal.aborted) {
-          setError(error instanceof Error ? error.message : 'Không tải được dữ liệu phần thưởng.')
+          setError(errorText(error))
         }
       } finally {
         loading = false
@@ -69,7 +55,7 @@ function useRewardData<T>(token: string, path: string, autoRefresh = false) {
       if (timer !== undefined) window.clearInterval(timer)
       request.abort()
     }
-  }, [token, path, autoRefresh])
+  }, [token, path, autoRefresh, scope])
   return {data, error, setData}
 }
 
@@ -128,7 +114,7 @@ function BadgeAdmin({token}: {token: string}) {
       reset()
       setMessage('Đã lưu huy hiệu.')
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Không lưu được huy hiệu.')
+      setMessage(errorText(error))
     } finally {
       setSaving(false)
     }
@@ -175,18 +161,42 @@ function BadgeAdmin({token}: {token: string}) {
   </>
 }
 
-export function RewardPanel({token, tourId}: {token: string; tourId: string}) {
-  const [section, setSection] = useState<'achievements' | 'leaderboard' | 'admin'>('achievements')
-  const admin = isAdmin(token)
+type HistoryPage = {items:{title:string;detail:string;createdAt:string}[]; totalPages:number}
+
+function Journal({token,tourId}:{token:string;tourId:string}) {
+  const [page,setPage]=useState(0)
+  const path='/history?tourId='+encodeURIComponent(tourId)+'&size=6&page='+page
+  const {data,error}=useRewardData<HistoryPage>(token,path,page===0,'progress')
+  if(error)return <p role="alert">{error}</p>
+  if(!data)return <p role="status">Đang tải lịch sử…</p>
+  if(!data.items.length)return <p>Chưa có hoạt động trên hành trình này.</p>
+  return <>
+    <ul className="journal">{data.items.map((item,i)=><li key={i}>
+      <small>{new Date(item.createdAt).toLocaleString('vi-VN')}</small>
+      <strong>{item.title}</strong><div>{item.detail}</div>
+    </li>)}</ul>
+    {data.totalPages>1&&<>
+      <button disabled={!page} onClick={()=>setPage(page-1)}>Trang trước</button>
+      <span> {page+1} / {data.totalPages} </span>
+      <button disabled={page+1>=data.totalPages} onClick={()=>setPage(page+1)}>Trang sau</button>
+    </>}
+  </>
+}
+
+export function RewardPanel({token, tourId, fixture}: {token: string; tourId: string; fixture?:boolean}) {
+  const [section, setSection] = useState<'achievements' | 'leaderboard' | 'journal' | 'admin'>('achievements')
+  const admin = roleOf(token)==='ADMIN'
   return <section className="reward-panel" aria-labelledby="reward-heading">
     <h2 id="reward-heading">Phần thưởng</h2>
     <nav aria-label="Phần thưởng">
       <button type="button" aria-pressed={section === 'achievements'} onClick={() => setSection('achievements')}>Thành tích</button>
       <button type="button" aria-pressed={section === 'leaderboard'} onClick={() => setSection('leaderboard')}>Bảng xếp hạng</button>
+      {!fixture&&<button type="button" aria-pressed={section==='journal'} onClick={()=>setSection('journal')}>Lịch sử tour</button>}
       {admin && <button type="button" aria-pressed={section === 'admin'} onClick={() => setSection('admin')}>Quản lý huy hiệu</button>}
     </nav>
     {section === 'achievements' && <Achievements token={token}/>}
     {section === 'leaderboard' && <Leaderboard token={token} tourId={tourId}/>}
+    {section==='journal'&&<Journal key={tourId} token={token} tourId={tourId}/>}
     {admin && section === 'admin' && <BadgeAdmin token={token}/>}
   </section>
 }

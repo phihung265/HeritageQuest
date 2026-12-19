@@ -18,6 +18,7 @@ sequenceDiagram
         C-->>U: Qua Gateway, kết quả đã lưu hoặc 409 nếu đổi payload
     else Khóa mới
         C->>T: verify(tour,quest,user)
+        T->>H: Tra các nhiệm vụ đã hoàn thành theo user và tour
         T-->>C: Thành viên, quest, poiId, điểm
         C->>P: geofence(poiId)
         P-->>C: Tọa độ, trạng thái, bán kính
@@ -45,6 +46,8 @@ flowchart LR
     G --> R[Reward]
     C -->|GET verify| T
     C -->|GET geofence| P
+    T -->|Kiểm tra thứ tự| H
+    P -->|Kiểm tra quyền đọc| H
     C -->|POST check-in| H
     H -->|POST grant, gửi lại qua outbox| R
     P --- PD[(HQ_POIContent)]
@@ -77,7 +80,10 @@ flowchart LR
     subgraph Net[Mạng Docker Compose]
         N -->|/api/| G
         G --> C[Check-in]
-        G --> F[fixtures]
+        G --> P[POI Content]
+        C --> P
+        P --> S
+        G --> F[Tour fixture]
         G --> H[progress-fixture]
         G --> R[Reward]
         R --> S
@@ -90,4 +96,4 @@ flowchart LR
     end
 ```
 
-Với `compose.progress.yaml`, Gateway và Check-in gọi Progress thật trên cổng nội bộ 8083. Progress ghi tiến độ và yêu cầu trao thưởng trong cùng transaction, rồi gửi yêu cầu đến Reward trên cổng 8085. Tour và POI dùng dữ liệu mẫu của `fixtures` cho đến khi cấu hình URL của hai service.
+Với `compose.progress.yaml`, Gateway và Check-in gọi Progress thật trên cổng nội bộ 8083. Progress ghi tiến độ và yêu cầu trao thưởng trong cùng transaction, rồi gửi yêu cầu đến Reward trên cổng 8085. Tour chạy tại tour:8082 và POI tại poi:8081. Bản triển khai web ghép thêm compose.deploy.yaml, chỉ công bố cổng web 5180 trên loopback và không cần fixture.

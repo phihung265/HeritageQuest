@@ -1,6 +1,6 @@
 # HeritageQuest · Nhóm 4
 
-Bản tích hợp gồm React, Gateway, POI Content, Tour & Quest, Check-in, Progress, Reward và SQL Server 2022. Mỗi dịch vụ nghiệp vụ dùng một tài khoản và cơ sở dữ liệu riêng. POI và Tour build từ cùng mã nguồn [catalog](catalog) và chạy ở hai container với profile riêng.
+Bản tích hợp gồm React, Gateway, [Auth](docs/auth.md), POI Content, Tour & Quest, Check-in, Progress, Reward và SQL Server 2022. Mỗi dịch vụ nghiệp vụ dùng một tài khoản và cơ sở dữ liệu riêng. POI và Tour build từ cùng mã nguồn [catalog](catalog) và chạy ở hai container với profile riêng.
 
 Thư mục [tour](tour) là bản thực hành độc lập, dùng database `heritage_tour` và giao diện thử riêng. Bản tích hợp dùng `HQ_TourQuest`, xác thực JWT tại Gateway và đồng bộ phiên bản với Progress. Xem [khác biệt API](docs/catalog.md) trước khi cấu hình dịch vụ.
 
@@ -20,9 +20,9 @@ Từ thư mục repo trên máy có Docker Compose 2.24.4 trở lên và PowerSh
 ./scripts/deploy-web.ps1
 ```
 
-Mở [HeritageQuest](http://localhost:5180) và bấm **Vào trải nghiệm**. Mỗi lần bấm, Gateway cấp một phiên khách TOURIST riêng có hiệu lực một giờ. Để dùng lại một mã người dùng cụ thể, chọn **Đăng nhập**, nhập token từ lệnh dưới đây vào ô **Mã truy cập (JWT)** rồi bấm **Kết nối**. Khi deploy lên tên miền, web dùng chế độ nhập JWT. Bản web dùng POI và Tour trên SQL Server. Nếu chuyển từ bản cũ, bỏ các dòng `POI_URL=http://fixtures:8080` và `TOUR_URL=http://fixtures:8080` trong `.env` để dùng cấu hình mặc định.
+Mở [HeritageQuest](http://localhost:5180). Chọn **Đăng nhập** để dùng email và mật khẩu hoặc đăng ký. Chọn **Vào trải nghiệm** để chơi ngay. Trong phiên khách, vào **Khách → Đăng ký và giữ tiến độ** trước khi đăng xuất. Xem [hướng dẫn tài khoản](docs/auth.md) để đổi mật khẩu và cấp vai trò.
 
-Chọn một tour, bấm **Tham gia hành trình**, chọn **Trong vùng** rồi **Check-in**. Khi tiến độ đồng bộ, trang mở bài đọc. Bấm **Đến chặng tiếp theo** để đi tiếp. Mỗi lượt trải nghiệm mới có tài khoản riêng. Để xem lại tiến độ sau khi tải lại trang, dùng JWT với cùng UserId. Tài khoản mẫu `usr-888` đã hoàn thành chặng đầu Văn Miếu từ dữ liệu khởi tạo.
+Chọn một tour, bấm **Tham gia hành trình**, chọn **Trong vùng** rồi **Check-in**. Khi tiến độ đồng bộ, trang mở bài đọc. Bấm **Đến chặng tiếp theo** để đi tiếp. Tải lại trang sẽ khôi phục phiên còn hiệu lực. Tài khoản mẫu `usr-888` đã hoàn thành chặng đầu Văn Miếu từ dữ liệu khởi tạo.
 
 | Hành trình | Nhiệm vụ | Tổng điểm |
 |---|---|---:|
@@ -30,11 +30,7 @@ Chọn một tour, bấm **Tham gia hành trình**, chọn **Trong vùng** rồi
 | Hoàng thành Thăng Long | quest-211 đến quest-213 | 140 |
 | Chùa Một Cột | quest-221 và quest-222 | 90 |
 
-Để quản lý các điểm có sẵn, tạo JWT bằng `./scripts/token.ps1 -UserId curator-demo -Role ADMIN`, đăng nhập và chọn **Quản lý điểm**. Vai trò ORGANIZER được tạo điểm và sửa điểm mình sở hữu. [Hướng dẫn POI và Tour](docs/catalog.md) mô tả từng API, kiểm tra quyền, điều kiện mở khóa và giới hạn dữ liệu GPS.
-
-```powershell
-./scripts/token.ps1 -UserId ('tourist-' + [guid]::NewGuid())
-```
+Để quản lý điểm, người vận hành cấp vai trò theo [hướng dẫn](docs/auth.md). Người tổ chức sửa điểm mình sở hữu, quản trị viên quản lý mọi điểm. Xem [hướng dẫn POI và Tour](docs/catalog.md).
 
 Script tạo secret cho lần chạy đầu, build phiên bản trong checkout hiện tại và chờ các API sẵn sàng. Chạy lại cùng lệnh sau khi cập nhật mã. Project Compose `heritagequest-web` có volume SQL riêng. Giữ file `.env` trên máy deploy cùng với volume của project. Cổng web local có thể đổi bằng `HQ_WEB_PORT` trong `.env`.
 
@@ -45,7 +41,7 @@ Xem trạng thái và log từ thư mục repo:
 ```powershell
 $stack = @('compose','-p','heritagequest-web','-f','compose.yaml','-f','compose.progress.yaml','-f','compose.deploy.yaml','--profile','https')
 docker @stack ps -a
-docker @stack logs --tail 80 web gateway poi tour checkin progress reward-service
+docker @stack logs --tail 80 web gateway auth poi tour checkin progress reward-service
 ```
 
 Chạy `./scripts/test-journey.ps1` để thử cả 9 nhiệm vụ trên cổng 5180. Khi đổi cổng, thêm `-BaseUrl http://127.0.0.1:PORT`. Kịch bản tạo khách mới, kiểm tra thứ tự, chống cộng trùng, 12 lượt mở khóa, 410 điểm và huy hiệu. Các tài khoản kiểm thử có thể xuất hiện trong bảng xếp hạng demo.
@@ -62,10 +58,9 @@ Cần Docker Desktop chạy Linux containers, PowerShell và mạng để tải 
 ./scripts/setup.ps1
 docker compose up -d --build
 docker compose ps -a
-./scripts/token.ps1 -UserId ('tourist-'+[guid]::NewGuid())
 ```
 
-Chạy setup một lần để tạo .env. Chờ SQL healthy, db-init thoát 0 và log Gateway báo Started. Mở [màn hình check-in](http://localhost:5173) và dán JWT. Gateway nghe tại http://localhost:8080. Token HS256 có hiệu lực một giờ, issuer heritagequest, audience heritagequest-api. Script cấp token dành cho người vận hành demo. Giao diện giữ token trong bộ nhớ của tab. Khi đổi WEB_PORT, đặt UI_ORIGIN trùng origin mới.
+Chạy setup để bổ sung khóa trong `.env`. Khi SQL và các dịch vụ sẵn sàng, mở [màn hình check-in](http://localhost:5173) và dùng email hoặc chế độ khách. Gateway nghe tại http://localhost:8080. Script tạo token chỉ dành cho kiểm thử API. Khi đổi WEB_PORT, đặt UI_ORIGIN trùng origin mới.
 
 ## Chạy đủ năm dịch vụ trên cổng 5173 và 8080
 

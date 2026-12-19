@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState, type ReactNode} from 'react'
 import L from 'leaflet'
-import {ArrowRight, ArrowUpRight, ChevronDown, MapPinned, X} from 'lucide-react'
+import {ArrowRight, ArrowUpRight, MapPinned, X} from 'lucide-react'
 import {Footer,Header} from './Shell'
 
 // Public previews of the three sample tours. Private content is fetched only after sign-in.
@@ -55,53 +55,23 @@ const instructions=[
 ] as const
 
 type Props={
-  guest:boolean; busy:boolean; message:string; tokenForm:(tourId?:string)=>ReactNode; invited:boolean
+  busy:boolean; message:string; account:ReactNode
   start:(tourId?:string)=>void
 }
-export function Explore({guest,busy,message,tokenForm,invited,start}:Props) {
+export function Explore({busy,message,account,start}:Props) {
   const [panel,show]=useState<Preview|'guide'|null>(null)
   const dialog=useRef<HTMLDialogElement>(null)
-  const login=useRef<HTMLDetailsElement>(null)
-  const [target,setTarget]=useState<string>()
   useEffect(()=>{
     if(panel)dialog.current?.showModal()
     else dialog.current?.close()
   },[panel])
-  useEffect(()=>{
-    function outside(e:PointerEvent){
-      if(login.current&&!login.current.contains(e.target as Node))login.current.open=false
-    }
-    document.addEventListener('pointerdown',outside)
-    return ()=>document.removeEventListener('pointerdown',outside)
-  },[])
-
-  function begin(tourId?:string){
-    if(guest){start(tourId);return}
-    setTarget(tourId)
-    show(null)
-    requestAnimationFrame(()=>{
-      if(!login.current)return
-      login.current.open=true
-      login.current.querySelector('input')?.focus()
-    })
-  }
-  const action=(tour?:Preview)=><button className="primary-action launch" disabled={busy} onClick={()=>begin(tour?.id)}>
-    {busy?'Đang kết nối…':guest?'Vào trải nghiệm':'Đăng nhập để bắt đầu'}<ArrowRight/>
+  const action=(tour?:Preview)=><button className="primary-action launch" disabled={busy} onClick={()=>start(tour?.id)}>
+    {busy?'Đang kết nối…':'Vào trải nghiệm'}<ArrowRight/>
   </button>
 
   return <>
     <Header links={[['top','Khám phá'],['hanh-trinh','Hành trình'],['ban-do','Bản đồ di sản']]}>
-      <details ref={login} open={invited||undefined} className="sign-in" onKeyDown={e=>{
-        if(e.key==='Escape'){e.currentTarget.open=false;e.currentTarget.querySelector('summary')?.focus()}
-      }}>
-        <summary>Đăng nhập <ChevronDown/></summary>
-        <div className="login-box">
-          <h2>Đăng nhập</h2>
-          {target&&<p>{journeys.find(t=>t.id===target)?.name}</p>}
-          {tokenForm(target)}
-          <p role="status">{message}</p>
-        </div>
-      </details>
+      {account}
     </Header>
     <main className="explore">
       <section className="hero" aria-labelledby="headline">
@@ -113,7 +83,7 @@ export function Explore({guest,busy,message,tokenForm,invited,start}:Props) {
               {action()}
               <button className="how quiet" onClick={()=>show('guide')}>Cách chơi</button>
             </div>
-            {guest&&!panel&&<p role="status">{message}</p>}
+            {!panel&&<p role="status">{message}</p>}
           </div>
         </div>
         <figure className="painting">

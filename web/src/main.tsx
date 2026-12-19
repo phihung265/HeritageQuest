@@ -9,7 +9,7 @@ import '@fontsource/be-vietnam-pro/500.css'
 import '@fontsource/be-vietnam-pro/600.css'
 import {Explore} from './Explore'
 import {Header,Footer} from './Shell'
-import {ArrowRight, Award, Check, CircleCheck, Headphones, LocateFixed, LogOut, MapPin, RefreshCw, ScanLine} from 'lucide-react'
+import {ArrowRight, Award, Check, CircleCheck, Headphones, LocateFixed, MapPin, RefreshCw, ScanLine} from 'lucide-react'
 import './style.css'
 import './explore.css'
 import './journey.css'
@@ -18,7 +18,8 @@ import {RewardPanel} from './RewardPanel'
 import {api, errorText, roleOf, RequestError, type Poi, type Tour, type Route} from './catalog'
 import {TourEditor} from './TourEditor'
 import {PoiEditor} from './PoiEditor'
-const demoLogin = import.meta.env.VITE_DEMO_LOGIN === 'true'
+import {AccountMenu} from './Account'
+import {auth,type Login} from './catalog'
 
 type Fix = {latitude:number; longitude:number; accuracy:number; capturedAt:string}
 
@@ -63,7 +64,7 @@ function JourneyMap({poi,fix}:{poi:Poi|null; fix:Fix|null}) {
 }
 
 type Unlock={contentId:string;source:string;tourId:string;unlockedAt:string}
-type Session = {token:string; tours:Tour[]; pois:Poi[]; route:Route}
+type Session = {login:Login;token:string; tours:Tour[]; pois:Poi[]; route:Route}
 
 function Reader({token,poi}:{token:string;poi:Poi}){
   const [story,setStory]=useState('')
@@ -106,7 +107,7 @@ function Milestone({finished,celebrate}:{finished:boolean;celebrate:boolean}){
   </div>
 }
 
-function Journey({session,logout}:{session:Session;logout:()=>void}){
+function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
   const {token}=session
   const [tours,setTours]=useState(session.tours)
   const [pois,setPois]=useState(session.pois)
@@ -170,6 +171,7 @@ function Journey({session,logout}:{session:Session;logout:()=>void}){
       if(join)await api(token,'tours/'+id+'/join',{method:'POST'})
       const [updated,points]=await Promise.all([api<Route>(token,'tours/'+id),api<Poi[]>(token,'pois')])
       setRoute(updated);setPois(points);select(nextStop(updated))
+      sessionStorage.setItem("hq-tour",updated.tourId)
     } catch(e){setMessage(errorText(e))}
     finally {setBusy(false)}
   }
@@ -245,7 +247,7 @@ function Journey({session,logout}:{session:Session;logout:()=>void}){
       ...(editor?[['points','Quản lý điểm'],['routes','Quản lý tour']] as [string,string][]:[]),
       ['reward-heading','Phần thưởng']
     ]}>
-      <button className="logout" disabled={busy} onClick={logout}><LogOut/>Đổi tài khoản</button>
+      <AccountMenu account={session.login.account} disabled={blocked} changed={changed}/>
     </Header>
     <main className="wrap dashboard">
       <section className="itinerary">
@@ -333,36 +335,64 @@ function Journey({session,logout}:{session:Session;logout:()=>void}){
 }
 
 function App(){
-  const [entry,setEntry]=useState(()=>{
-    const invite=new URLSearchParams(window.location.hash.slice(1)).get('demo')
-    if (!invite) return ''
-    window.history.replaceState(null,'',window.location.pathname+window.location.search)
-    return invite
-  })
   const [session,setSession]=useState<Session>()
-  const [busy,setBusy]=useState(false)
+  const [pending,setPending]=useState<Login>()
+  const [busy,setBusy]=useState(true)
   const [message,setMessage]=useState('')
-
-  async function connect(asGuest=false,tourId?:string){
-    setBusy(true);setMessage('')
-    try {
-      const token=asGuest?(await api<{accessToken:string}>('','demo/session',{method:'POST'})).accessToken:entry.trim()
+  const [restoreError,setRestoreError]=useState(false)
+  function reset(){
+    sessionStorage.removeItem('hq-tour')
+    setSession(undefined);setPending(undefined);setMessage('');setRestoreError(false)
+    window.history.replaceState(null,'',window.location.pathname+window.location.search)
+    window.scrollTo({top:0,behavior:'instant'})
+  }
+  async function enter(login:Login,tourId?:string){
+    setPending(login);setBusy(true);setMessage('')
+    try{
+      const token=login.accessToken
       const [tours,pois]=await Promise.all([api<Tour[]>(token,'tours'),api<Poi[]>(token,'pois')])
-      const target=tourId?tours.find(t=>t.tourId===tourId):tours[0]
-      if(!target)throw new RequestError(404,'Hành trình này hiện chưa mở. Hãy chọn hành trình khác.')
+      const target=tours.find(t=>t.tourId===tourId)??tours[0]
+      if(!target)throw new RequestError(404,'Hiện chưa có hành trình nào đang mở.')
       const route=await api<Route>(token,'tours/'+target.tourId)
       if(!route.quests.length)throw new RequestError(502,'Danh sách điểm đang trống. Hãy thử lại.')
-      window.history.replaceState(null,'',window.location.pathname+window.location.search)
+      sessionStorage.setItem('hq-tour',route.tourId)
       window.scrollTo({top:0,behavior:'instant'})
-      setSession({token,tours,pois,route});setEntry('')
+      setSession({login,token,tours,pois,route});setPending(undefined)
     }catch(e){setMessage(errorText(e))}
     finally{setBusy(false)}
   }
-  if(session)return <Journey session={session} logout={()=>{setSession(undefined);setMessage('');window.history.replaceState(null,'',window.location.pathname+window.location.search);window.scrollTo({top:0,behavior:'instant'})}}/>
-  const tokenForm = (tourId?:string)=><form onSubmit={e=>{e.preventDefault();void connect(false,tourId)}}><label htmlFor="token">Mã truy cập (JWT)</label>
-    <input id="token" type="password" required value={entry} onChange={e=>setEntry(e.target.value)} autoComplete="off"/>
-    <button disabled={busy}>Kết nối</button></form>
-  return <Explore guest={demoLogin} tokenForm={tokenForm} invited={!!entry} busy={busy}
-    start={id=>void connect(true,id)} message={message}/>
+  async function restore(){
+    setBusy(true);setRestoreError(false);setMessage('')
+    try{
+      const saved=await auth('refresh')
+      if(saved)await enter(saved,sessionStorage.getItem('hq-tour')??undefined)
+    }catch(e){setRestoreError(true);setMessage(errorText(e))}
+    finally{setBusy(false)}
+  }
+  useEffect(()=>{
+    if(location.hash.startsWith('#demo='))history.replaceState(null,'',location.pathname+location.search)
+    function ended(){reset();setMessage('Phiên đã kết thúc. Hãy đăng nhập lại.')}
+    window.addEventListener('hq-expired',ended)
+    void restore()
+    return ()=>window.removeEventListener('hq-expired',ended)
+  },[])
+  function changed(next?:Login){
+    if(!next){reset();return}
+    if(session)setSession({...session,login:next,token:next.accessToken})
+    else void enter(next)
+  }
+  async function start(id?:string){
+    if(pending)return enter(pending,id)
+    if(restoreError)return restore()
+    setBusy(true);setMessage('')
+    try{
+      const guest=await auth('guest')
+      if(guest)await enter(guest,id)
+    }catch(e){setMessage(errorText(e))}
+    finally{setBusy(false)}
+  }
+  if(session)return <Journey session={session} changed={changed}/>
+  return <Explore busy={busy} start={start} message={message}
+    account={<AccountMenu disabled={busy} changed={changed} account={pending?.account}/>}/>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

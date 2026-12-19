@@ -1,9 +1,7 @@
 services:
   gateway:
     environment:
-      SPRING_PROFILES_ACTIVE: demo-login
       UI_ORIGIN: "http://localhost:${HQ_WEB_PORT:-5180},http://127.0.0.1:${HQ_WEB_PORT:-5180}"
-  web:
-    build:
-      args:
-        VITE_DEMO_LOGIN: "true"
+  auth:
+    environment:
+      COOKIE_SECURE: "false"

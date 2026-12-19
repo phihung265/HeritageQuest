@@ -3,10 +3,15 @@ const {chromium} = require('playwright')
 const {execFileSync} = require('node:child_process')
 const {join} = require('node:path')
 const assert = require('node:assert/strict')
+const {randomUUID}=require('node:crypto')
 
 async function main() {
   const base = new URL(process.argv[2])
   assert.ok(['localhost','127.0.0.1'].includes(base.hostname) && base.protocol==='http:')
+  const project=process.argv[3]||process.env.COMPOSE_PROJECT_NAME
+  assert.match(project,/^hq-[a-z0-9-]+-test$/)
+  const address=execFileSync('docker',['compose','-p',project,'-f','compose.yaml','port','web','80'],{encoding:'utf8'}).trim()
+  assert.equal(address,'127.0.0.1:'+base.port)
   const stamp = Date.now()
   const testName = 'Tour kiểm thử '+stamp
   const browser = await chromium.launch({channel:'chrome',headless:true})
@@ -83,12 +88,66 @@ async function main() {
     await checkWidth()
     console.log('PASS rejected GPS, earned points, leaderboard and tour history')
 
-    await click('Đổi tài khoản')
-    await p.locator('summary').click()
-    const jwt = execFileSync('pwsh',['-NoProfile','-File',join(__dirname,'token.ps1'),
-      '-Role','ADMIN','-UserId','qa-'+stamp],{encoding:'utf8'}).trim()
-    await p.locator('#token').fill(jwt)
-    await click('Kết nối')
+    const accountDialog=p.locator('.identity-sheet')
+    const accountClick=name=>accountDialog.getByRole('button',{name,exact:true}).click()
+    const fill=async(name,value)=>accountDialog.locator('[name="'+name+'"]').fill(value)
+    const credentials={email:'web-'+stamp+'@example.com',password:randomUUID()}
+    async function login(user){
+      await click('Đăng nhập')
+      await fill('email',user.email)
+      await fill('password',user.password)
+      await accountClick('Đăng nhập')
+    }
+    await p.reload({waitUntil:'domcontentloaded'})
+    await p.locator('progress[value="25"]').waitFor()
+    await click('Khách')
+    await accountClick('Đăng ký và giữ tiến độ')
+    await fill('name','Du khách Hà Nội')
+    await fill('email',credentials.email)
+    await fill('password',credentials.password)
+    await fill('confirmation',credentials.password)
+    await accountClick('Tạo tài khoản')
+    await accountDialog.getByText(/Đã lưu toàn bộ tiến độ/).waitFor()
+    await fill('name','Người khám phá')
+    await accountClick('Lưu thay đổi')
+    await accountDialog.getByText('Đã cập nhật tên hiển thị.').waitFor()
+    await accountClick('Đổi mật khẩu')
+    await fill('currentPassword',credentials.password)
+    credentials.password=randomUUID()
+    await fill('password',credentials.password)
+    await fill('confirmation',credentials.password)
+    await accountClick('Đổi mật khẩu')
+    await accountDialog.getByText(/Đã đổi mật khẩu/).waitFor()
+    await accountClick('Đăng xuất')
+    await login(credentials)
+    await p.locator('progress[value="25"]').waitFor()
+    await p.locator('#library button').first().waitFor()
+    await rewards.locator('.reward-points strong').filter({hasText:/^50$/}).waitFor()
+    const renewal=p.waitForResponse(r=>r.url().endsWith('/auth/refresh'))
+    await p.evaluate(()=>{
+      const original=Date.now
+      Date.now=()=>original()+600000
+    })
+    await click('Cập nhật')
+    assert.equal((await renewal).status(),200)
+    await p.locator('.tour-picker select:enabled').waitFor()
+    await p.reload({waitUntil:'domcontentloaded'})
+    await p.locator('progress[value="25"]').waitFor()
+    await click('Hồ sơ')
+    assert.equal(await accountDialog.locator('[name=name]').inputValue(),'Người khám phá')
+    await accountClick('Đăng xuất')
+    console.log('PASS guest refresh, registration, profile, password, logout and restored progress')
+
+    const admin={email:'admin-'+stamp+'@example.com',password:randomUUID()}
+    const setup=await fetch(base.origin+'/api/v1/auth/register',{method:'POST',
+      headers:{'Content-Type':'application/json','X-HQ-Auth':'1'},body:JSON.stringify({...admin,name:'Quản trị thử'})})
+    assert.equal(setup.status,200)
+    const uid=(await setup.json()).data.account.userId
+    execFileSync('pwsh',['-NoProfile','-File',join(__dirname,'set-auth-role.ps1'),
+      '-Role','ADMIN','-UserId',uid,'-Project',project])
+    const signedIn=p.waitForResponse(r=>r.url().endsWith('/auth/login'))
+    await login(admin)
+    const jwt=(await (await signedIn).json()).data.accessToken
     await p.locator('#routes').waitFor()
     await checkWidth()
     const point = p.locator('#points')

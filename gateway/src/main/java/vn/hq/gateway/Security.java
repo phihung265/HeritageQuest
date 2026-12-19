@@ -36,7 +36,7 @@ class Security {
         var cors=new CorsConfiguration();
         cors.setAllowedOrigins(Arrays.stream(origin.split(",")).map(String::strip).filter(value -> !value.isEmpty()).toList());
         cors.setAllowedMethods(List.of("GET","POST","PUT","PATCH","DELETE","OPTIONS"));
-        cors.setAllowedHeaders(List.of("Authorization","Content-Type","Idempotency-Key"));
+        cors.setAllowedHeaders(List.of("Authorization","Content-Type","Idempotency-Key","X-HQ-Auth","X-HQ-Session"));
         var source=new UrlBasedCorsConfigurationSource(); source.registerCorsConfiguration("/api/v1/**",cors);
         var denied=(org.springframework.security.web.server.authorization.ServerAccessDeniedHandler)
                 (ex,e)->errors.write(ex,403,"FORBIDDEN","Vai trò không có quyền thực hiện thao tác.");
@@ -45,7 +45,8 @@ class Security {
         return http.csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .cors(c->c.configurationSource(source))
                 .authorizeExchange(a->a
-                        .pathMatchers(HttpMethod.POST,DemoSession.PATH).permitAll()
+                        .pathMatchers(HttpMethod.POST,"/api/v1/auth/**").permitAll()
+                        .pathMatchers("/api/v1/auth/**").denyAll()
                         .pathMatchers(HttpMethod.POST,"/api/v1/checkin/verify").hasAnyRole("TOURIST","ADMIN")
                         .pathMatchers("/api/v1/rewards/admin/**").hasRole("ADMIN")
                         .pathMatchers("/api/v1/tours/admin/**").hasAnyRole("ORGANIZER","ADMIN")

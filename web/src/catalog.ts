@@ -13,7 +13,58 @@ export class RequestError extends Error {
   }
 }
 
-export async function api<T>(token:string, path:string, init:RequestInit={}):Promise<T> {
+export type Account={userId:string;name:string;email:string|null;role:'ADMIN'|'ORGANIZER'|'TOURIST'}
+export type Login={authenticated:true;account:Account;accessToken:string;sessionId:string;expiresIn:number}
+type Action='register'|'login'|'guest'|'refresh'|'password'|'profile'|'logout'
+let active:Login|undefined
+let renewAt=0
+let refreshing:Promise<Login|undefined>|undefined
+const events=typeof BroadcastChannel==='function'?new BroadcastChannel('hq-account'):null
+events?.addEventListener('message',()=>location.reload())
+
+function expired(){
+  active=undefined
+  window.dispatchEvent(new Event('hq-expired'))
+}
+
+export async function auth(action:Action, data?:Record<string,string>):Promise<Login|undefined>{
+  const expected=active?.sessionId
+  async function send(){
+    const headers=new Headers({'X-HQ-Auth':'1'})
+    if(expected)headers.set('X-HQ-Session',expected)
+    try{
+      const result=await request<Login|{authenticated:false}>('', 'auth/'+action,{
+        method:'POST',headers,body:data?JSON.stringify(data):undefined
+      })
+      active=result.authenticated?result:undefined
+      renewAt=active?Date.now()+1000*(active.expiresIn-60):0
+      if(action!=='refresh')events?.postMessage('changed')
+      return active
+    }catch(e){
+      if(e instanceof RequestError&&e.code==='SESSION_ENDED')expired()
+      throw e
+    }
+  }
+  return navigator.locks?navigator.locks.request('hq-account',send):send()
+}
+
+export async function api<T>(token:string,path:string,init:RequestInit={}):Promise<T>{
+  const user=claims(token).sub
+  if(!active||active.account.userId!==user)throw new RequestError(401,'Phiên đã thay đổi.')
+  if(Date.now()>=renewAt){
+    refreshing??=auth('refresh').finally(()=>{refreshing=undefined})
+    await refreshing
+  }
+  if(!active||active.account.userId!==user)throw new RequestError(401,'Phiên đã thay đổi.')
+  const current=active.accessToken
+  try{return await request<T>(current,path,init)}
+  catch(e){
+    if(e instanceof RequestError&&e.status===401&&active?.accessToken===current)expired()
+    throw e
+  }
+}
+
+async function request<T>(token:string, path:string, init:RequestInit={}):Promise<T> {
   const headers = new Headers(init.headers)
   if(token) headers.set('Authorization','Bearer '+token)
   if(init.body) headers.set('Content-Type','application/json')
@@ -27,7 +78,6 @@ export async function api<T>(token:string, path:string, init:RequestInit={}):Pro
       issue?.message??'Dịch vụ chưa sẵn sàng. Vui lòng thử lại.'
     throw new RequestError(response.status,message,issue?.code)
   }
-  if(path==='demo/session'&&typeof result?.accessToken==='string'&&result.accessToken)return result
   if(result?.success!==true||result.data==null) {
     throw new RequestError(502,'Phản hồi máy chủ không hợp lệ. Hãy thử lại.')
   }
@@ -38,9 +88,11 @@ export function errorText(e:unknown) {
   return e instanceof RequestError ? e.message : 'Không kết nối được máy chủ. Hãy thử lại.'
 }
 
-export function roleOf(token:string):string {
+function claims(token:string) {
   try {
     const payload=token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')
-    return JSON.parse(atob(payload)).role
-  } catch {return ''}
+    return JSON.parse(atob(payload))
+  } catch {return {}}
 }
+
+export function roleOf(token:string):string {return claims(token).role??''}

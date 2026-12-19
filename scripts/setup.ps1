@@ -7,7 +7,7 @@ function New-LocalSecret {
     'Hq9_' + [BitConverter]::ToString($bytes).Replace('-', '')
 }
 $names = 'MSSQL_SA_PASSWORD','CHECKIN_DB_PASSWORD','PROGRESS_DB_PASSWORD','JWT_SECRET',
-         'REWARD_DB_PASSWORD','POI_DB_PASSWORD','TOUR_DB_PASSWORD'
+         'REWARD_DB_PASSWORD','POI_DB_PASSWORD','TOUR_DB_PASSWORD','AUTH_DB_PASSWORD'
 try {
     $exists = Test-Path -LiteralPath $target
     $original = if ($exists) { [IO.File]::ReadAllText($target) } else { '' }

@@ -34,7 +34,20 @@ Bốn tâm vùng 50 m của tour-101 tham khảo [© OpenStreetMap contributors,
 
 Ví dụ tọa độ trong hợp đồng v1 thuộc dữ liệu cũ. Khi thử bằng mã, lấy tâm từ GET /pois/{id}. Khởi tạo lại chỉ cập nhật tâm cũ của điểm mẫu chưa biên tập. [Nguồn và giấy phép của bảy ảnh](../web/images/credits.html) đi kèm ứng dụng.
 
-## API công khai qua Gateway
+## Xem trước trên trang chủ
+
+`GET /api/v1/explore` cho phép xem danh mục trước khi đăng nhập. Gateway gọi song song
+`/internal/v1/explore/places` của POI và `/internal/v1/explore/tours` của Tour. Trong `data` có ba trường.
+
+- `places` chỉ gồm điểm đang hoạt động và chưa ẩn. Mỗi điểm có `poiId`, `name`, `description`, `latitude`, `longitude` và `imageUrl`. Bài đọc sau check-in và thông tin chủ sở hữu không xuất hiện.
+- `tours` gồm các tuyến đã xuất bản có đủ điểm công khai. Mỗi tuyến có `tourId`, `name` và `stops` là danh sách mã điểm theo thứ tự chặng.
+- `toursAvailable` bằng `false` nếu Tour không phản hồi. Khi đó danh sách tuyến trống, người xem vẫn duyệt được các điểm trên bản đồ.
+
+Trang tự cập nhật sau mỗi 30 giây khi đang hiển thị và khi quay lại cửa sổ. Nếu không tải được danh mục, trang báo lỗi và giữ lần tải thành công gần nhất cho đến khi tải lại được.
+
+Chạy `node scripts/test-explore.cjs hq-example-test` với tên dự án Compose thử nghiệm có dữ liệu mẫu, Chrome và Playwright. Kịch bản tạo điểm, xuất bản tour, ẩn điểm và tạo phiên khách. Chỉ chạy trên cơ sở dữ liệu thử nghiệm riêng.
+
+## API qua Gateway yêu cầu đăng nhập
 
 Gửi JWT trong header `Authorization: Bearer <JWT>`. Gateway xác thực, ghi đè danh tính và chuyển tiếp. Tất cả đường dẫn dưới đây có tiền tố `/api/v1`. API trả envelope theo [hợp đồng v1](API_CONTRACT_V1.md).
 

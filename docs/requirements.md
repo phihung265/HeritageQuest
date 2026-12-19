@@ -1,17 +1,18 @@
 # HeritageQuest · Tổng quan và đặc tả yêu cầu
 
-Nhóm 4, môn Phát triển phần mềm hướng dịch vụ. Tài liệu mô tả phiên bản ngày 19/12/2026 theo bảng phân công của nhóm. Các giới hạn số cụ thể dưới đây là lựa chọn triển khai để kiểm thử.
+Nhóm 4, môn Phát triển phần mềm hướng dịch vụ. Tài liệu mô tả phiên bản ngày 20/12/2026 theo bảng phân công của nhóm. Các giới hạn số cụ thể dưới đây là lựa chọn triển khai để kiểm thử.
 
 ## Mục tiêu và phạm vi
 
 Một du khách muốn khám phá di tích theo tuyến và lưu lại những gì đã xem. Người tổ chức muốn thay đổi nội dung và mở tuyến mới mà không phải triển khai lại phần mềm. HeritageQuest liên kết mỗi nhiệm vụ với một điểm tham quan (POI). Du khách hoàn thành theo thứ tự, đọc nội dung mở khóa và so sánh thành tích trong cùng tour.
 
-Ứng dụng React gọi REST qua Gateway. Năm dịch vụ nghiệp vụ và [dịch vụ tài khoản](auth.md) dùng cơ sở dữ liệu riêng trên SQL Server. Người dùng có thể đăng ký bằng email hoặc chơi với tư cách khách rồi đăng ký để giữ tiến độ. Bản môn học hỗ trợ GPS giả lập. Phạm vi chưa bao gồm xác minh email, đặt vé, thanh toán hay chứng thực phần cứng GPS.
+Ứng dụng React gọi REST qua Gateway. Năm thành viên phụ trách lần lượt POI Content, Tour & Quest, Check-in, Progress và Reward. Mỗi dịch vụ có database riêng. Gateway tích hợp [mô-đun Auth](auth.md) và kết nối trực tiếp tới `HQ_Auth` để quản lý tài khoản và phiên. Người dùng có thể đăng ký bằng email hoặc chơi với tư cách khách rồi đăng ký để giữ tiến độ. Bản môn học hỗ trợ GPS giả lập. Phạm vi chưa bao gồm xác minh email, đặt vé, thanh toán hay chứng thực phần cứng GPS.
 
 ## Yêu cầu chức năng
 
 | Mã | Tác nhân và dịch vụ | Điều kiện nghiệm thu |
 |---|---|---|
+| F00 | Hạ tầng chung, Gateway | Cho phép xem danh mục trước đăng nhập. Tạo phiên khách, đăng ký giữ tiến độ, đăng nhập, đổi mật khẩu, kiểm tra và thu hồi phiên. |
 | F01 | Người tổ chức, POI Content | Tạo và sửa tên, mô tả, ảnh, bài đọc, tọa độ, bán kính. Có thể tạm đóng, ẩn và hiện lại. Chủ khác không được sửa. |
 | F02 | Du khách, POI Content | Xem mô tả công khai. Yêu cầu bài đọc trước khi mở bị từ chối tại máy chủ. Điểm ẩn không hiện trong danh sách. |
 | F03 | Người tổ chức, Tour & Quest | Tạo, chỉnh sửa, xóa bản nháp. Thêm, đổi thứ tự hoặc bỏ chặng, đặt điểm. Chỉ xuất bản sau khi kiểm tra POI và đồng bộ Progress. |
@@ -25,7 +26,7 @@ Một du khách muốn khám phá di tích theo tuyến và lưu lại những g
 
 1. Người tổ chức lưu nội dung và ảnh vào POI. Tour lưu danh sách chặng theo thứ tự. Mỗi chặng tham chiếu một mã POI duy nhất trong tour.
 2. Khi xuất bản, Tour kiểm tra điểm đang hoạt động và gửi số chặng cùng các mã bài đọc cho Progress. Nếu chưa nhận xác nhận, tour vẫn ở trạng thái nháp. Khi cần thay đổi một tuyến đã xuất bản, tạo bản sao để giữ lịch sử của người tham gia.
-3. Du khách chọn tour, tham gia và gửi vị trí ở chặng tiếp theo. Gateway xác minh JWT. Check-in kiểm tra thành viên, nhiệm vụ và thứ tự, POI hoạt động, khoảng cách, sai số, thời gian, và việc chặng đã hoàn thành hay chưa.
+3. Du khách chọn tour, tham gia và gửi vị trí ở chặng tiếp theo. Gateway xác minh JWT và kiểm tra phiên trình duyệt trong `HQ_Auth`. Check-in kiểm tra thành viên, nhiệm vụ và thứ tự, POI hoạt động, khoảng cách, sai số, thời gian, và việc chặng đã hoàn thành hay chưa.
 4. Check-in trả biên nhận và chuyển sự kiện cho Progress. Progress tính tỷ lệ số chặng đã hoàn thành trên tổng số chặng, lưu lịch sử, mở bài đọc nếu có và ghi yêu cầu cấp thưởng. Reward cập nhật thành tích. Trình duyệt đọc lại kết quả sau đồng bộ.
 5. Nếu kết nối bị ngắt, trình duyệt gửi lại nguyên yêu cầu với cùng khóa. Mỗi dịch vụ ghi dữ liệu của mình trong một giao dịch cục bộ. [Sơ đồ tuần tự](architecture.md) mô tả các lần gửi lại.
 
@@ -37,6 +38,7 @@ flowchart LR
     O[Người tổ chức]
     A[Quản trị viên]
     subgraph HQ[HeritageQuest]
+      U0([Mở phiên khách hoặc đăng nhập tại Gateway])
       U1([Xem và tham gia tour])
       U2([Check-in theo thứ tự])
       U3([Xem lịch sử và đọc bài])
@@ -45,13 +47,14 @@ flowchart LR
       U6([Soạn và xuất bản tour])
       U7([Quản lý huy hiệu])
     end
-    V --> U1 & U2 & U3 & U4
-    O --> U5 & U6
-    A --> U1 & U2 & U3 & U4 & U5 & U6 & U7
+    V --> U0 & U1 & U2 & U3 & U4
+    O --> U0 & U5 & U6
+    A --> U0 & U1 & U2 & U3 & U4 & U5 & U6 & U7
 ```
 
 | Ca sử dụng | Điều kiện trước | Kết quả và ngoại lệ |
 |---|---|---|
+| U0 | Trình duyệt cùng nguồn | Gateway cấp JWT và cookie. Khi khách đăng ký, hệ thống giữ nguyên mã người dùng và tiến độ. |
 | U1 | JWT hợp lệ, tour đã xuất bản | Tạo hoặc giữ tư cách thành viên. Tour nháp trả 404. |
 | U2 | Đã tham gia, vị trí mới, khóa UUID v4 | Thành công trả 201 và mã check-in. Sai thứ tự hoặc ngoài vùng trả 422. Gửi lại đúng khóa và dữ liệu trả kết quả cũ. |
 | U3 | Danh tính có quyền đọc | Lịch sử theo tour, bài đọc dùng lại theo tài khoản. Chưa mở trả 403. Điểm ẩn trả 404. |

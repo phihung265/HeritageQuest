@@ -1,4 +1,4 @@
-package vn.hq.auth;
+package vn.hq.gateway.auth;
 
 import com.github.benmanes.caffeine.cache.*;
 import java.time.Duration;

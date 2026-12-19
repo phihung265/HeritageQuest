@@ -1,5 +1,37 @@
 # Kiến trúc HeritageQuest
 
+## Năm dịch vụ nghiệp vụ và một Gateway dùng chung
+
+Năm thành viên phụ trách năm dịch vụ trong [bảng phân công](acceptance.md). Gateway nhận yêu cầu từ web, xử lý Auth trong cùng tiến trình và định tuyến tới đúng dịch vụ. POI và Tour dùng chung mã nguồn `catalog` nhưng có tiến trình, tài khoản SQL và database riêng.
+
+## Đăng nhập và kiểm tra phiên tại Gateway
+
+```mermaid
+sequenceDiagram
+    actor U as Trình duyệt
+    participant G as Gateway tích hợp Auth
+    participant D as HQ_Auth
+    participant B as Dịch vụ nghiệp vụ
+    U->>G: POST /api/v1/auth/login hoặc guest
+    G->>D: Kiểm tra tài khoản hoặc tạo khách và lưu phiên
+    D-->>G: Mã người dùng, vai trò, mã phiên
+    G-->>U: JWT và cookie HttpOnly
+    U->>G: Gọi API nghiệp vụ với JWT
+    G->>G: Kiểm tra chữ ký, hạn và quyền
+    G->>D: Đối chiếu sid, người dùng, vai trò và hạn phiên
+    alt Phiên hợp lệ
+        G->>B: Chuyển yêu cầu với danh tính do Gateway xác minh
+        B-->>G: Kết quả
+        G-->>U: Phản hồi API
+    else Phiên hết hạn hoặc đã thu hồi
+        G-->>U: 401 SESSION_ENDED
+    else Không kiểm tra được phiên
+        G-->>U: 503 AUTH_UNAVAILABLE
+    end
+```
+
+`AuthController` xử lý [bảy thao tác tài khoản](auth.md). `Accounts` quản lý giao dịch trên SQL Server. `Identity` gọi trực tiếp `SessionVerifier` cho JWT có `sid`. JWT kiểm thử do người vận hành cấp không gắn phiên trình duyệt. Trước khi chuyển tiếp, Gateway bỏ cookie và Bearer rồi ghi đè hai header danh tính.
+
 ## Sequence · một lần check-in
 ```mermaid
 sequenceDiagram
@@ -12,6 +44,7 @@ sequenceDiagram
     participant W as Bộ đồng bộ Check-in
     participant H as Progress
     U->>G: POST verify + JWT + key
+    G->>G: Xác minh JWT, kiểm tra quyền và phiên trình duyệt
     G->>C: JSON + danh tính đã xác thực + key
     C->>D: Khóa theo user, tra lần gửi trước
     alt Đã xử lý
@@ -38,14 +71,16 @@ sequenceDiagram
 ## SOA · ranh giới sở hữu
 ```mermaid
 flowchart LR
-    U[React hoặc Postman] --> G[API Gateway]
-    G -->|Đăng nhập và kiểm tra phiên| A[Auth]
-    A --- AD[(HQ_Auth)]
-    G --> P[POI Content]
-    G --> T[Tour và Quest]
-    G --> C[Check-in Verification]
-    G --> H[Progress]
-    G --> R[Reward]
+    U[React hoặc Postman] --> G[API Gateway tích hợp Auth]
+    G --- AD[(HQ_Auth)]
+    subgraph Services[Năm dịch vụ nghiệp vụ]
+        P[POI Content]
+        T[Tour và Quest]
+        C[Check-in Verification]
+        H[Progress]
+        R[Reward]
+    end
+    G --> P & T & C & H & R
     C -->|GET verify| T
     C -->|GET geofence| P
     T -->|Kiểm tra điểm khi xuất bản| P
@@ -81,19 +116,19 @@ flowchart TD
 flowchart LR
     B[Trình duyệt hoặc Postman] -->|localhost 5180| N
     subgraph Net[Mạng riêng Docker Compose]
-        N[Nginx và React] -->|/api/| G[Gateway 8080]
+        N[Nginx và React] -->|/api/| G[Gateway 8080 tích hợp Auth]
         G --> C[Check-in 8080]
         G --> P[POI 8081]
         G --> T[Tour 8082]
         G --> H[Progress 8083]
         G --> R[Reward 8085]
-        G --> A[Auth 8086]
         C --> T & P & H
         T --> P & H
         P --> H
         H --> R
-        A & C & T & P & H & R --> S[SQL Server 2022]
-        Init[db-init, auth-init và progress-init] --> S
+        G -->|HQ_Auth| S[SQL Server 2022]
+        C & T & P & H & R --> S
+        Init[db-init và progress-init] --> S
         S --- Vol[(Volume dữ liệu)]
     end
 ```

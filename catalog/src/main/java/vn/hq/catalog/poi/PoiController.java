@@ -62,6 +62,16 @@ public class PoiController {
         return row;
     }
 
+    // Keep the anonymous projection independent of the editor and unlocked content.
+    @GetMapping("/internal/v1/explore/places")
+    Object places() {
+        return ok(db.queryForList("""
+                SELECT p.poiId,p.name,p.description,p.latitude,p.longitude,i.imageUrl
+                FROM dbo.Pois p LEFT JOIN dbo.POIImages i ON i.poiId=p.poiId
+                WHERE p.hidden=0 AND p.status='ACTIVE' ORDER BY p.poiId
+                """));
+    }
+
     @GetMapping(BASE)
     Object list(HttpServletRequest request, @RequestParam(defaultValue="") @Size(max=120) String q) {
         user(request);

@@ -23,6 +23,16 @@ public class TourController {
         this.progress = progress;
     }
 
+    @GetMapping("/internal/v1/explore/tours")
+    Object publishedStops() {
+        return ok(db.queryForList("""
+                SELECT t.tourId,t.name,q.poiId
+                FROM dbo.Tours t JOIN dbo.Quests q ON q.tourId=t.tourId
+                WHERE t.state='PUBLISHED' AND q.active=1
+                ORDER BY CASE WHEN t.tourId LIKE 'tour-%' THEN 0 ELSE 1 END,t.tourId,q.questOrder
+                """));
+    }
+
     @GetMapping(BASE)
     Object list(HttpServletRequest request) {
         return ok(db.queryForList("""

@@ -21,8 +21,6 @@ public class GatewayApplication {
 
     @Bean RouteLocator routes(RouteLocatorBuilder builder, Environment env) {
         var routes=builder.routes();
-        routes.route("auth", r -> r.path("/api/v1/auth/**")
-                .uri(env.getProperty("AUTH_URL", "http://auth:8086")));
         for (String scope : new String[]{"pois","tours","quests","checkin","progress","rewards"}) {
             String key=switch(scope) {
                 case "pois" -> "POI";

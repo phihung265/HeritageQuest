@@ -1,6 +1,18 @@
 # HeritageQuest · Nhóm 4
 
-Bản tích hợp gồm React, Gateway, [Auth](docs/auth.md), POI Content, Tour & Quest, Check-in, Progress, Reward và SQL Server 2022. Mỗi dịch vụ nghiệp vụ dùng một tài khoản và cơ sở dữ liệu riêng. POI và Tour build từ cùng mã nguồn [catalog](catalog) và chạy ở hai container với profile riêng.
+Nhóm có **5 thành viên, mỗi người phụ trách một dịch vụ nghiệp vụ**. React gọi API Gateway. Gateway là hạ tầng chung, tích hợp [mô-đun Auth](docs/auth.md) trong cùng tiến trình WebFlux để quản lý tài khoản, kiểm tra phiên và định tuyến.
+
+| Dịch vụ nghiệp vụ | Phụ trách | Địa chỉ trong Docker | Database |
+|---|---|---|---|
+| POI Content | Kim Hải Long | `poi:8081` | HQ_POIContent |
+| Tour & Quest | Nguyễn Quang Huy | `tour:8082` | HQ_TourQuest |
+| Check-in | Hoàng Nguyễn Phi Hùng | `checkin:8080` | HQ_CheckIn |
+| Progress | Đào Danh Huy | `progress:8083` | heritage_progress |
+| Reward | Hoàng Tùng Lâm | `reward-service:8085` | HQ_Reward |
+
+Hoàng Nguyễn Phi Hùng phụ trách thêm Gateway (`gateway:8080`). Mô-đun Auth trong Gateway sử dụng `HQ_Auth`. Cấu hình web chạy 8 container thường trực gồm 5 dịch vụ nghiệp vụ, Gateway, web và SQL Server 2022. Hai tác vụ `db-init` và `progress-init` kết thúc sau khi khởi tạo dữ liệu.
+
+Mỗi dịch vụ nghiệp vụ dùng một tài khoản và cơ sở dữ liệu riêng. POI và Tour build từ cùng mã nguồn [catalog](catalog) và chạy ở hai container với profile riêng.
 
 Thư mục [tour](tour) là bản thực hành độc lập, dùng database `heritage_tour` và giao diện thử riêng. Bản tích hợp dùng `HQ_TourQuest`, xác thực JWT tại Gateway và đồng bộ phiên bản với Progress. Xem [khác biệt API](docs/catalog.md) trước khi cấu hình dịch vụ.
 
@@ -41,7 +53,7 @@ Xem trạng thái và log từ thư mục repo:
 ```powershell
 $stack = @('compose','-p','heritagequest-web','-f','compose.yaml','-f','compose.progress.yaml','-f','compose.deploy.yaml','--profile','https')
 docker @stack ps -a
-docker @stack logs --tail 80 web gateway auth poi tour checkin progress reward-service
+docker @stack logs --tail 80 web gateway poi tour checkin progress reward-service
 ```
 
 Chạy `./scripts/test-journey.ps1` để thử cả 9 nhiệm vụ trên cổng 5180. Khi đổi cổng, thêm `-BaseUrl http://127.0.0.1:PORT`. Kịch bản tạo khách mới, kiểm tra thứ tự, chống cộng trùng, 12 lượt mở khóa, 410 điểm và huy hiệu. Các tài khoản kiểm thử có thể xuất hiện trong bảng xếp hạng demo.
@@ -50,7 +62,7 @@ Chạy `./scripts/test-journey.ps1` để thử cả 9 nhiệm vụ trên cổng
 
 ## Bản kiểm tra lỗi với Tour và Progress giả lập
 
-Để thử GPS trên điện thoại ngay, mở [bản mô phỏng HeritageQuest trên Sites](https://heritagequest-gps-nhom4.hiro-hazakur-5097.chatgpt.site). Chọn **Trong vùng** hoặc **Ngoài vùng** rồi bấm **Check-in**. Kết quả được tính trong trình duyệt. Các bước dưới đây chạy bản tích hợp có Gateway, SQL Server và Check-in Service.
+[Bản thử công khai trên Sites](https://heritagequest-hanoi.hiro-hazakur-5097.chatgpt.site) dùng Workers và D1 với dữ liệu riêng. Khi báo cáo kiến trúc SOA và đăng nhập email, dùng bản Docker ở cổng 5180. Các bước dưới đây chạy bản tích hợp có Gateway, SQL Server và Check-in Service.
 
 Cần Docker Desktop chạy Linux containers, PowerShell và mạng để tải image, dependency và lớp bản đồ OpenStreetMap. Từ thư mục dự án:
 
@@ -106,7 +118,7 @@ WHERE syncState = 'REVIEW'
 ORDER BY verifiedAt, checkInId;
 ```
 
-SQL Server giữ dữ liệu của năm dịch vụ trong volume. Check-in dùng login hq_checkin, chỉ đọc/ghi HQ_CheckIn. db-init tạo DB và schema theo cách chạy lại được. Dùng `docker compose down` để dừng. Giữ .env đi cùng volume.
+SQL Server giữ dữ liệu của năm dịch vụ và tài khoản Gateway trong cùng volume. Check-in dùng login hq_checkin, chỉ đọc/ghi HQ_CheckIn. db-init tạo DB và schema theo cách chạy lại được. Dùng `docker compose down` để dừng. Giữ .env đi cùng volume.
 
 Mỗi (userId, Idempotency-Key) lưu fingerprint của request đã chuẩn hóa, HTTP status và nguyên response. Khóa ứng dụng theo user trong transaction ngăn hai request cùng tạo check-in. Unique (userId, tourId, questId) bảo vệ khi dùng key khác. Lỗi 5xx tạm thời không giữ key. Chỉ các yêu cầu qua bước parse/validate mới có bản ghi quyết định nghiệp vụ.
 
@@ -122,10 +134,10 @@ Nếu đã xử lý, đối chiếu user, tour, quest, POI và số điểm vớ
 
 ## Cấu hình dịch vụ
 
-Dùng `./scripts/test-poi.ps1` trên project mặc định để gọi API geofence từ mạng Check-in. Với project web, dùng `./scripts/test-journey.ps1`. Địa chỉ nội bộ lần lượt là `http://poi:8081`, `http://tour:8082`, `http://progress:8083` và `http://reward-service:8085`. Gateway chỉ chuyển tiếp API công khai. Có thể cấu hình `POI_URL` và `TOUR_URL` trong `.env` cho backend tương thích, sau đó chạy lại lệnh triển khai. Web cần các API danh sách, tham gia và đọc nội dung trong [tài liệu catalog](docs/catalog.md).
+Dùng `./scripts/test-poi.ps1` trên project mặc định để gọi API geofence từ mạng Check-in. Với project web, dùng `./scripts/test-journey.ps1`. Địa chỉ nội bộ lần lượt là `http://poi:8081`, `http://tour:8082`, `http://progress:8083` và `http://reward-service:8085`. Gateway xử lý Auth và tổng hợp danh mục công khai tại `/api/v1/explore`. Các API nghiệp vụ đi qua Gateway tới năm dịch vụ. Có thể cấu hình `POI_URL` và `TOUR_URL` trong `.env` cho backend tương thích, sau đó chạy lại lệnh triển khai. Web cần các API danh sách, tham gia và đọc nội dung trong [tài liệu catalog](docs/catalog.md).
 
 ## Quyết định và bàn giao
 - [Contract v1 gốc](docs/API_CONTRACT_V1.md) và [điểm cần chốt](docs/contract-issues.md).
-- [Bốn sơ đồ](docs/architecture.md), [giả định và giới hạn GPS](docs/assumptions.md), [phụ thuộc và người phụ trách](docs/blockers.md).
+- [Sơ đồ kiến trúc](docs/architecture.md), [giả định và giới hạn GPS](docs/assumptions.md), [phụ thuộc và người phụ trách](docs/blockers.md).
 - Ngưỡng mặc định: sai số ≤ 50 m, tuổi mẫu ≤ 120 giây, cho phép đồng hồ nhanh tối đa 15 giây. Có thể đặt HQ_MAX_ACCURACY, HQ_MAX_AGE, HQ_FUTURE_SKEW cho container Check-in. Backend tự tính khoảng cách, lấy tâm và bán kính từ POI, điểm từ Tour. GPS spoofing vẫn có thể vượt qua kiểm tra.
 - TOURIST hoặc ADMIN được check-in. ORGANIZER hoặc ADMIN quản lý POI và tour. Chỉ ADMIN quản lý huy hiệu. Gateway giới hạn 120 request/phút/user trên mỗi instance sau xác thực.

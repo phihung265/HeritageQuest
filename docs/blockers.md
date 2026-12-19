@@ -1,7 +1,8 @@
 # Trạng thái bàn giao
 
-## Bản tích hợp ngày 19/12/2026
+## Bản tích hợp ngày 20/12/2026
 
+- Năm dịch vụ nghiệp vụ chạy sau Gateway. Gateway trực tiếp quản lý tài khoản và phiên trên `HQ_Auth`. Xem [phân công](acceptance.md) và [sơ đồ](architecture.md).
 - POI của Kim Hải Long đã có API danh sách, chi tiết, geofence, nội dung mở khóa, tạo, sửa, ẩn và hiện lại theo quyền. Tour đã có quản trị bản nháp, sắp xếp nhiệm vụ, xuất bản, danh sách, tham gia, xác minh thứ tự, điểm và liên kết POI. Cả hai dùng dữ liệu mẫu trên SQL Server. Xem [API catalog](catalog.md).
 - Đã chạy đủ ba hành trình qua cổng web với 9 check-in, 12 lượt mở khóa, 410 điểm và 3 huy hiệu. Đã thử gửi lại, sai thứ tự, chưa tham gia và GPS ngoài bán kính. Cách chạy lại nằm trong [kịch bản demo](demo.md).
 - Cần khảo sát tọa độ thực địa trước khi dùng GPS ở di tích. Dữ liệu hiện tại dùng để trình diễn. Các mục bên dưới ghi nhận tình trạng tại từng lần bàn giao trước đây.

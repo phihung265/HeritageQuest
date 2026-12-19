@@ -7,6 +7,10 @@ const {join}=require('node:path')
 async function main(){
   const project=process.argv[2]
   assert.match(project,/^hq-[a-z0-9-]+-test$/)
+  const services=execFileSync('docker',['ps','--filter','label=com.docker.compose.project='+project,
+    '--format','{{.Label "com.docker.compose.service"}}'],{encoding:'utf8'}).trim().split(/\r?\n/)
+  assert.ok(services.includes('gateway'),'Gateway must be running')
+  assert.ok(!services.includes('auth'),'Auth must run inside Gateway')
   const address=execFileSync('docker',['compose','-p',project,'-f','compose.yaml','port','web','80'],{encoding:'utf8'}).trim()
   assert.match(address,/^127\.0\.0\.1:\d+$/)
   const root='http://'+address+'/api/v1/'

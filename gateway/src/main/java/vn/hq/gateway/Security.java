@@ -7,6 +7,7 @@ import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.*;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.web.server.util.matcher.ServerWebExchangeMatchers;
 import org.springframework.security.config.web.server.*;
 import org.springframework.security.oauth2.core.*;
 import org.springframework.security.oauth2.jwt.*;
@@ -42,10 +43,17 @@ class Security {
                 (ex,e)->errors.write(ex,403,"FORBIDDEN","Vai trò không có quyền thực hiện thao tác.");
         var unauthorized=(org.springframework.security.web.server.ServerAuthenticationEntryPoint)
                 (ex,e)->errors.write(ex,401,"UNAUTHORIZED","Cần JWT hợp lệ.");
+        var authPost = ServerWebExchangeMatchers.pathMatchers(HttpMethod.POST,"/api/v1/auth/**");
         return http.csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .cors(c->c.configurationSource(source))
+                .addFilterBefore((ex,chain) -> authPost.matches(ex).flatMap(match -> {
+                    if (match.isMatch() && !"1".equals(ex.getRequest().getHeaders().getFirst("X-HQ-Auth")))
+                        return errors.write(ex,403,"INVALID_CLIENT","Yêu cầu xác thực không hợp lệ.");
+                    return chain.filter(ex);
+                }),SecurityWebFiltersOrder.AUTHORIZATION)
                 .authorizeExchange(a->a
-                        .pathMatchers(HttpMethod.POST,"/api/v1/auth/**").permitAll()
+                        .pathMatchers(HttpMethod.GET,"/api/v1/explore").permitAll()
+                        .matchers(authPost).permitAll()
                         .pathMatchers("/api/v1/auth/**").denyAll()
                         .pathMatchers(HttpMethod.POST,"/api/v1/checkin/verify").hasAnyRole("TOURIST","ADMIN")
                         .pathMatchers("/api/v1/rewards/admin/**").hasRole("ADMIN")

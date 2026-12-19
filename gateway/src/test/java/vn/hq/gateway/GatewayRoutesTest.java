@@ -11,6 +11,10 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.*;
 import org.junit.jupiter.api.AfterAll;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import vn.hq.gateway.auth.SessionVerifier;
+import reactor.core.publisher.Mono;
+import static org.mockito.Mockito.when;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -29,9 +33,11 @@ class GatewayRoutesTest {
     private static final String mobileOrigin = "https://mobile.example.test";
 
     @Autowired WebTestClient client;
+    @MockitoBean SessionVerifier sessions;
 
     @DynamicPropertySource
     static void configure(DynamicPropertyRegistry registry) throws IOException {
+        registry.add("AUTH_DB_PASSWORD", () -> "unused-test-only");
         registry.add("JWT_SECRET", () -> secret);
         registry.add("UI_ORIGIN", () -> "http://localhost:5173, " + mobileOrigin);
         for (String service : List.of("POI", "TOUR", "CHECKIN", "PROGRESS", "REWARD")) {
@@ -49,7 +55,18 @@ class GatewayRoutesTest {
                     reply.put("hasBearer", headers.containsKey("Authorization"));
                     reply.put("key", headers.getFirst("Idempotency-Key"));
                     reply.put("body", new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
-                    byte[] bytes = json.writeValueAsBytes(reply);
+                    Object body = switch (exchange.getRequestURI().getPath()) {
+                        case "/internal/v1/explore/places" -> Map.of("data", List.of(
+                                Map.of("poiId","a","name","A","story","locked","ownerId","private"),
+                                Map.of("poiId","b","name","B"), Map.of("poiId","c","name","C")));
+                        case "/internal/v1/explore/tours" -> Map.of("data", List.of(
+                                Map.of("tourId","one","name","First","poiId","b"),
+                                Map.of("tourId","one","name","First","poiId","a"),
+                                Map.of("tourId","two","name","Second","poiId","a"),
+                                Map.of("tourId","two","name","Second","poiId","hidden")));
+                        default -> reply;
+                    };
+                    byte[] bytes = json.writeValueAsBytes(body);
                     exchange.getResponseHeaders().set("Content-Type", "application/json");
                     exchange.sendResponseHeaders(200, bytes.length);
                     exchange.getResponseBody().write(bytes);
@@ -64,12 +81,42 @@ class GatewayRoutesTest {
     static void stopServers() { servers.values().forEach(server -> server.stop(0)); }
 
     private static String touristToken() throws JOSEException {
-        var claims = new JWTClaimsSet.Builder().issuer("heritagequest").audience("heritagequest-api")
+        return touristToken(null);
+    }
+
+    private static String touristToken(String sid) throws JOSEException {
+        var claims = new JWTClaimsSet.Builder().claim("sid",sid).issuer("heritagequest").audience("heritagequest-api")
                 .subject("route-test").claim("role", "TOURIST")
                 .expirationTime(Date.from(Instant.now().plusSeconds(300))).build();
         var jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.HS256), claims);
         jwt.sign(new MACSigner(secret));
         return jwt.serialize();
+    }
+
+
+    @Test
+    void sessionIsCheckedInProcessAndFailsClosed() throws JOSEException {
+        String bearer = "Bearer " + touristToken("browser");
+        when(sessions.active("browser","route-test","TOURIST"))
+                .thenReturn(Mono.just(true)).thenReturn(Mono.just(false))
+                .thenReturn(Mono.error(new IllegalStateException("storage unavailable")));
+        client.get().uri("/api/v1/pois").header("Authorization",bearer)
+                .exchange().expectStatus().isOk().expectBody().jsonPath("$.user").isEqualTo("route-test");
+        client.get().uri("/api/v1/pois").header("Authorization",bearer)
+                .exchange().expectStatus().isUnauthorized().expectBody().jsonPath("$.error.code").isEqualTo("SESSION_ENDED");
+        client.get().uri("/api/v1/pois").header("Authorization",bearer)
+                .exchange().expectStatus().isEqualTo(503).expectBody().jsonPath("$.error.code").isEqualTo("AUTH_UNAVAILABLE");
+    }
+
+    @Test
+    void accountEndpointsRequireClientHeaderAndRejectUnexpectedFields() {
+        client.post().uri("/api/v1/auth/guest").exchange().expectStatus().isForbidden()
+                .expectBody().jsonPath("$.error.code").isEqualTo("INVALID_CLIENT");
+        client.post().uri("/api/v1/auth/register").header("X-HQ-Auth","1")
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(Map.of("name","Visitor","email","u@example.org","password","test-only-password","role","ADMIN"))
+                .exchange().expectStatus().isBadRequest().expectBody().jsonPath("$.error.code").isEqualTo("INVALID_REQUEST");
+        client.get().uri("/internal/sessions/browser").exchange().expectStatus().isUnauthorized();
     }
 
     @ParameterizedTest
@@ -109,6 +156,20 @@ class GatewayRoutesTest {
         client.options().uri("/api/v1/checkin/verify").header("Origin", "https://other.example.test")
                 .header("Access-Control-Request-Method", "POST")
                 .exchange().expectStatus().isForbidden().expectHeader().doesNotExist("Access-Control-Allow-Origin");
+    }
+
+    @Test
+    void anonymousPreviewHasOnlyPublicFieldsAndCompleteRoutesInOrder() {
+        client.get().uri("/api/v1/explore").header("X-User-Role","ADMIN").exchange()
+                .expectStatus().isOk().expectHeader().valueEquals("Cache-Control","no-store").expectBody()
+                .jsonPath("$.data.places.length()").isEqualTo(3)
+                .jsonPath("$.data.places[0].story").doesNotExist()
+                .jsonPath("$.data.places[0].ownerId").doesNotExist()
+                .jsonPath("$.data.tours.length()").isEqualTo(1)
+                .jsonPath("$.data.tours[0].stops[0]").isEqualTo("b")
+                .jsonPath("$.data.tours[0].stops[1]").isEqualTo("a");
+        client.post().uri("/api/v1/explore").exchange().expectStatus().isUnauthorized();
+        client.get().uri("/internal/v1/explore/places").exchange().expectStatus().isUnauthorized();
     }
 
     @Test

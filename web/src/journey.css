@@ -47,7 +47,7 @@ progress::-moz-progress-bar {background:var(--green)}
 }
 .landmark {position:relative}
 .landmark img {width:100%;height:clamp(192px,17vw,280px);object-fit:cover;object-position:center 42%}
-.landmark:not(:has(img:not([hidden]))) {display:none}
+.landmark .place-art {height:clamp(192px,17vw,280px)}
 .landmark a {
   position:absolute;bottom:8px;right:8px;border-radius:4px;background:rgb(0 0 0 / 65%);
   color:white;font-size:.75rem;padding:4px 8px;

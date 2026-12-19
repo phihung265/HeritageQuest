@@ -4,6 +4,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import './fonts.css'
 import {Explore} from './Explore'
+import {TravelArt} from './TravelArt'
 import {Header,Footer} from './Shell'
 import {ArrowRight, Award, Check, CircleCheck, Headphones, LocateFixed, MapPin, RefreshCw, ScanLine} from 'lucide-react'
 import './style.css'
@@ -49,7 +50,7 @@ function JourneyMap({poi,fix}:{poi:Poi|null; fix:Fix|null}) {
     resize.observe(box.current)
     return ()=>{resize.disconnect();map.remove()}
   },[poi,fix])
-  return <figure className="map-panel" id="ban-do">
+  return <figure className="map-panel" id="ban-do-nhiem-vu">
     <figcaption>Bản đồ nhiệm vụ
       {poi&&<small>{poi.latitude.toFixed(5)}, {poi.longitude.toFixed(5)}</small>}
     </figcaption>
@@ -105,6 +106,7 @@ function Milestone({finished,celebrate}:{finished:boolean;celebrate:boolean}){
 
 function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
   const {token}=session
+  const [exploring,setExploring]=useState(false)
   const [tours,setTours]=useState(session.tours)
   const [pois,setPois]=useState(session.pois)
   const [route,setRoute]=useState(session.route)
@@ -161,11 +163,13 @@ function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
     }
   }
 
-  async function loadTour(id:string,join=false){
+  async function loadTour(id:string,join=false,fromExplore=false){
     setBusy(true);setMessage('')
     try {
       if(join)await api(token,'tours/'+id+'/join',{method:'POST'})
-      const [updated,points]=await Promise.all([api<Route>(token,'tours/'+id),api<Poi[]>(token,'pois')])
+      const [updated,points,choices]=await Promise.all([api<Route>(token,'tours/'+id),api<Poi[]>(token,'pois'),
+        fromExplore?api<Tour[]>(token,'tours'):undefined])
+      if(choices){setTours(choices);setExploring(false);window.scrollTo(0,0)}
       setRoute(updated);setPois(points);select(nextStop(updated))
       sessionStorage.setItem("hq-tour",updated.tourId)
     } catch(e){setMessage(errorText(e))}
@@ -236,15 +240,25 @@ function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
     }finally{setBusy(false)}
   }
 
+  function browse(value:boolean){
+    setMessage('')
+    setExploring(value)
+    window.history.replaceState(null,'',window.location.pathname+window.location.search)
+    window.scrollTo(0,0)
+  }
+  const account=<AccountMenu account={session.login.account} disabled={blocked} changed={changed}/>
   return <>
-    <Header links={[
-      ['top','Hành trình'],['ban-do','Bản đồ'],
+    {exploring&&<Explore busy={blocked} message={message} account={account} resume={()=>browse(false)}
+      start={id=>{if(id)void loadTour(id,false,true)}}/>}
+    <div hidden={exploring}>
+    {!exploring&&<Header browse={()=>browse(true)} blocked={blocked} links={[
+      ['top','Hành trình'],['ban-do-nhiem-vu','Bản đồ'],
       ...(!route.fixture&&role!=='ORGANIZER'?[['library','Thư viện'] as [string,string]]:[]),
       ...(editor?[['points','Quản lý điểm'],['routes','Quản lý tour']] as [string,string][]:[]),
       ['reward-heading','Phần thưởng']
     ]}>
-      <AccountMenu account={session.login.account} disabled={blocked} changed={changed}/>
-    </Header>
+      {account}
+    </Header>}
     <main className="wrap dashboard">
       <section className="itinerary">
         <div className="tour-picker">
@@ -275,8 +289,8 @@ function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
       </section>
       <section ref={visit} className="visit-panel" key={quest.questId}>
         <figure className="landmark">
-          {poi?.imageUrl&&<img key={poi.imageUrl} src={poi.imageUrl} alt={poi.name} referrerPolicy="no-referrer" onError={e=>{e.currentTarget.hidden=true}}/>}
-          {poi?.imageUrl?.startsWith('/images/')&&<figcaption><a target="_blank" rel="noreferrer" href="/images/credits.html">Nguồn ảnh</a></figcaption>}
+          {poi&&<TravelArt place={poi}/>}
+          {poi&&(!poi.imageUrl||poi.imageUrl.startsWith('/images/'))&&<figcaption><a target="_blank" rel="noreferrer" href="/images/credits.html">Nguồn ảnh</a></figcaption>}
         </figure>
         <div className="visit-body">
         <span className="chapter">Chặng {index+1}</span>
@@ -327,6 +341,7 @@ function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
       <RewardPanel token={token} tourId={route.tourId} fixture={route.fixture}/>
     </main>
     <Footer/>
+    </div>
   </>
 }
 
@@ -342,12 +357,14 @@ function App(){
     window.history.replaceState(null,'',window.location.pathname+window.location.search)
     window.scrollTo({top:0,behavior:'instant'})
   }
-  async function enter(login:Login,tourId?:string){
+  async function enter(login:Login,tourId?:string,restoring=false){
     setPending(login);setBusy(true);setMessage('')
     try{
       const token=login.accessToken
       const [tours,pois]=await Promise.all([api<Tour[]>(token,'tours'),api<Poi[]>(token,'pois')])
-      const target=tours.find(t=>t.tourId===tourId)??tours[0]
+      const requested=tours.find(t=>t.tourId===tourId)
+      if(tourId&&!requested&&!restoring)throw new RequestError(404,'Hành trình vừa ngừng mở. Vui lòng chọn tuyến khác.')
+      const target=requested??tours[0]
       if(!target)throw new RequestError(404,'Hiện chưa có hành trình nào đang mở.')
       const route=await api<Route>(token,'tours/'+target.tourId)
       if(!route.quests.length)throw new RequestError(502,'Danh sách điểm đang trống. Hãy thử lại.')
@@ -361,7 +378,7 @@ function App(){
     setBusy(true);setRestoreError(false);setMessage('')
     try{
       const saved=await auth('refresh')
-      if(saved)await enter(saved,sessionStorage.getItem('hq-tour')??undefined)
+      if(saved)await enter(saved,sessionStorage.getItem('hq-tour')??undefined,true)
     }catch(e){setRestoreError(true);setMessage(errorText(e))}
     finally{setBusy(false)}
   }

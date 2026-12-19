@@ -1,4 +1,4 @@
-package vn.hq.auth;
+package vn.hq.gateway.auth;
 
 import com.nimbusds.jose.*;
 import com.nimbusds.jose.crypto.MACSigner;

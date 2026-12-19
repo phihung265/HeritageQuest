@@ -1,0 +1,746 @@
+{
+  "info": {
+    "name": "HeritageQuest · Demo liên dịch vụ",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Dùng trên dữ liệu thử. Khai báo organizerJWT và touristJWT trong môi trường riêng. Chạy theo thứ tự với một tài khoản khách mới. Collection tạo tour đã xuất bản."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5180/api/v1"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 · POI Content",
+      "item": [
+        {
+          "name": "Tạo điểm",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/pois",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{organizerJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"poiId\": \"{{place}}\",\n  \"name\": \"Điểm thực hành\",\n  \"description\": \"Quan sát mái ngói.\",\n  \"latitude\": 21.0285866,\n  \"longitude\": 105.8358909,\n  \"geofenceRadius\": 50,\n  \"status\": \"ACTIVE\",\n  \"imageUrl\": \"/images/poi-001.jpg\",\n  \"story\": \"Tìm ô cửa tròn trên lầu gác.\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"place\",\"demo-\"+pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "const result = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ẩn điểm",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/pois/{{place}}?revision=1",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{organizerJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const result = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Khách không thấy điểm ẩn",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/pois/{{place}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{touristJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "const result = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Hiện lại và sửa",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/pois/{{place}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{organizerJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"poiId\": \"{{place}}\",\n  \"name\": \"Sân Khuê Văn Các\",\n  \"description\": \"Quan sát mái ngói.\",\n  \"latitude\": 21.0285866,\n  \"longitude\": 105.8358909,\n  \"geofenceRadius\": 50,\n  \"status\": \"ACTIVE\",\n  \"imageUrl\": \"/images/poi-001.jpg\",\n  \"story\": \"Tìm ô cửa tròn trên lầu gác.\",\n  \"revision\": 2,\n  \"hidden\": false\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const result = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bài đọc còn khóa",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/pois/{{place}}/content",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{touristJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "const result = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 · Tour & Quest",
+      "item": [
+        {
+          "name": "Tạo bản nháp trống",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/tours/admin",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{organizerJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Hành trình thực hành\",\n  \"quests\": []\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "const result = pm.response.json();",
+                  "pm.collectionVariables.set(\"trip\",result.data.tourId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Xóa bản nháp",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/tours/admin/{{trip}}?revision=1",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{organizerJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const result = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tạo tour",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/tours/admin",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{organizerJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Hành trình thực hành\",\n  \"quests\": [\n    {\n      \"poiId\": \"{{place}}\",\n      \"expectedPoints\": 50\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "const result = pm.response.json();",
+                  "pm.collectionVariables.set(\"trip\",result.data.tourId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sửa nhiệm vụ",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/tours/admin/{{trip}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{organizerJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Hành trình thực hành\",\n  \"quests\": [\n    {\n      \"poiId\": \"{{place}}\",\n      \"expectedPoints\": 42\n    }\n  ],\n  \"revision\": 1\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const result = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Liệt kê tour quản lý",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tours/admin",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{organizerJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const result = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Xuất bản",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/tours/admin/{{trip}}/publish?revision=2",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{organizerJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const result = pm.response.json();",
+                  "pm.collectionVariables.set(\"step\",result.data.quests[0].questId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tham gia",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/tours/{{trip}}/join",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{touristJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const result = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 · Check-in",
+      "item": [
+        {
+          "name": "Xác minh",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/checkin/verify",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{touristJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{visitKey}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tourId\": \"{{trip}}\",\n  \"questId\": \"{{step}}\",\n  \"latitude\": 21.0285866,\n  \"longitude\": 105.8358909,\n  \"accuracy\": 5,\n  \"capturedAt\": \"{{visitTime}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"visitTime\",new Date().toISOString());",
+                  "pm.collectionVariables.set(\"visitKey\",pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "const result = pm.response.json();",
+                  "pm.collectionVariables.set(\"receipt\",result.data.checkInId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Gửi lại cùng khóa",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/checkin/verify",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{touristJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{visitKey}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tourId\": \"{{trip}}\",\n  \"questId\": \"{{step}}\",\n  \"latitude\": 21.0285866,\n  \"longitude\": 105.8358909,\n  \"accuracy\": 5,\n  \"capturedAt\": \"{{visitTime}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "const result = pm.response.json();",
+                  "pm.test(\"Cùng biên nhận\",()=>pm.expect(result.data.checkInId).to.eql(pm.collectionVariables.get(\"receipt\")));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 · Progress sau đồng bộ",
+      "item": [
+        {
+          "name": "Tiến độ",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/progress/tours/{{trip}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{touristJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "setTimeout(()=>{},6000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const result = pm.response.json();",
+                  "pm.test(\"Hoàn thành\",()=>pm.expect(result.data.progressPercent).to.eql(100));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lịch sử",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/progress/history?tourId={{trip}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{touristJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const result = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Nội dung đã mở",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/progress/unlocked-content?tourId={{trip}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{touristJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const result = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đọc bài",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/pois/{{place}}/content",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{touristJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const result = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 · Reward",
+      "item": [
+        {
+          "name": "Điểm và huy hiệu",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/rewards/me",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{touristJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const result = pm.response.json();",
+                  "pm.test(\"Đủ 42 điểm trên tài khoản mới\",()=>pm.expect(result.data.totalPoints).to.eql(42));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Xếp hạng",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/rewards/tours/{{trip}}/leaderboard",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{touristJWT}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const result = pm.response.json();"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

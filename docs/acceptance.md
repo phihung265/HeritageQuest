@@ -1,0 +1,97 @@
+# Đối chiếu yêu cầu và kế hoạch kiểm thử
+
+Bản rà soát ngày 19/12/2026 dựa trên tài liệu **Phân công công việc – HeritageQuest** của nhóm 4, mục 2–8, và [hợp đồng API v1](API_CONTRACT_V1.md). Chưa có đề bài, thang điểm chính thức hoặc bản Master Prompt để xác nhận các yêu cầu bổ sung của giảng viên. Lịch nhóm đề xuất đóng băng mã ngày 18/12 và hoàn thành khoảng 23/12. Nhánh bổ sung cần được nhóm rà soát trước khi gộp.
+
+## Phạm vi bàn giao
+
+| Phụ trách theo phân công | Phần đã có và đã bổ sung | Bằng chứng |
+|---|---|---|
+| Kim Hải Long | POI, tọa độ, khu vực check-in, bài đọc, ảnh đại diện, quản lý và ẩn điểm | [Mã POI](../catalog/src/main/java/vn/hq/catalog/poi), [dữ liệu](catalog.md), [giao diện](../web/src/PoiEditor.tsx), T02–T03 |
+| Nguyễn Quang Huy | Tour, nhiệm vụ có thứ tự, bản nháp, phát hành, tham gia và xác minh | [Mã Tour](../catalog/src/main/java/vn/hq/catalog/tour), [giao diện](../web/src/TourEditor.tsx), T04–T06 |
+| Hoàng Nguyễn Phi Hùng | Gateway, JWT, bảy điều kiện check-in, Haversine, bản đồ, chống ghi trùng và thử lại | [Gateway](../gateway), [Check-in](../checkin), [web](../web/src/main.tsx), T01, T06–T08, T11 |
+| Đào Danh Huy | Tiến độ, phần trăm, thư viện bài đọc, lịch sử và hàng đợi thưởng | [Progress](../progress), T05, T09–T11 |
+| Hoàng Tùng Lâm | Giao dịch, điểm, ba huy hiệu, quản trị và xếp hạng theo tour | [Reward](../reward-service), [giao diện](../web/src/RewardPanel.tsx), T09–T12 |
+
+Hai dịch vụ POI và Tour có thư mục Java riêng, cùng dùng một module Maven catalog và hai profile Compose. Mỗi container có cấu hình và database riêng. Tour-101 và tour-102 là hai tuyến chính có 4 và 3 chặng. Tour-103 là tuyến bổ sung 2 chặng, giữ cho dữ liệu cũ. Bốn điểm Văn Miếu có tham chiếu bản đồ. Chưa có biên bản đo GPS ngoài thực địa.
+
+## Tài liệu chung
+
+- [Tổng quan, SRS, quy trình nghiệp vụ, sơ đồ ca sử dụng và hoạt động](requirements.md)
+- [Sơ đồ trình tự, kiến trúc SOA, thành phần và triển khai](architecture.md)
+- [ERD của từng dịch vụ](data-model.md)
+- [Cài đặt và sử dụng theo vai trò, năm OpenAPI và Postman](guide.md)
+- [Slide báo cáo nhóm](HeritageQuest.pptx) và [kịch bản demo](demo.md)
+
+## Kế hoạch
+
+**Mục tiêu** là kiểm chứng hành trình xuyên năm dịch vụ, quyền truy cập và khả năng phục hồi sau lỗi. Chạy test Java trong từng module khi build Docker, sau đó kiểm thử qua API trên SQL Server và thao tác trên trình duyệt. Dùng PowerShell 7, Docker Compose, dữ liệu mẫu nguyên trạng và tài khoản mới cho từng ca. Tách hai môi trường thử với dịch vụ thật và dịch vụ giả lập. Không dùng lệnh ngắt dịch vụ trên bản demo chung.
+
+**Điều kiện đạt** gồm build thành công, không có test Java thất bại, không lộ bài đọc, không ghi trùng khi thử lại, tiến độ và điểm khớp dữ liệu mẫu. Khi lỗi, ghi lại mã HTTP, mã lỗi nghiệp vụ và mã check-in, đối chiếu log dịch vụ liên quan, sửa và chạy lại ca cùng các ca liên quan. Không ghi JWT vào báo cáo.
+
+### Bộ thử tích hợp riêng
+
+Chạy bên dưới từ gốc repo. Mỗi lần chạy tạo dữ liệu thật trong project thử của Docker. Dùng tên project và cổng chưa dùng. Nếu đổi tên, thay tham số tương ứng khi xuất OpenAPI.
+
+```powershell
+./scripts/setup.ps1
+$env:HQ_WEB_PORT='15183'
+$stack=@('compose','-p','hq-course-test','-f','compose.yaml','-f','compose.progress.yaml','-f','compose.deploy.yaml','-f','compose.local-login.yaml','-f','compose.docs.yaml')
+docker @stack up -d --build
+docker @stack ps -a
+docker @stack logs --tail 10 gateway poi tour checkin progress reward-service
+```
+
+Chờ cả năm dịch vụ và Gateway báo Started. Nếu chỉ web sẵn sàng, lần gọi Progress sớm có thể trả 503. Trong cùng cửa sổ PowerShell, chạy
+
+```powershell
+$base='http://127.0.0.1:15183'
+./scripts/test-progress.ps1 -BaseUrl $base
+./scripts/test-poi-management.ps1 -BaseUrl $base
+./scripts/test-authoring.ps1 -BaseUrl $base
+./scripts/test-publish-delay.ps1 -Project hq-course-test
+./scripts/test-journey.ps1 -BaseUrl $base
+./scripts/export-openapi.ps1 -Project hq-course-test
+./scripts/test-reward-handoff.ps1 -Web -Project hq-course-test -Recovery
+```
+
+Bài thử `test-publish-delay.ps1` lần lượt giữ khóa trên bảng POI và Progress 6 giây. Chỉ dùng project thử có tên dạng `hq-…-test` và không chạy đồng thời với các bài thử khác.
+
+Lệnh cuối chủ động dừng và khởi động Reward trong project thử. Chờ tối đa một chu kỳ quét khoảng năm phút và thời gian dịch vụ khởi động lại. Sau khi chạy xong cả phần giao diện bên dưới, chạy `docker @stack down` rồi `Remove-Item Env:HQ_WEB_PORT` nếu đã đặt biến cho riêng cửa sổ này. Lệnh down giữ volume. Các ca mất phản hồi và hết lượt dùng [cấu hình giả lập riêng](../README.md).
+
+### Kiểm thử giao diện
+
+Cần Node.js, Chrome, PowerShell 7 và Playwright. Dùng project thử đã sẵn sàng với đăng nhập khách và GPS giả lập. Script tạo tài khoản dùng một lần, một POI, một tour và một huy hiệu tắt. Chạy từ thư mục gốc và giữ nguyên ba huy hiệu mẫu.
+
+```powershell
+$qa=Join-Path $env:TEMP 'heritagequest-browser'
+npm install --prefix $qa --no-audit --no-fund playwright@1.62.1
+$env:NODE_PATH=Join-Path $qa 'node_modules'
+node scripts/test-web.cjs http://127.0.0.1:15183
+```
+
+## Ca kiểm thử và kết quả ngày 19/12/2026
+
+| Mã | Yêu cầu | Dữ liệu và thao tác | Kết quả quan sát |
+|---|---|---|---|
+| T01 | F05, F08 | test-gateway qua test-progress, bỏ JWT, JWT sai, ORGANIZER và header giả | 401, 401, 403. Khách hợp lệ ghi vào đúng tài khoản. |
+| T02 | F01 | test-poi-management, nhập Unicode, tọa độ sai, trùng mã, sửa chéo và bản cũ | Lưu được Unicode, từ chối đầu vào sai, 403 khi sửa chéo, 409 khi xung đột. |
+| T03 | F01–F02 | test-authoring, tạo POI với ảnh và bài đọc, ẩn rồi hiện lại | Khách thấy ảnh, bài đọc khóa trả 403, điểm ẩn trả 404 và biến mất khỏi danh sách. |
+| T04 | F03 | test-authoring, xóa nháp, lưu chặng trùng, sửa sai chủ, đổi thứ tự và gửi bản cũ | Nháp xóa rời danh sách, từ chối 422, 403, 409 tương ứng. Giữ đúng thứ tự mới. |
+| T05 | F03–F04, F06 | Xuất bản khi POI bị ẩn, sau đó khôi phục rồi thử lại | Lần đầu 422. Tour mới chạy đủ 0%, 50%, 100%, hai bài đọc và 25 điểm. |
+| T06 | F04–F05 | test-journey, chưa tham gia, tham gia hai lần, bỏ chặng, GPS ngoài vùng | 403, ghi danh một lần, 422 sai thứ tự và 422 ngoài vùng. |
+| T07 | F05 | test_checkin.py, hai yêu cầu đồng thời, thay payload, phát lại lỗi | Cùng biên nhận 201, 409 khi đổi dữ liệu, lỗi 422 phát lại nguyên trạng. |
+| T08 | F05–F06 | test-recovery và tùy chọn -LostReply, test-progress-lease | Cả hai lần gián đoạn đồng bộ sau hai lần gửi, chỉ một biên nhận. Hết lượt chuyển REVIEW. |
+| T09 | F02, F06–F07 | test-journey, lần lượt đi hết ba tour và phát lại từng check-in | 9 chặng, 12 lượt mở khóa, điểm tích lũy 180, 320, 410 và 3 huy hiệu. Tài khoản khác không đọc được. |
+| T10 | F06–F07 | test-reward-handoff -Recovery | Có REWARD_FAILED khi Reward dừng, sau đó REWARD_GRANTED và đúng 50 điểm. |
+| T11 | F01–F07 | Newman chạy collection tích hợp theo thứ tự, khách mới | Đạt 23 điều kiện trong 20 yêu cầu, tour một chặng nhận 42 điểm. |
+| T12 | F03–F06, F08 | Chrome tự động, khung nhìn 390 × 844 và 1366 × 850, thử localhost và 127.0.0.1 | Khách xem ảnh, check-in, thấy 25% và thư viện. ADMIN tạo, ẩn, hiện lại POI, đổi thứ tự, xuất bản, chọn tour mới và tạo huy hiệu tắt. Không tràn ngang trong các bước thử. |
+| T13 | F03–F04, F06 | test-publish-delay, làm chậm POI rồi Progress 6 giây | Mỗi lần gọi xuất bản trả 200, một lần đổi trạng thái, đúng hai quy tắc khác nhau. |
+| T14 | F03–F04 | test-authoring, danh sách nhiệm vụ và tour đã tham gia | Ẩn nháp, giữ thứ tự, chỉ hiện đúng thành viên. |
+
+**Kết quả build** gồm 87 test Java đạt trong bản tích hợp, phân bố Gateway 9, Check-in 17, catalog 15, Progress 32, Reward 14. Bản Tour độc lập có thêm 19 test Java đạt. POI và Tour dùng chung bộ catalog nên chỉ tính một lần. Web qua TypeScript và Vite. Đã kiểm tra cấu trúc 5 bản OpenAPI và kết xuất 12 sơ đồ Mermaid bằng trình duyệt. Các ca trong bảng là kiểm thử bổ sung, không cộng vào số test Java.
+
+## Trước buổi báo cáo
+
+- Đối chiếu đề hoặc mẫu nộp của giảng viên nếu nhóm nhận được. Xác nhận hạn nộp và người duyệt PR. Nhóm cần thống nhất các API mở rộng trong [hướng dẫn](catalog.md).
+- Tập lần một với tài khoản khách mới và một bản nháp do người tổ chức tạo. Tập lần hai với kịch bản ngoài vùng, gửi lại và giải thích cách phục hồi. Chưa xác nhận nhóm đã tập đủ hai lần.
+- Kiểm tra thiết bị thật, quyền vị trí, mạng tải bản đồ và kết nối máy chiếu. Các ca GPS giả lập không thay thế việc đo tại di tích. Chưa kiểm thử tải lớn hay triển khai Internet công khai.

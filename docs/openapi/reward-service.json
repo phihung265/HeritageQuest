@@ -1,0 +1,658 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "HeritageQuest / reward-service",
+    "version": "v0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:5180",
+      "description": "Local web gateway (/api/v1 only)"
+    },
+    {
+      "url": "http://reward-service:8085",
+      "description": "Private Compose network"
+    }
+  ],
+  "paths": {
+    "/api/v1/rewards/admin/badges/{code}": {
+      "put": {
+        "tags": [
+          "reward-controller"
+        ],
+        "operationId": "updateBadge",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BadgeInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseBadgeView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "gatewayJWT": []
+          }
+        ]
+      }
+    },
+    "/internal/v1/rewards/grant": {
+      "post": {
+        "tags": [
+          "reward-controller"
+        ],
+        "summary": "Grant rewards for a verified quest",
+        "description": "Internal only. The first accepted request returns 201. An identical UUID v4 retry returns 200\nwith the original receipt. Key reuse with different data or a duplicate quest returns 409.\n",
+        "operationId": "grant",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "UUID v4, reused for retries",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Reward created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseGrantReceipt"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Previous receipt returned",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseGrantReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid key or body",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting key or duplicate reward",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rewards/admin/badges": {
+      "get": {
+        "tags": [
+          "reward-controller"
+        ],
+        "operationId": "badgeCatalog",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListBadgeView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "gatewayJWT": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "reward-controller"
+        ],
+        "operationId": "createBadge",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BadgeInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseBadgeView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "gatewayJWT": []
+          }
+        ]
+      }
+    },
+    "/api/v1/rewards/tours/{tourId}/leaderboard": {
+      "get": {
+        "tags": [
+          "reward-controller"
+        ],
+        "operationId": "leaderboard",
+        "parameters": [
+          {
+            "name": "tourId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 128,
+              "minLength": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListRankingEntry"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "gatewayJWT": []
+          }
+        ]
+      }
+    },
+    "/api/v1/rewards/ping": {
+      "get": {
+        "tags": [
+          "reward-controller"
+        ],
+        "operationId": "ping",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseMapStringString"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "gatewayJWT": []
+          }
+        ]
+      }
+    },
+    "/api/v1/rewards/me": {
+      "get": {
+        "tags": [
+          "reward-controller"
+        ],
+        "summary": "Current user's points and badges",
+        "description": "Gateway supplies X-User-Id.",
+        "operationId": "summary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseProgressRewardSummary"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "gatewayJWT": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BadgeInput": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "[A-Z][A-Z0-9_]{0,39}"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          },
+          "rule": {
+            "type": "string",
+            "enum": [
+              "QUEST_COUNT",
+              "TOUR_COMPLETED"
+            ]
+          },
+          "threshold": {
+            "type": "integer",
+            "format": "int32",
+            "exclusiveMinimum": 0
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "active",
+          "code",
+          "description",
+          "name",
+          "rule",
+          "threshold"
+        ]
+      },
+      "ApiResponseBadgeView": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "$ref": "#/components/schemas/BadgeView"
+          },
+          "message": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "BadgeView": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "rule": {
+            "type": "string",
+            "enum": [
+              "QUEST_COUNT",
+              "TOUR_COMPLETED"
+            ]
+          },
+          "threshold": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "GrantRequest": {
+        "type": "object",
+        "properties": {
+          "checkInId": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "userId": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 0
+          },
+          "tourId": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 0
+          },
+          "questId": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 0
+          },
+          "earnedPoints": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "isTourCompleted": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "checkInId",
+          "earnedPoints",
+          "isTourCompleted",
+          "questId",
+          "tourId",
+          "userId"
+        ]
+      },
+      "Detail": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "issue": {
+            "type": "string"
+          }
+        }
+      },
+      "ErrorBody": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Detail"
+            }
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "path": {
+            "type": "string"
+          }
+        }
+      },
+      "ErrorEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          }
+        }
+      },
+      "ApiResponseGrantReceipt": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "$ref": "#/components/schemas/GrantReceipt"
+          },
+          "message": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "GrantReceipt": {
+        "type": "object",
+        "properties": {
+          "transactionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "earnedPoints": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "awardedBadgeCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ApiResponseListRankingEntry": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RankingEntry"
+            }
+          },
+          "message": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RankingEntry": {
+        "type": "object",
+        "description": "Rank within one tour. Tied users share the same rank.",
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "points": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ApiResponseMapStringString": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "message": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ApiResponseProgressRewardSummary": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ProgressRewardSummary"
+          },
+          "message": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "EarnedBadge": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "awardedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ProgressRewardSummary": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "totalPoints": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "badges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EarnedBadge"
+            }
+          }
+        }
+      },
+      "ApiResponseListBadgeView": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BadgeView"
+            }
+          },
+          "message": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "gatewayJWT": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}

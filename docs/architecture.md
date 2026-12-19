@@ -46,7 +46,8 @@ flowchart LR
     G --> R[Reward]
     C -->|GET verify| T
     C -->|GET geofence| P
-    T -->|Kiểm tra thứ tự| H
+    T -->|Kiểm tra điểm khi xuất bản| P
+    T -->|Đăng ký chặng và kiểm tra tiến độ| H
     P -->|Kiểm tra quyền đọc| H
     C -->|POST check-in| H
     H -->|POST grant, gửi lại qua outbox| R
@@ -72,28 +73,54 @@ flowchart TD
     HTTP --> Remote[REST nội bộ]
 ```
 
-## Deployment · cấu hình demo đã triển khai
+## Deployment · bản web cục bộ
+
 ```mermaid
 flowchart LR
-    Browser[Trình duyệt] -->|localhost 5173| N[Nginx và bản build React]
-    Postman -->|localhost 8080| G[Gateway]
-    subgraph Net[Mạng Docker Compose]
-        N -->|/api/| G
-        G --> C[Check-in]
-        G --> P[POI Content]
-        C --> P
-        P --> S
-        G --> F[Tour fixture]
-        G --> H[progress-fixture]
-        G --> R[Reward]
-        R --> S
-        C --> F
-        C --> H
-        C --> S[SQL Server 2022]
-        Init[db-init] --> S
+    B[Trình duyệt hoặc Postman] -->|localhost 5180| N
+    subgraph Net[Mạng riêng Docker Compose]
+        N[Nginx và React] -->|/api/| G[Gateway 8080]
+        G --> C[Check-in 8080]
+        G --> P[POI 8081]
+        G --> T[Tour 8082]
+        G --> H[Progress 8083]
+        G --> R[Reward 8085]
+        C --> T & P & H
+        T --> P & H
+        P --> H
+        H --> R
+        C & T & P & H & R --> S[SQL Server 2022]
+        Init[db-init và progress-init] --> S
         S --- Vol[(Volume dữ liệu)]
-        H --- Receipt[(Volume receipt demo)]
     end
 ```
 
-Với `compose.progress.yaml`, Gateway và Check-in gọi Progress thật trên cổng nội bộ 8083. Progress ghi tiến độ và yêu cầu trao thưởng trong cùng transaction, rồi gửi yêu cầu đến Reward trên cổng 8085. Tour chạy tại tour:8082 và POI tại poi:8081. Bản triển khai web ghép thêm compose.deploy.yaml, chỉ công bố cổng web 5180 trên loopback và không cần fixture.
+Bản cục bộ ghép compose.yaml, compose.progress.yaml, compose.deploy.yaml và compose.local-login.yaml. Cổng 8080 của Gateway và Check-in thuộc hai container khác nhau. Mỗi dịch vụ chỉ mở kết nối tới database của mình. Các lời gọi nội bộ dùng DNS Docker. Bản HTTPS thêm Caddy, tắt đăng nhập khách. Cấu hình chỉ dùng compose.yaml dành cho thử lỗi có Tour và Progress giả lập.
+
+## Sequence · xuất bản tour
+
+```mermaid
+sequenceDiagram
+    actor A as Người tổ chức
+    participant T as Tour qua Gateway
+    participant P as POI
+    participant D as Progress
+    A->>T: Xuất bản kèm revision
+    T->>T: Khóa bản nháp và kiểm tra chủ sở hữu
+    T->>P: Lấy danh mục nhìn thấy với quyền du khách
+    alt Điểm không hợp lệ
+        T-->>A: 422 và giữ nháp
+    else Điểm hợp lệ
+        T->>D: PUT definition với mã chặng và nội dung
+        D->>D: Ghi tổng chặng và quy tắc mở khóa
+        alt Đã xác nhận
+            D-->>T: Trả số chặng
+            T->>T: Chuyển sang PUBLISHED và tăng revision
+            T-->>A: 200
+        else Chưa xác nhận
+            T-->>A: 503 và giữ nháp để gửi lại
+        end
+    end
+```
+
+Nếu mất phản hồi sau khi Progress ghi dữ liệu, lần xuất bản tiếp theo thay thế quy tắc của cùng tour khi tour chưa có tiến độ. Quy tắc đã ghi cho một bản nháp bị bỏ sau lỗi mạng có thể còn trong Progress, nhưng du khách không thể tham gia tour nháp.

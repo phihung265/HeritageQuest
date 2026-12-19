@@ -19,7 +19,25 @@ CREATE TABLE dbo.Pois (
 );
 GRANT SELECT, INSERT, UPDATE ON dbo.Pois TO hq_poi;
 GO
--- Demo coordinates. Never overwrite edits on a subsequent deployment.
+-- Keep reads on the new tables. The two original columns are migration sources only.
+IF COL_LENGTH('dbo.Pois','hidden') IS NULL ALTER TABLE dbo.Pois ADD hidden bit NOT NULL DEFAULT 0;
+IF OBJECT_ID('dbo.POIContents') IS NULL
+CREATE TABLE dbo.POIContents (
+    poiId varchar(64) COLLATE Latin1_General_100_BIN2 PRIMARY KEY REFERENCES dbo.Pois,
+    contentId varchar(64) COLLATE Latin1_General_100_BIN2 NOT NULL UNIQUE,
+    story nvarchar(3000) NOT NULL
+);
+IF OBJECT_ID('dbo.POIImages') IS NULL
+CREATE TABLE dbo.POIImages (
+    poiId varchar(64) COLLATE Latin1_General_100_BIN2 PRIMARY KEY REFERENCES dbo.Pois,
+    imageUrl nvarchar(1000) NOT NULL
+);
+GRANT SELECT,INSERT,UPDATE ON dbo.POIContents TO hq_poi;
+GRANT SELECT,INSERT,UPDATE,DELETE ON dbo.POIImages TO hq_poi;
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID('dbo.Pois') AND name='IX_pois_visible')
+    CREATE INDEX IX_pois_visible ON dbo.Pois(hidden,status) INCLUDE (name);
+GO
 INSERT dbo.Pois(poiId,ownerId,name,description,latitude,longitude,geofenceRadius,status,contentId,story)
 SELECT id,'hq-curator',title,intro,lat,lon,50,state,content,story
 FROM (VALUES
@@ -35,4 +53,24 @@ FROM (VALUES
  ('poi-maintenance',N'Điểm bảo trì',N'Tạm dừng đón khách.',21.0278,105.8355,'INACTIVE',NULL,NULL)
 ) s(id,title,intro,lat,lon,state,content,story)
 WHERE NOT EXISTS(SELECT 1 FROM dbo.Pois p WHERE p.poiId=s.id COLLATE Latin1_General_100_BIN2);
+GO
+-- Move only untouched demo coordinates to OpenStreetMap reference points.
+UPDATE p SET latitude=s.lat, longitude=s.lon
+FROM dbo.Pois p JOIN (VALUES
+ ('poi-001',21.0278,105.8355,21.0285866,105.8358909),
+ ('poi-002',21.0281,105.8352,21.0287027,105.8361855),
+ ('poi-003',21.0268,105.8356,21.0276318,105.8355102),
+ ('poi-004',21.0293,105.8353,21.0296363,105.8361363)
+) s(id,oldLat,oldLon,lat,lon) ON s.id COLLATE Latin1_General_100_BIN2=p.poiId
+WHERE p.revision=1 AND p.ownerId='hq-curator' AND p.latitude=s.oldLat AND p.longitude=s.oldLon;
+INSERT dbo.POIContents(poiId,contentId,story)
+SELECT p.poiId,p.contentId,p.story FROM dbo.Pois p
+WHERE p.contentId IS NOT NULL AND p.story IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM dbo.POIContents c WHERE c.poiId=p.poiId);
+GO
+INSERT dbo.POIImages(poiId,imageUrl)
+SELECT p.poiId,'/images/'+p.poiId+'.jpg' FROM dbo.Pois p
+WHERE p.revision=1 AND p.ownerId='hq-curator'
+  AND p.poiId IN ('poi-001','poi-002','poi-003','poi-004','poi-011','poi-012','poi-021')
+  AND NOT EXISTS (SELECT 1 FROM dbo.POIImages i WHERE i.poiId=p.poiId);
 GO

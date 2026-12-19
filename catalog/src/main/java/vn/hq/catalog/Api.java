@@ -9,16 +9,16 @@ import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.annotation.*;
 
 @RestControllerAdvice
-class Api {
-    static final String ID = "[A-Za-z0-9_-]{1,64}";
-    static String user(HttpServletRequest request) {
+public class Api {
+    public static final String ID = "[A-Za-z0-9_-]{1,64}";
+    public static String user(HttpServletRequest request) {
         String user = request.getHeader("X-User-Id");
         if (user == null || !user.matches("[A-Za-z0-9_-]{1,128}"))
             throw new Fault(401, "UNAUTHORIZED", "Bạn cần đăng nhập.");
         return user;
     }
 
-    static Map<String,Object> ok(Object data) {
+    public static Map<String,Object> ok(Object data) {
         return Map.of("success", true, "data", data, "message", "Thao tác thành công.", "timestamp", Instant.now());
     }
 
@@ -37,15 +37,5 @@ class Api {
         return ResponseEntity.status(fault.status).body(Map.of("success", false, "error",
                 Map.of("code", fault.code, "message", fault.getMessage(), "details", List.of(),
                         "timestamp", Instant.now(), "path", request.getRequestURI())));
-    }
-}
-
-class Fault extends RuntimeException {
-    final int status;
-    final String code;
-    Fault(int status, String code, String message) {
-        super(message);
-        this.status = status;
-        this.code = code;
     }
 }

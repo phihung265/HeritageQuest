@@ -46,7 +46,10 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -293,6 +296,43 @@ public class ProgressService {
     // ------------------------------------------------------------------
     // Cấu hình số lượng quest của tour (Tour Service gọi khi quest thay đổi)
     // ------------------------------------------------------------------
+
+    @Transactional
+    public void defineTour(String tourId, int revision, Map<String,String> content) {
+        TourQuestCount count = tourQuestCountRepository.lockDefinition(tourId).orElseGet(TourQuestCount::new);
+        Integer saved = count.getDefinitionRevision();
+        if (saved != null && saved >= revision) {
+            if (saved == revision && count.getTotalQuests() == content.size()) {
+                // POI content can change between two manual attempts on the same draft.
+                var rules = contentUnlockRuleRepository.findByTourIdAndTriggerType(tourId, TriggerType.QUEST_COMPLETED);
+                var expected = new HashMap<>(content);
+                expected.values().removeIf(Objects::isNull);
+                var actual = new HashMap<String,String>();
+                for (var rule : rules) actual.put(rule.getQuestId(), rule.getContentId());
+                if (rules.size() == expected.size() && actual.equals(expected)) return;
+            }
+            throw new BusinessException("STALE_DEFINITION", org.springframework.http.HttpStatus.CONFLICT,
+                    "Phiên bản cấu hình hành trình không khớp.");
+        }
+        if (!userTourProgressRepository.findByTourId(tourId).isEmpty())
+            throw new BusinessException("TOUR_IN_USE", org.springframework.http.HttpStatus.CONFLICT,
+                    "Hành trình đã có tiến độ.");
+        count.setTourId(tourId);
+        count.setTotalQuests(content.size());
+        count.setDefinitionRevision(revision);
+        tourQuestCountRepository.save(count);
+        // Only a newer draft can replace the rules. The count and all rules commit together.
+        contentUnlockRuleRepository.deleteByTourId(tourId);
+        content.forEach((questId,contentId) -> {
+            if (contentId == null) return;
+            ContentUnlockRule rule = new ContentUnlockRule();
+            rule.setTourId(tourId);
+            rule.setQuestId(questId);
+            rule.setContentId(contentId);
+            rule.setTriggerType(TriggerType.QUEST_COMPLETED);
+            contentUnlockRuleRepository.save(rule);
+        });
+    }
 
     @Transactional
     public int setQuestCount(String tourId, int totalQuests) {

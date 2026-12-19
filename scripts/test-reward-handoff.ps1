@@ -1,8 +1,8 @@
-param([switch]$Recovery, [switch]$Web)
+param([switch]$Recovery, [switch]$Web,[string]$Project='heritagequest-web')
 $ErrorActionPreference = 'Stop'
 $compose = @('compose','-f','compose.yaml','-f','compose.progress.yaml')
 if ($Web) {
-    $compose += @('-p','heritagequest-web','-f','compose.deploy.yaml')
+    $compose += @('-p',$Project,'-f','compose.deploy.yaml')
     $address = docker @compose port web 80
 } else {
     $address = docker @compose port gateway 8080

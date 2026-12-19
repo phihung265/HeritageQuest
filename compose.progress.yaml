@@ -6,6 +6,7 @@ services:
         condition: service_completed_successfully
     environment:
       SPRING_PROFILES_ACTIVE: tour
+      POI_URL: ${POI_URL:-http://poi:8081}
       DB_PASSWORD: ${TOUR_DB_PASSWORD:?run scripts/setup.ps1}
       PROGRESS_URL: http://progress:8083
   poi:

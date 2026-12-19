@@ -8,7 +8,7 @@ from urllib.request import Request, urlopen
 
 user = str(uuid.uuid4())
 key = str(uuid.uuid4())
-visit = dict(tourId="tour-101", questId="quest-201", latitude=21.0278, longitude=105.8355,
+visit = dict(tourId="tour-101", questId="quest-201", latitude=21.0285866, longitude=105.8358909,
              accuracy=5, capturedAt=datetime.now(timezone.utc).isoformat())
 
 def submit(k, payload):

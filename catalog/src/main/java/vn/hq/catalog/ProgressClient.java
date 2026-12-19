@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.*;
 
 @Component
-class ProgressClient {
+public class ProgressClient {
     private final RestClient client;
 
     ProgressClient(@Value("${PROGRESS_URL}") String url) {
@@ -38,7 +38,7 @@ class ProgressClient {
         return new Fault(502, "INVALID_PROGRESS", "Phản hồi tiến độ không hợp lệ.");
     }
 
-    Set<String> completed(String user, String tourId) {
+    public Set<String> completed(String user, String tourId) {
         var data = read("/tours/" + tourId, user);
         if (data == null) return Set.of();
         if (!tourId.equals(data.path("tourId").asText()) || !data.path("quests").isArray()) throw invalid();
@@ -48,7 +48,7 @@ class ProgressClient {
         return ids;
     }
 
-    boolean unlocked(String user, String contentId) {
+    public boolean unlocked(String user, String contentId) {
         var items = read("/unlocked-content", user);
         if (!items.isArray()) throw invalid();
         for (var item : items)

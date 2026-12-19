@@ -4,7 +4,7 @@ Add-Type -AssemblyName System.Net.Http
 $http=[Net.Http.HttpClient]::new()
 $token=& "$PSScriptRoot/token.ps1" -UserId $UserId
 $key=[Guid]::NewGuid().ToString()
-$payload=@{tourId='tour-101';questId='quest-201';latitude=21.0278;longitude=105.8355;accuracy=4;capturedAt=[DateTimeOffset]::UtcNow.ToString('o')} | ConvertTo-Json
+$payload=@{tourId='tour-101';questId='quest-201';latitude=21.0285866;longitude=105.8358909;accuracy=4;capturedAt=[DateTimeOffset]::UtcNow.ToString('o')} | ConvertTo-Json
 function Send-Visit($jwt,$body,$expected) {
     $request=[Net.Http.HttpRequestMessage]::new([Net.Http.HttpMethod]::Post,"$BaseUrl/api/v1/checkin/verify")
     if ($jwt) { $request.Headers.Add('Authorization',"Bearer $jwt") }

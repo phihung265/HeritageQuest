@@ -28,8 +28,19 @@ public class TourQuestCount {
     @Column(name = "total_quests", nullable = false)
     private int totalQuests;
 
+    @Column(name = "definition_revision")
+    private Integer definitionRevision;
+
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    public Integer getDefinitionRevision() {
+        return definitionRevision;
+    }
+
+    public void setDefinitionRevision(Integer definitionRevision) {
+        this.definitionRevision = definitionRevision;
+    }
 
     @PrePersist
     protected void onCreate() {

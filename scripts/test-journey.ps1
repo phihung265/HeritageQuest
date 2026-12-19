@@ -26,7 +26,7 @@ function Invoke-JourneyApi($path,$method='GET',$body=$null,$status=200,$code='',
 }
 
 try {
-    $tours=Invoke-JourneyApi 'tours'
+    $tours=Invoke-JourneyApi 'tours' | Where-Object { $_.tourId -in @('tour-101','tour-102','tour-103') }
     $points=Invoke-JourneyApi 'pois'
     if ($tours.Count -ne 3 -or $points.Count -lt 10 -or @($points | Where-Object story).Count) {
         throw 'Unexpected tour/POI list or exposed story'

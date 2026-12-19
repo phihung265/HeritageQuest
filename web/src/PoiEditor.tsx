@@ -27,7 +27,8 @@ export function PoiEditor({token,pois,onChange}:Props) {
       poiId:form.get('poiId'), name:form.get('name'), description:form.get('description'),
       latitude:Number(form.get('latitude')), longitude:Number(form.get('longitude')),
       geofenceRadius:Number(form.get('geofenceRadius')), status:form.get('status'),
-      revision:current?.revision, story:form.get('story')??undefined
+      revision:current?.revision, story:form.get('story')||undefined,
+      imageUrl:form.get('imageUrl'),hidden:form.has('hidden')
     }
     setBusy(true)
     try{
@@ -49,8 +50,8 @@ export function PoiEditor({token,pois,onChange}:Props) {
         <div className="point-list">
           {visible.map(p=><button key={p.poiId} disabled={busy||!p.ownerId} aria-pressed={p.poiId===id}
             onClick={()=>{setId(p.poiId);setMessage('')}}>{p.name}
-            <small>{p.poiId} · {p.status==='ACTIVE'?'Đang mở':'Tạm đóng'}{!p.ownerId?' · Chỉ xem':''}</small></button>)}
-          {!visible.length&&<p>Không tìm thấy điểm phù hợp.</p>}
+            <small>{p.poiId} · {p.hidden?'Đã ẩn':p.status==='ACTIVE'?'Đang mở':'Tạm đóng'}{!p.ownerId?' · Chỉ xem':''}</small></button>)}
+          {!visible.length&&<p>Không tìm thấy điểm phù hợp</p>}
         </div>
         <button disabled={busy} onClick={()=>{setId('');setMessage('')}}>Thêm điểm</button>
         <button disabled={busy} className="quiet" onClick={refresh}>Tải lại</button>
@@ -58,18 +59,24 @@ export function PoiEditor({token,pois,onChange}:Props) {
       <form onSubmit={save} key={id+'-'+current?.revision}>
         <h3>{current?'Cập nhật '+current.name:'Điểm mới'}</h3>
         <fieldset disabled={busy}>
-          <label>Mã điểm<input name="poiId" required pattern="[A-Za-z0-9_\-]{1,64}" readOnly={!!current} defaultValue={id}/></label>
-          <label>Tên<input name="name" required maxLength={120} defaultValue={current?.name}/></label>
+          <div className="coordinates">
+            <label>Mã điểm<input name="poiId" required pattern="[A-Za-z0-9_\-]{1,64}" readOnly={!!current} defaultValue={id}/></label>
+            <label>Tên<input name="name" required maxLength={120} defaultValue={current?.name}/></label>
+          </div>
           <label>Giới thiệu<textarea name="description" required maxLength={1200} defaultValue={current?.description}/></label>
           <div className="coordinates">
             <label>Vĩ độ<input type="number" min="-90" max="90" step="any" required name="latitude" defaultValue={current?.latitude}/></label>
             <label>Kinh độ<input type="number" min="-180" max="180" step="any" required name="longitude" defaultValue={current?.longitude}/></label>
           </div>
-          <label>Bán kính (m)<input type="number" required min="1" max="5000" name="geofenceRadius" defaultValue={current?.geofenceRadius??50}/></label>
-          <label>Trạng thái<select name="status" defaultValue={current?.status??'ACTIVE'}>
-            <option value="ACTIVE">Đang mở</option><option value="INACTIVE">Tạm đóng</option>
-          </select></label>
-          {current?.contentId&&<label>Bài đọc sau khi mở khóa<textarea name="story" rows={5} required maxLength={3000} defaultValue={current.story}/></label>}
+          <div className="coordinates">
+            <label>Bán kính (m)<input type="number" required min="1" max="5000" name="geofenceRadius" defaultValue={current?.geofenceRadius??50}/></label>
+            <label>Trạng thái<select name="status" defaultValue={current?.status??'ACTIVE'}>
+              <option value="ACTIVE">Đang mở</option><option value="INACTIVE">Tạm đóng</option>
+            </select></label>
+          </div>
+          <label>Ảnh đại diện<input name="imageUrl" maxLength={1000} defaultValue={current?.imageUrl??''}/></label>
+          <label>Bài đọc sau khi mở khóa<textarea name="story" rows={4} required={!!current?.contentId} maxLength={3000} defaultValue={current?.story??''}/></label>
+          {current&&<label><input type="checkbox" name="hidden" defaultChecked={current.hidden}/> Ẩn điểm với du khách</label>}
           <button>Lưu điểm</button>
         </fieldset>
         <p role="status">{message}</p>

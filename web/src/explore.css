@@ -1,0 +1,129 @@
+.hero {position:relative;isolation:isolate;background:#fbf4e5}
+.painting {position:absolute;inset:0;z-index:-1;background:var(--page)}
+.painting img {
+  width:100%;height:100%;object-fit:cover;object-position:60% 48%;
+  mask-image:linear-gradient(black 84%,transparent);
+}
+.painting figcaption {position:absolute;left:74%;bottom:4%;transform:translateX(-50%)}
+.hotspot.quiet {background:var(--paper);padding:8px 12px;white-space:nowrap;box-shadow:var(--shadow)}
+.hero-inside {
+  display:flex;align-items:center;min-height:clamp(488px,41vw,704px);
+  padding-block:80px 104px;pointer-events:none;
+}
+.intro {pointer-events:auto;width:min(44%,492px);animation:rise .4s var(--ease)}
+.intro h1 {font-size:clamp(3.25rem,5.4vw,4.5rem);line-height:1.12;letter-spacing:-.028em}
+.invitation {font-size:1.125rem;line-height:1.65;margin-top:20px;text-wrap:pretty;max-width:456px}
+.hero-actions {display:flex;gap:12px;align-items:center;margin-top:32px;flex-wrap:wrap}
+.hero-actions .launch {width:auto;gap:16px}
+.hero-actions .how {min-height:48px;text-decoration:underline;text-underline-offset:4px;font-size:.9375rem}
+
+.explore-section {margin-top:80px}
+.destinations {margin-top:40px}
+.section-heading,.section-heading a {display:flex;align-items:center;gap:8px}
+.section-heading {justify-content:space-between}
+.section-heading a {font-size:.875rem;font-weight:500;min-height:44px;text-decoration:none;white-space:nowrap}
+.section-heading a:hover {text-decoration:underline}
+.journey-list,.overview {margin-top:24px}
+.overview {border-radius:16px}
+.journey-list {display:grid;grid-template-columns:1.12fr 1fr;gap:32px 48px}
+.postcard {
+  display:grid;grid-template-columns:36% 1fr auto;gap:20px;min-width:0;
+  color:var(--ink);text-align:left;padding:0;background:none;border:0;
+  position:relative;transform:none;
+}
+.postcard img {width:100%;height:100%;min-height:144px;object-fit:cover;border-radius:12px}
+.listing {display:grid;gap:8px}
+.postcard-title {font:500 clamp(1.25rem,1.8vw,1.5rem)/1.32 var(--serif);text-wrap:balance}
+.postcard svg,.route-meta {color:var(--muted)}
+.route-meta {font-size:.875rem;font-weight:400}
+.postcard:first-child {grid-row:span 2;grid-template-columns:1fr auto;grid-template-rows:1fr auto;gap:16px}
+.postcard:first-child img {grid-column:1/-1;height:clamp(224px,20vw,312px);object-position:center 45%}
+.postcard:first-child .postcard-title {font-size:1.75rem}
+.postcard:nth-child(3)::before {content:"";position:absolute;top:-16px;width:100%;border-top:1px solid var(--line)}
+.postcard:hover .postcard-title {color:var(--green);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.postcard svg {transition:transform var(--feedback)}
+.postcard:hover svg {transform:translate(2px,-2px)}
+
+body:has(dialog[open]) {overflow:hidden}
+.preview {
+  width:min(480px,100% - 32px);max-height:calc(100dvh - 32px);overflow:auto;
+  padding:0;border:0;border-radius:16px;color:var(--ink);background:var(--paper);
+  box-shadow:var(--shadow);overscroll-behavior:contain;
+}
+.preview[open] {animation:rise .32s var(--ease)}
+.preview::backdrop {background:rgb(0 0 0 / 40%)}
+.sheet {position:relative;padding:24px}
+.sheet .close {position:absolute;top:12px;right:12px;background:var(--paper)}
+.sheet h2 {font-size:1.75rem}
+.sheet .close+h2 {margin-right:40px}
+.preview-photo {width:calc(100% + 48px);height:192px;object-fit:cover;margin:-24px -24px 20px}
+.preview .route-meta {margin-bottom:4px}
+.trail {margin-block:24px}
+.trail li {position:relative;display:flex;align-items:center;gap:12px}
+.trail li:not(:last-child) {padding-bottom:16px}
+.trail li:not(:last-child)::before {
+  content:"";position:absolute;left:16px;top:32px;bottom:0;width:1px;background:var(--edge);
+}
+.guide li {align-items:start}
+.guide strong {line-height:32px}
+.guide p {font-size:.875rem}
+@media(max-width:1080px){
+  .journey-list {gap:32px}
+  .postcard {gap:16px}
+  .postcard:first-child .postcard-title {font-size:1.5rem}
+  .invitation {font-size:1rem}
+  .intro {width:46%}
+  .painting img {object-position:52% 48%}
+  .painting::before {content:"";position:absolute;z-index:1;inset:0 42% 0 0;pointer-events:none;
+    background:linear-gradient(90deg,transparent,#fcf4e39c 76%,transparent);
+    mask-image:linear-gradient(black 76%,transparent);
+  }
+}
+@media(max-width:880px){
+  .hero-inside {min-height:432px;padding-block:64px 80px}
+  .intro {width:50%}
+  .intro h1 {font-size:3rem}
+  .painting img {object-position:40% center;mask-image:linear-gradient(black 76%,transparent)}
+  .painting figcaption {left:80%}
+  .journey-list {gap:24px;grid-template-columns:1fr 1fr}
+  .postcard {gap:12px}
+  .postcard:nth-child(3)::before {top:-12px}
+  .postcard img {min-height:128px}
+  .postcard-title {font-size:1.125rem}
+  .hero-actions {gap:4px}
+}
+@media(max-width:740px){
+  .painting::before {display:none}
+  .hero {background:#fdf5e5}
+  .hero-inside {min-height:0;padding-block:48px 12px}
+  .intro {width:100%;max-width:460px}
+  .intro h1 {font-size:clamp(2.25rem,10.8vw,2.75rem);letter-spacing:-.02em}
+  .invitation {margin-top:16px;font-size:1rem}
+  .hero-actions {margin-top:24px;gap:8px}
+  .hero-actions .launch,.hero-actions .how {font-size:.875rem;gap:8px;padding-inline:12px}
+  .painting {position:relative;height:clamp(268px,72vw,368px);background:linear-gradient(#fdf5e5,var(--page))}
+  .painting img {object-position:100% center;mask-image:linear-gradient(transparent,black 16% 78%,transparent)}
+  .painting figcaption {left:auto;right:var(--gutter);bottom:8px;transform:none}
+  .hotspot.quiet {font-size:.8125rem;padding:4px 8px;min-height:40px}
+  .destinations {margin-top:24px}
+  .overview,.journey-list {margin-top:16px}
+  .overview {height:360px}
+  .journey-list {grid-template-columns:1fr;gap:32px}
+  .postcard {grid-template-columns:28% 1fr auto}
+  .postcard:first-child {gap:12px;grid-row:auto}
+  .postcard:first-child img {height:clamp(176px,52vw,288px)}
+  .postcard:first-child .postcard-title {font-size:1.25rem}
+  .postcard img {min-height:88px;max-height:120px;aspect-ratio:1.1}
+  .postcard:first-child img {max-height:none;aspect-ratio:auto}
+  .postcard:not(:first-child)::before {content:"";position:absolute;top:-16px;width:100%;border-top:1px solid var(--line)}
+  .route-meta,.section-heading a {font-size:.8125rem}
+  .section-heading h2 {font-size:1.375rem}
+  .sheet h2 {font-size:1.5rem}
+  .explore-section#ban-do {margin-top:48px}
+}
+@media(max-width:400px){
+  .section-heading a svg {display:none}
+  .section-heading h2 {font-size:1.25rem}
+  .hero-actions .how {padding-inline:8px}
+  .sheet .launch {font-size:.875rem;padding-inline:8px}
+}

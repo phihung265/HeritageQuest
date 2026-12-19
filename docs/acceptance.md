@@ -87,8 +87,10 @@ node scripts/test-web.cjs http://127.0.0.1:15183
 | T12 | F03–F06, F08 | Chrome tự động, khung nhìn 390 × 844 và 1366 × 850, thử localhost và 127.0.0.1 | Khách xem ảnh, check-in, thấy 25% và thư viện. ADMIN tạo, ẩn, hiện lại POI, đổi thứ tự, xuất bản, chọn tour mới và tạo huy hiệu tắt. Không tràn ngang trong các bước thử. |
 | T13 | F03–F04, F06 | test-publish-delay, làm chậm POI rồi Progress 6 giây | Mỗi lần gọi xuất bản trả 200, một lần đổi trạng thái, đúng hai quy tắc khác nhau. |
 | T14 | F03–F04 | test-authoring, danh sách nhiệm vụ và tour đã tham gia | Ẩn nháp, giữ thứ tự, chỉ hiện đúng thành viên. |
+| T15 | F03–F04, F06 | Gửi định nghĩa một chặng, gửi số chặng khác qua API cũ, sau đó gửi lại định nghĩa | Lần lượt trả 200, 409 VERSIONED_DEFINITION, 200. Tour chưa có phiên bản vẫn nhận số chặng. |
+| T16 | F03–F04 | Tour độc lập, thêm nhiệm vụ trùng thứ tự hoặc thiếu POI, gỡ xuất bản và đăng lại | Trả 409 khi trùng và 400 khi thiếu POI. Danh sách cá nhân ẩn bản nháp và tour lưu trữ, giữ tư cách thành viên khi xuất bản lại. |
 
-**Kết quả build** gồm 87 test Java đạt trong bản tích hợp, phân bố Gateway 9, Check-in 17, catalog 15, Progress 32, Reward 14. Bản Tour độc lập có thêm 19 test Java đạt. POI và Tour dùng chung bộ catalog nên chỉ tính một lần. Web qua TypeScript và Vite. Đã kiểm tra cấu trúc 5 bản OpenAPI và kết xuất 12 sơ đồ Mermaid bằng trình duyệt. Các ca trong bảng là kiểm thử bổ sung, không cộng vào số test Java.
+**Kết quả kiểm thử** gồm 89 test Java đạt trong bản tích hợp, phân bố Gateway 9, Check-in 17, catalog 15, Progress 34, Reward 14. Bản Tour độc lập có thêm 23 test Java đạt. POI và Tour dùng chung bộ catalog nên chỉ tính một lần. Web qua TypeScript và Vite. Đã kiểm tra cấu trúc 5 bản OpenAPI và kết xuất 12 sơ đồ Mermaid bằng trình duyệt. Các ca trong bảng là kiểm thử bổ sung, không cộng vào số test Java.
 
 ## Trước buổi báo cáo
 

@@ -325,7 +325,7 @@ function Journey({session,logout}:{session:Session;logout:()=>void}){
         })}</ul>
       </section>}
       {editor&&<PoiEditor token={token} pois={pois} onChange={setPois}/>}
-      {editor&&<TourEditor token={token} pois={pois} onPublish={t=>setTours(old=>[...old,t])}/>}
+      {editor&&<TourEditor token={token} pois={pois} onPublish={t=>setTours(old=>[...old.filter(o=>o.tourId!==t.tourId),t])}/>}
       <RewardPanel token={token} tourId={route.tourId} fixture={route.fixture}/>
     </main>
     <Footer/>

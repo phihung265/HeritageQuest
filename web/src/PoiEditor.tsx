@@ -4,17 +4,34 @@ import {api,errorText,type Poi} from './catalog'
 type Props = {token:string; pois:Poi[]; onChange:(pois:Poi[])=>void}
 
 export function PoiEditor({token,pois,onChange}:Props) {
-  const [id,setId]=useState('')
+  // Keep the revision that populated the form, even if switching tours refreshes the list.
+  const [current,setCurrent]=useState<Poi>()
+  const id=current?.poiId??''
   const [busy,setBusy]=useState(false)
   const [message,setMessage]=useState('')
   const [query,setQuery]=useState('')
-  const current=pois.find(p=>p.poiId===id)
+  const [dirty,setDirty]=useState(false)
+  const [formVersion,setFormVersion]=useState(0)
   const visible=pois.filter(p=>(p.name+' '+p.poiId).toLocaleLowerCase('vi').includes(query.trim().toLocaleLowerCase('vi')))
 
+  function discard(){return !dirty||window.confirm('Bỏ thay đổi chưa lưu của điểm tham quan?')}
+  function select(point?:Poi){
+    if(!discard())return
+    setCurrent(point)
+    setDirty(false)
+    setMessage('')
+    setFormVersion(v=>v+1)
+  }
+
   async function refresh(){
+    if(!discard())return
     setBusy(true)
     try {
-      onChange(await api<Poi[]>(token,'pois'))
+      const items=await api<Poi[]>(token,'pois')
+      onChange(items)
+      setCurrent(items.find(p=>p.poiId===id))
+      setFormVersion(v=>v+1)
+      setDirty(false)
       setMessage('Đã tải lại danh sách.')
     }catch(e){setMessage(errorText(e))}
     finally {setBusy(false)}
@@ -36,7 +53,8 @@ export function PoiEditor({token,pois,onChange}:Props) {
         method:current?'PUT':'POST',body:JSON.stringify(draft)
       })
       onChange([...pois.filter(p=>p.poiId!==saved.poiId),saved].sort((a,b)=>a.poiId.localeCompare(b.poiId)))
-      setId(saved.poiId)
+      setCurrent(saved)
+      setDirty(false)
       setMessage('Đã lưu '+saved.name+'.')
     } catch(e){setMessage(errorText(e))}
     finally {setBusy(false)}
@@ -49,14 +67,14 @@ export function PoiEditor({token,pois,onChange}:Props) {
         <label>Tìm theo tên hoặc mã<input type="search" value={query} onChange={e=>setQuery(e.target.value)}/></label>
         <div className="point-list">
           {visible.map(p=><button key={p.poiId} disabled={busy||!p.ownerId} aria-pressed={p.poiId===id}
-            onClick={()=>{setId(p.poiId);setMessage('')}}>{p.name}
+            onClick={()=>select(p)}>{p.name}
             <small>{p.poiId} · {p.hidden?'Đã ẩn':p.status==='ACTIVE'?'Đang mở':'Tạm đóng'}{!p.ownerId?' · Chỉ xem':''}</small></button>)}
           {!visible.length&&<p>Không tìm thấy điểm phù hợp</p>}
         </div>
-        <button disabled={busy} onClick={()=>{setId('');setMessage('')}}>Thêm điểm</button>
+        <button disabled={busy} onClick={()=>select()}>Thêm điểm</button>
         <button disabled={busy} className="quiet" onClick={refresh}>Tải lại</button>
       </div>
-      <form onSubmit={save} key={id+'-'+current?.revision}>
+      <form onSubmit={save} onChange={()=>setDirty(true)} key={id+'-'+current?.revision+'-'+formVersion}>
         <h3>{current?'Cập nhật '+current.name:'Điểm mới'}</h3>
         <fieldset disabled={busy}>
           <div className="coordinates">

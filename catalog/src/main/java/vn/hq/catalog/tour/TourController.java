@@ -121,7 +121,7 @@ public class TourController {
                 .orElseThrow(() -> new Fault(404,"NOT_FOUND","Không tìm thấy nhiệm vụ trong hành trình."));
         if (!joined(tour,userId)) throw new Fault(403,"NOT_PARTICIPANT","Bạn chưa tham gia hành trình.");
         if (!target.active) throw new Fault(422,"INVALID_QUEST","Nhiệm vụ tạm ngừng.");
-        checkOrder(items,target,progress.completed(userId,tour));
+        checkOrder(items,target,progress.completedForVerification(userId,tour));
         return ok(Map.of("tourId",tour,"questId",quest,"poiId",target.poiId,"userId",userId,
                 "isParticipant",true,"questOrder",target.questOrder,"isActive",true,"expectedPoints",target.expectedPoints));
     }

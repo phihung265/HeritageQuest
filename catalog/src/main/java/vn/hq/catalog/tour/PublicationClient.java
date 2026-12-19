@@ -69,8 +69,9 @@ final class PublicationClient {
             JsonNode data = call("Progress", client -> client.put()
                     .uri(progressUrl + "/internal/v1/progress/tours/{id}/definition", id)
                     .body(payload).retrieve().body(JsonNode.class));
-            if (!id.equals(data.path("tourId").asText()) || data.path("revision").asInt() != revision
-                    || data.path("totalQuests").asInt() != stages.size()) {
+            if (!id.equals(data.path("tourId").textValue()) || !data.path("revision").isInt()
+                    || data.path("revision").intValue() != revision || !data.path("totalQuests").isInt()
+                    || data.path("totalQuests").intValue() != stages.size()) {
                 throw invalid("Progress", "definition mismatch");
             }
         }
@@ -84,7 +85,8 @@ final class PublicationClient {
                 factory.setReadTimeout(Duration.ofNanos(Math.min(remaining, attemptLimit.toNanos())));
                 try {
                     JsonNode body = request.apply(RestClient.builder().requestFactory(factory).build());
-                    if (body == null || !body.path("success").asBoolean() || !body.hasNonNull("data")) {
+                    if (body == null || !body.path("success").isBoolean() || !body.path("success").booleanValue()
+                            || !body.hasNonNull("data")) {
                         throw invalid(service, "invalid envelope");
                     }
                     return body.get("data");

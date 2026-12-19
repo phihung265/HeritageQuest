@@ -21,13 +21,17 @@ export async function api<T>(token:string, path:string, init:RequestInit={}):Pro
   const signal=init.signal && AbortSignal.any ? AbortSignal.any([init.signal,timeout]) : timeout
   const response = await fetch('/api/v1/'+path, {...init,headers,cache:'no-store',signal})
   const result = await response.json().catch(()=>null)
-  if(!response.ok || !result) {
+  if(!response.ok) {
     const issue = result?.error
     const message = response.status===401?'Phiên không hợp lệ hoặc đã hết hạn. Hãy đăng nhập lại.':
       issue?.message??'Dịch vụ chưa sẵn sàng. Vui lòng thử lại.'
     throw new RequestError(response.status,message,issue?.code)
   }
-  return result.data??result
+  if(path==='demo/session'&&typeof result?.accessToken==='string'&&result.accessToken)return result
+  if(result?.success!==true||result.data==null) {
+    throw new RequestError(502,'Phản hồi máy chủ không hợp lệ. Hãy thử lại.')
+  }
+  return result.data
 }
 
 export function errorText(e:unknown) {

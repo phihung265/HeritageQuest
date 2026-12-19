@@ -1,5 +1,5 @@
 #Requires -Version 7.0
-# Disposable local stack only. This deliberately blocks one table for six seconds.
+# Disposable local stack only. This deliberately holds SQL locks for 3–6 seconds.
 param([Parameter(Mandatory)][ValidatePattern('^hq-[a-z0-9-]+-test$')][string]$Project)
 $ErrorActionPreference='Stop'
 $dc=@('compose','-p',$Project,'-f','compose.yaml','-f','compose.progress.yaml','-f','compose.deploy.yaml')
@@ -36,3 +36,19 @@ IF (SELECT COUNT(*) FROM dbo.content_unlock_rules WHERE tour_id='$id') <> 2
     if ($LASTEXITCODE) { throw 'Incorrect saved rules' }
     Write-Host "PASS $table, ${ms}ms, one publication, two distinct rules"
 }
+
+# The existing member must see the same progress even after a slow Progress read.
+$member=@{Authorization='Bearer '+(& "$PSScriptRoot/token.ps1" -UserId 'usr-888')}
+$detail="http://$address/api/v1/tours/tour-101"
+$before=(Invoke-RestMethod $detail -Headers $member).data
+if (!$before.joined -or !$before.completed.Count) { throw 'Expected a member with saved progress' }
+$lock="BEGIN TRAN; SELECT COUNT(*) FROM dbo.user_tour_progress WITH (TABLOCKX,HOLDLOCK); WAITFOR DELAY '00:00:03'; ROLLBACK;"
+docker @dc exec -T -d sqlserver bash -c ($sql+' -Q "'+$lock+'"')
+if ($LASTEXITCODE) { throw 'Could not delay Progress read' }
+Start-Sleep -Milliseconds 550
+$timer=[Diagnostics.Stopwatch]::StartNew()
+$after=(Invoke-RestMethod $detail -Headers $member -TimeoutSec 10).data
+$ms=$timer.ElapsedMilliseconds
+if ($ms -lt 1500 -or !$after.joined -or $before.progressPercent -ne $after.progressPercent -or
+    (Compare-Object $before.completed $after.completed)) { throw "Lost or undelayed progress, ${ms}ms" }
+Write-Host "PASS delayed tour detail, ${ms}ms, saved completions preserved"

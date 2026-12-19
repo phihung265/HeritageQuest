@@ -101,6 +101,10 @@ Mảng quests theo thứ tự có tối đa 30 chặng khác POI, mỗi chặng 
 
 ## Xuất bản và phục hồi
 
+Khi mở chi tiết tour đã tham gia hoặc kiểm tra quyền đọc nội dung, Catalog chờ Progress tối đa 1,5 giây mỗi lượt và thử lại một lần sau 200 ms nếu gặp lỗi kết nối hoặc lỗi HTTP tạm thời. Riêng xác minh nội bộ chỉ gọi một lần để đáp ứng giới hạn 3 giây của Check-in. Chỉ phản hồi 404 `NOT_FOUND` đúng hợp đồng của Progress mới được hiểu là người dùng chưa có tiến độ.
+
+Nếu mất phản hồi khi xuất bản, giao diện đọc lại danh sách quản trị và kiểm tra mã tour, trạng thái `PUBLISHED` cùng phiên bản kế tiếp trước khi báo thành công. Trình duyệt không tự gửi lại lệnh xuất bản.
+
 Tour kiểm tra POI rồi gửi định nghĩa sang Progress. Mỗi lần gọi có tối đa 4 giây. Khi gặp lỗi kết nối, hết thời gian chờ hoặc HTTP 408, 500, 502, 503, 504, Tour đợi 200 ms và thử lại một lần tại bước bị lỗi. Hai bước có tổng thời gian chờ tối đa 10 giây trong giới hạn 12 giây của Gateway. Log Tour ghi mã tour, phiên bản, dịch vụ, lượt gọi, thời gian và nguyên nhân.
 
 Progress khóa bản ghi hoặc khoảng khóa của tour trong giao dịch SQL Server. Gọi lại cùng phiên bản, số chặng và quy tắc giữ nguyên dữ liệu. Phiên bản cũ hoặc cùng phiên bản nhưng khác quy tắc trả 409. Tour kiểm tra xác nhận từ Progress trước khi công khai. Phản hồi sai trả 502. Khi hết lượt, 503 `PUBLICATION_PENDING` giữ nguyên bản nháp để xuất bản lại sau khi dịch vụ hồi phục. Chạy `progress-init` để bổ sung cột nullable `definition_revision` trước khi nâng cấp Progress và Tour cùng đợt.

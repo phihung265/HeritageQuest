@@ -40,7 +40,22 @@ async function main() {
     await p.getByRole('button',{name:/Tham gia hành trình/}).click()
     await click('Trong vùng')
     await p.locator('.user-location').waitFor()
+    let original
+    await p.route('**/api/v1/checkin/verify',async route=>{
+      const request=route.request()
+      const attempt={key:request.headers()['idempotency-key'],body:request.postData()}
+      if(!original){
+        original=attempt
+        const response=await route.fetch()
+        assert.equal(response.status(),201)
+        await route.fulfill({status:200,contentType:'application/json',body:'{}'})
+      }else{
+        assert.deepEqual(attempt,original)
+        await route.continue()
+      }
+    })
     await click('Check-in')
+    await click('Gửi lại')
     await p.locator('.celebrate').waitFor()
     await p.locator('#library button').first().waitFor()
     await checkWidth()
@@ -104,6 +119,53 @@ async function main() {
     await rewards.getByText('Huy hiệu '+stamp).waitFor()
     assert.deepEqual(errors,[])
     console.log('PASS admin badge management and no browser exceptions')
+
+    await click('Thêm điểm')
+    await point.locator('[name=name]').fill('Chưa lưu')
+    await click('Thêm điểm')
+    assert.equal(await point.locator('[name=name]').inputValue(),'')
+    await point.locator('.point-list button').filter({hasText:input.poiId}).click()
+    await point.locator('[name=name]').fill('Nội dung đang sửa')
+    const external=await p.request.get(base.origin+'/api/v1/pois/'+input.poiId,
+      {headers:{Authorization:'Bearer '+jwt}})
+    assert.equal(external.status(),200)
+    const {ownerId,contentId,...updated}=(await external.json()).data
+    const updatePoint=data=>p.request.put(base.origin+'/api/v1/pois/'+input.poiId,{
+      headers:{Authorization:'Bearer '+jwt},data
+    })
+    const invalid=await updatePoint({...updated,ownerId,contentId})
+    assert.equal(invalid.status(),400)
+    const put=await updatePoint({...updated,name:'Người khác đã sửa'})
+    assert.equal(put.status(),200)
+    await p.locator('.tour-picker select').selectOption('tour-101')
+    await p.getByRole('heading',{name:'Khuê Văn Các',exact:true}).waitFor()
+    assert.equal(await point.locator('[name=name]').inputValue(),'Nội dung đang sửa')
+    await click('Lưu điểm')
+    await point.getByText(/Dữ liệu đã thay đổi/).waitFor()
+    await point.getByRole('button',{name:'Tải lại',exact:true}).click()
+    await point.getByText('Đã tải lại danh sách.').waitFor()
+    assert.equal(await point.locator('[name=name]').inputValue(),'Người khác đã sửa')
+    console.log('PASS POI reset, concurrent edit and draft preservation across tour changes')
+
+    const lostName='Mất phản hồi '+stamp
+    await p.locator('#routes input').first().fill(lostName)
+    await click('Thêm chặng')
+    await p.locator('#routes select').first().selectOption('poi-001')
+    await click('Lưu bản nháp')
+    await p.getByText('Đã lưu bản nháp.').waitFor()
+    let published=0
+    await p.route('**/publish?revision=*',async route=>{
+      const reply=await route.fetch()
+      assert.equal(reply.status(),200)
+      published++
+      await route.abort('failed')
+    })
+    await click('Xuất bản')
+    await p.getByText(/Đã xuất bản. Tour đã có/).waitFor()
+    assert.equal(published,1)
+    assert.equal(await p.locator('.tour-picker option').filter({hasText:lostName}).count(),1)
+    assert.deepEqual(errors,[])
+    console.log('PASS publication recovered after lost response with one POST')
   } finally {
     await browser.close()
   }

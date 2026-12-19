@@ -34,6 +34,16 @@ class CatalogTest {
         mvc.perform(get("/internal/v1/pois/missing/geofence")).andExpect(status().isNotFound());
     }
 
+    @Test void invalidJsonAndRevisionAreClientErrorsWithoutWrites() throws Exception {
+        mvc.perform(post("/api/v1/pois").header("X-User-Id","a").header("X-User-Role","ADMIN")
+                        .contentType("application/json").content("{"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
+        mvc.perform(delete("/api/v1/pois/p").param("revision","abc")
+                        .header("X-User-Id","a").header("X-User-Role","ADMIN"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
+        verifyNoInteractions(db,progress);
+    }
+
     @Test void checksUnlockForRequestingUser() throws Exception {
         when(db.queryForList(anyString(),eq("p"))).thenReturn(List.of(Map.of("contentId","c","story","secret")));
         when(progress.unlocked("alice","c")).thenReturn(true);

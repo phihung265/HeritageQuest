@@ -1,6 +1,8 @@
 # Demo bản tích hợp
 
-1. Chạy `./scripts/deploy-web.ps1` và mở http://localhost:5180. Chọn **Vào trải nghiệm**.
+Để trình bày kiến trúc, dùng Docker. [Bản Sites](https://heritagequest-hanoi.hiro-hazakur-5097.chatgpt.site) chỉ minh họa trải nghiệm du khách trên Workers và D1.
+
+1. Chạy `./scripts/deploy-web.ps1`. Dùng `docker ps --filter label=com.docker.compose.project=heritagequest-web --format "{{.Names}}"` để chỉ ra năm dịch vụ nghiệp vụ và ba thành phần dùng chung. Mở http://localhost:5180. Chọn **Hành trình**, mở **Văn Miếu – Quốc Tử Giám** và chọn **Vào trải nghiệm**. Trong tab Network, kiểm tra `POST /api/v1/auth/guest` do Gateway xử lý. Tránh trình chiếu token hoặc cookie.
 2. Chọn Văn Miếu và **Tham gia hành trình**. Chọn thử chặng 2 để thấy yêu cầu quay về chặng 1.
 3. Tại Khuê Văn Các chọn **Ngoài vùng** rồi **Check-in**. Kiểm tra lỗi ngoài bán kính. Chọn **Trong vùng** và gửi lại.
 4. Chờ chặng đầu được đánh dấu hoàn thành. Xem bài đọc, huy hiệu và 50 điểm. Chọn **Lịch sử tour** để đối chiếu sự kiện. Nhấn **Đến chặng tiếp theo** và hoàn thành 3 chặng còn lại. Tổng điểm Văn Miếu là 180.

@@ -13,12 +13,14 @@ bằng ID dạng chuỗi, giao tiếp nội bộ qua API `/internal/v1/...`:
 
 | Service | Cổng | DB | Phụ trách |
 |---|---|---|---|
-| Gateway | 8080 | — | JWT, định tuyến |
-| POI Content | 8081 | heritage_poi | Kim Hải Long |
-| Tour & Quest | 8082 | heritage_tour | Nguyễn Quang Huy |
+| Gateway tích hợp Auth | gateway:8080 | HQ_Auth | Hoàng Nguyễn Phi Hùng, hạ tầng chung |
+| POI Content | 8081 | HQ_POIContent | Kim Hải Long |
+| Tour & Quest | 8082 | HQ_TourQuest | Nguyễn Quang Huy |
 | Progress | 8083 | heritage_progress | Đào Danh Huy |
-| Check-in Verification | 8084 | heritage_checkin | Hoàng Nguyễn Phi Hùng |
-| Reward | 8085 | heritage_reward | Hoàng Tùng Lâm |
+| Check-in Verification | checkin:8080 | HQ_CheckIn | Hoàng Nguyễn Phi Hùng |
+| Reward | 8085 | HQ_Reward | Hoàng Tùng Lâm |
+
+Bảng trên mô tả bản tích hợp. Thư mục `tour/` là bản thực hành độc lập dùng `heritage_tour`. Bản tích hợp chạy profile `tour` của module `catalog`.
 
 ## 3. Luồng nghiệp vụ chính
 Admin tạo tour + nhiệm vụ (gắn POI, đặt thứ tự, điểm) rồi xuất bản → khách tham

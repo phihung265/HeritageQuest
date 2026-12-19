@@ -45,7 +45,7 @@ try {
             $page = Invoke-WebRequest -UseBasicParsing -Uri "$url/" -TimeoutSec 8
             if ($page.Content -notmatch 'id="root"') { throw 'Unexpected web page.' }
             $auth = Invoke-RestMethod "$url/api/v1/auth/refresh" -Method Post -Headers @{'X-HQ-Auth'='1';Origin=$url} -TimeoutSec 8
-            if (!$auth.success -or $auth.data.authenticated -ne $false) { throw 'Auth service not ready.' }
+            if (!$auth.success -or $auth.data.authenticated -ne $false) { throw 'Gateway account module not ready.' }
             foreach ($route in 'pois','tours','tours/tour-101','progress/tours','rewards/me') {
                 $reply = Invoke-RestMethod "$url/api/v1/$route" -Headers $headers -TimeoutSec 8
                 if ($reply.success -ne $true) { throw "Unexpected response from $route." }
@@ -66,6 +66,13 @@ try {
                 throw 'Unexpected GET response from Check-in.'
             } catch {
                 if ([int]$_.Exception.Response.StatusCode -ne 405) { throw }
+            }
+            # Retire only the former account process after Gateway passes all checks.
+            $legacy = docker ps -q --filter 'label=com.docker.compose.project=heritagequest-web' --filter 'label=com.docker.compose.service=auth'
+            if ($LASTEXITCODE) { throw 'Cannot check legacy account containers.' }
+            foreach ($id in $legacy) {
+                docker stop $id | Out-Null
+                if ($LASTEXITCODE) { throw 'Cannot stop legacy account container.' }
             }
             Write-Host "HeritageQuest is ready at $url"
             return

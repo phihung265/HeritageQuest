@@ -1,5 +1,5 @@
 # Các điểm cần chốt trong contract v1
-Giữ nguyên bản ban hành. Các đề xuất bên dưới đang chờ đối chiếu cùng chủ service.
+Hợp đồng v1 giữ nguyên năm dịch vụ nghiệp vụ. Các phần bổ sung tại Gateway gồm [tài khoản và phiên](auth.md) và [danh mục công khai](catalog.md#xem-trước-trên-trang-chủ). Các đề xuất bên dưới đang chờ đối chiếu cùng chủ service.
 
 | Vấn đề | Đề xuất tạm thời | Phụ trách / ảnh hưởng |
 |---|---|---|

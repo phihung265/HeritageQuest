@@ -2,6 +2,4 @@ services:
   gateway:
     environment:
       UI_ORIGIN: "http://localhost:${HQ_WEB_PORT:-5180},http://127.0.0.1:${HQ_WEB_PORT:-5180}"
-  auth:
-    environment:
       COOKIE_SECURE: "false"

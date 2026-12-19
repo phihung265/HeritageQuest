@@ -64,7 +64,7 @@ export async function api<T>(token:string,path:string,init:RequestInit={}):Promi
   }
 }
 
-async function request<T>(token:string, path:string, init:RequestInit={}):Promise<T> {
+export async function request<T>(token:string, path:string, init:RequestInit={}):Promise<T> {
   const headers = new Headers(init.headers)
   if(token) headers.set('Authorization','Bearer '+token)
   if(init.body) headers.set('Content-Type','application/json')

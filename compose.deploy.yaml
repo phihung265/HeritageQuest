@@ -2,17 +2,14 @@ services:
   web:
     restart: unless-stopped
     environment:
-      HQ_WAIT_FOR_API: "gateway:8080 auth:8086 progress:8083 tour:8082 poi:8081 checkin:8080 reward-service:8085"
+      HQ_WAIT_FOR_API: "gateway:8080 progress:8083 tour:8082 poi:8081 checkin:8080 reward-service:8085"
     ports: !override
       - "127.0.0.1:${HQ_WEB_PORT:-5180}:80"
-  auth:
-    restart: unless-stopped
-    environment:
-      COOKIE_SECURE: "true"
   gateway:
     restart: unless-stopped
     ports: !reset []
     environment:
+      COOKIE_SECURE: "true"
       UI_ORIGIN: ${HQ_WEB_ORIGIN:-http://localhost:${HQ_WEB_PORT:-5180}}
   sqlserver:
     restart: unless-stopped

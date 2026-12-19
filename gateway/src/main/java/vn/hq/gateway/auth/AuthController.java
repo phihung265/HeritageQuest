@@ -1,6 +1,8 @@
-package vn.hq.auth;
+package vn.hq.gateway.auth;
 
-import jakarta.servlet.http.*;
+import java.util.concurrent.Callable;
+import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.time.Duration;
@@ -8,8 +10,8 @@ import java.util.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.*;
 import org.springframework.http.*;
-import org.springframework.http.converter.HttpMessageNotReadableException;
-import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.server.ServerWebInputException;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -29,8 +31,9 @@ class AuthController {
     record Profile(@NotBlank @Size(max=80) String name) {}
     record Password(@NotNull @Size(max=128) String currentPassword, @NotNull @Size(max=128) String password) {}
 
-    private String session(HttpServletRequest request) {
-        return request.getHeader("X-HQ-Session");
+    // Keep each JDBC transaction and BCrypt operation off the WebFlux event loop.
+    private Mono<ResponseEntity<?>> execute(Callable<ResponseEntity<?>> operation) {
+        return Mono.fromCallable(operation).subscribeOn(Schedulers.boundedElastic());
     }
 
     private String cookie(String raw, Duration lifetime) {
@@ -48,53 +51,56 @@ class AuthController {
     }
 
     @PostMapping(ROOT+"guest")
-    ResponseEntity<?> guest(@CookieValue(value=COOKIE,required=false) String token) {
-        accounts.limit("guest",100);
-        return result(accounts.guest(token));
+    Mono<ResponseEntity<?>> guest(@CookieValue(value=COOKIE,required=false) String token) {
+        return execute(() -> {
+            accounts.limit("guest",100);
+            return result(accounts.guest(token));
+        });
     }
 
     @PostMapping(ROOT+"register")
-    ResponseEntity<?> register(@CookieValue(value=COOKIE,required=false) String token,
-                               HttpServletRequest request,@Valid @RequestBody Registration form) {
-        accounts.limit("register",40);
-        return result(accounts.register(token,session(request),form.email.toLowerCase(Locale.ROOT),
-                form.name.strip(),form.password));
+    Mono<ResponseEntity<?>> register(@CookieValue(value=COOKIE,required=false) String token,
+                               @RequestHeader(value="X-HQ-Session",required=false) String sid,@Valid @RequestBody Registration form) {
+        return execute(() -> {
+            accounts.limit("register",40);
+            return result(accounts.register(token,sid,form.email.toLowerCase(Locale.ROOT),
+                    form.name.strip(),form.password));
+        });
     }
 
     @PostMapping(ROOT+"login")
-    ResponseEntity<?> login(@CookieValue(value=COOKIE,required=false) String token,@Valid @RequestBody Login form) {
-        accounts.limit("login",100);
-        return result(accounts.login(token,form.email.toLowerCase(Locale.ROOT),form.password));
+    Mono<ResponseEntity<?>> login(@CookieValue(value=COOKIE,required=false) String token,@Valid @RequestBody Login form) {
+        return execute(() -> {
+            accounts.limit("login",100);
+            return result(accounts.login(token,form.email.toLowerCase(Locale.ROOT),form.password));
+        });
     }
 
     @PostMapping(ROOT+"refresh")
-    ResponseEntity<?> refresh(@CookieValue(value=COOKIE,required=false) String token,HttpServletRequest request) {
-        return result(accounts.refresh(token,session(request)));
+    Mono<ResponseEntity<?>> refresh(@CookieValue(value=COOKIE,required=false) String token,@RequestHeader(value="X-HQ-Session",required=false) String sid) {
+        return execute(() -> result(accounts.refresh(token,sid)));
     }
 
     @PostMapping(ROOT+"profile")
-    ResponseEntity<?> profile(@CookieValue(value=COOKIE,required=false) String token,
-                              HttpServletRequest request,@Valid @RequestBody Profile form) {
-        return result(accounts.profile(token,session(request),form.name.strip()));
+    Mono<ResponseEntity<?>> profile(@CookieValue(value=COOKIE,required=false) String token,
+                              @RequestHeader(value="X-HQ-Session",required=false) String sid,@Valid @RequestBody Profile form) {
+        return execute(() -> result(accounts.profile(token,sid,form.name.strip())));
     }
 
     @PostMapping(ROOT+"password")
-    ResponseEntity<?> change(@CookieValue(value=COOKIE,required=false) String token,
-                             HttpServletRequest request,@Valid @RequestBody Password form) {
-        return result(accounts.password(token,session(request),form.currentPassword,form.password));
+    Mono<ResponseEntity<?>> change(@CookieValue(value=COOKIE,required=false) String token,
+                             @RequestHeader(value="X-HQ-Session",required=false) String sid,@Valid @RequestBody Password form) {
+        return execute(() -> result(accounts.password(token,sid,form.currentPassword,form.password)));
     }
 
     @PostMapping(ROOT+"logout")
-    ResponseEntity<?> logout(@CookieValue(value=COOKIE,required=false) String token,HttpServletRequest request) {
-        accounts.logout(token,session(request));
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                .header(HttpHeaders.SET_COOKIE,cookie("",Duration.ZERO))
-                .body(Map.of("success",true,"data",Map.of("authenticated",false)));
-    }
-
-    @GetMapping("/internal/sessions/{id}")
-    boolean active(@PathVariable String id,@RequestParam String user,@RequestParam String role) {
-        return accounts.active(id,user,role);
+    Mono<ResponseEntity<?>> logout(@CookieValue(value=COOKIE,required=false) String token,@RequestHeader(value="X-HQ-Session",required=false) String sid) {
+        return execute(() -> {
+            accounts.logout(token,sid);
+            return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                    .header(HttpHeaders.SET_COOKIE,cookie("",Duration.ZERO))
+                    .body(Map.of("success",true,"data",Map.of("authenticated",false)));
+        });
     }
 
     private ResponseEntity<?> error(int status,String code,String message) {
@@ -111,9 +117,9 @@ class AuthController {
     @ExceptionHandler(IllegalArgumentException.class)
     ResponseEntity<?> password() { return error(400,"PASSWORD_POLICY","Mật khẩu cần ít nhất 10 ký tự và tối đa 72 byte."); }
 
-    @ExceptionHandler({HttpMessageNotReadableException.class,MethodArgumentNotValidException.class})
+    @ExceptionHandler(ServerWebInputException.class)
     ResponseEntity<?> invalid() { return error(400,"INVALID_REQUEST","Hãy kiểm tra lại các thông tin đã nhập."); }
 
-    @ExceptionHandler(DataAccessException.class)
+    @ExceptionHandler({DataAccessException.class,CannotCreateTransactionException.class})
     ResponseEntity<?> unavailable() { return error(503,"AUTH_UNAVAILABLE","Không thể truy cập dữ liệu tài khoản."); }
 }

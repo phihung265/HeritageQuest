@@ -1,10 +1,29 @@
 # Mô hình dữ liệu các dịch vụ
 
-Các sơ đồ ghi những trường dùng để nhận diện và kiểm tra luồng nghiệp vụ. Khóa ngoại chỉ nằm trong một cơ sở dữ liệu. Đường nét đứt chỉ liên hệ logic. Gateway xác thực JWT và không có bảng người dùng riêng.
+Các sơ đồ ghi những trường dùng để nhận diện và kiểm tra luồng nghiệp vụ. Khóa ngoại chỉ nằm trong một cơ sở dữ liệu. Đường nét đứt chỉ liên hệ logic. Năm dịch vụ sở hữu năm database nghiệp vụ. Gateway dùng `HQ_Auth` cho tài khoản và phiên đăng nhập.
 
-## Auth · HQ_Auth
+## Gateway tích hợp Auth · HQ_Auth
 
 `Accounts` lưu userId, email, displayName, passwordHash, role và createdAt. Phiên khách có email và passwordHash rỗng (NULL). Email đăng ký là duy nhất. `Sessions` chứa sessionId, userId tham chiếu Accounts, refreshHash và expiresAt. Một tài khoản có thể có nhiều phiên. Khi nâng cấp khách, userId được giữ nguyên, xem [Auth](auth.md).
+
+```mermaid
+erDiagram
+    Accounts ||--o{ Sessions : "mở phiên"
+    Accounts {
+        varchar userId PK
+        nvarchar email
+        nvarchar displayName
+        varchar passwordHash
+        varchar role
+        datetime2 createdAt
+    }
+    Sessions {
+        varchar sessionId PK
+        varchar userId FK
+        binary refreshHash UK
+        datetime2 expiresAt
+    }
+```
 
 ## POI Content · HQ_POIContent
 

@@ -1,51 +1,10 @@
-import {useEffect, useRef, useState, type ReactNode} from 'react'
-import L from 'leaflet'
-import {ArrowRight, ArrowUpRight, MapPinned, X} from 'lucide-react'
+import {useCallback,useEffect,useMemo,useRef,useState,type ReactNode} from 'react'
+import {ArrowRight,ArrowUpRight,MapPinned,Search,X} from 'lucide-react'
 import {Footer,Header} from './Shell'
-
-// Public previews of the three sample tours. Private content is fetched only after sign-in.
-const journeys = [
-  {id:'tour-101',name:'Văn Miếu – Quốc Tử Giám',image:'003',label:'Văn Miếu',coords:[21.0285866,105.8358909],
-    stops:['Khuê Văn Các','Nhà bia Tiến sĩ','Văn Miếu Môn','Khu Thái Học']},
-  {id:'tour-102',name:'Hoàng thành Thăng Long',image:'012',label:'Hoàng thành',coords:[21.0364,105.8400],
-    stops:['Điện Kính Thiên','Cột cờ Hà Nội','Hậu Lâu']},
-  {id:'tour-103',name:'Chùa Một Cột',image:'021',label:'Chùa Một Cột',coords:[21.0359,105.8336],
-    stops:['Chùa Một Cột','Tháp đá']}
-] satisfies {id:string;name:string;image:string;coords:L.LatLngTuple;label:string;stops:string[]}[]
-type Preview = typeof journeys[number]
-
-function OverviewMap({preview}:{preview:(tour:Preview)=>void}) {
-  const box=useRef<HTMLDivElement>(null)
-  const [failed,setFailed]=useState(false)
-  useEffect(()=>{
-    const el=box.current!
-    let map:L.Map|undefined
-    const observer=new IntersectionObserver(entries=>{
-      if(!entries.some(e=>e.isIntersecting)||map)return
-      observer.disconnect()
-      map=L.map(el,{scrollWheelZoom:false,zoomAnimation:false,fadeAnimation:false})
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
-        attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-      }).on('tileerror',()=>setFailed(true)).addTo(map)
-      journeys.forEach((tour,i)=>{
-        const marker=L.divIcon({className:'map-stop',html:'<span>'+(i+1)+'</span>',iconSize:[36,36]})
-        L.marker(tour.coords,{title:tour.name,icon:marker}).addTo(map!)
-          .bindTooltip(tour.label,{permanent:true,direction:'bottom',offset:[0,20]})
-          .on('click',()=>preview(tour))
-      })
-      function frame(){map?.fitBounds(L.latLngBounds(journeys.map(t=>t.coords)),{padding:[50,68],animate:false})}
-      frame()
-      map.on('resize',frame)
-    },{rootMargin:'200px'})
-    observer.observe(el)
-    return ()=>{observer.disconnect();map?.remove()}
-  },[preview])
-  return <section id="ban-do" className="wrap explore-section">
-    <h2>Bản đồ di sản</h2>
-    {failed&&<p role="status">Chưa tải được nền bản đồ. Bạn vẫn có thể chọn điểm đánh dấu.</p>}
-    <div ref={box} className="map overview" aria-label="Điểm bắt đầu các hành trình"/>
-  </section>
-}
+import {Album} from './Album'
+import {TravelArt} from './TravelArt'
+import {OverviewMap} from './OverviewMap'
+import {useDiscovery,type Place,type Preview} from './discovery'
 
 const instructions=[
   ['Chọn hành trình','Chọn một tuyến và nhấn “Tham gia hành trình” để xem chặng đầu tiên'],
@@ -53,24 +12,55 @@ const instructions=[
   ['Đọc hoặc nghe câu chuyện','Xem bài đọc của chặng vừa hoàn thành hoặc mở lại trong Thư viện'],
   ['Nhận huy hiệu','Theo dõi điểm và huy hiệu đã nhận trong Phần thưởng']
 ] as const
+const fold=(text:string)=>text.toLowerCase().normalize('NFD').replace(/\p{Mark}/gu,'').replaceAll('đ','d')
+const noPlaces:Place[]=[]
+const noTours:Preview[]=[]
 
+type Panel='guide'|{poiId:string}|{tourId:string}
 type Props={
   busy:boolean; message:string; account:ReactNode
   start:(tourId?:string)=>void
+  resume?:()=>void
 }
-export function Explore({busy,message,account,start}:Props) {
-  const [panel,show]=useState<Preview|'guide'|null>(null)
-  const dialog=useRef<HTMLDialogElement>(null)
-  useEffect(()=>{
-    if(panel)dialog.current?.showModal()
-    else dialog.current?.close()
-  },[panel])
-  const action=(tour?:Preview)=><button className="primary-action launch" disabled={busy} onClick={()=>start(tour?.id)}>
-    {busy?'Đang kết nối…':'Vào trải nghiệm'}<ArrowRight/>
-  </button>
 
+export function Explore({busy,message,account,start,resume}:Props) {
+  const {catalog,failed,retry}=useDiscovery()
+  const places=catalog?.places??noPlaces
+  const tours=catalog?.tours??noTours
+  const slides=useMemo(()=>Array.from(new Set([...tours.map(t=>t.stops[0]),...places])),[places,tours])
+  const [selected,select]=useState('')
+  const [expanded,expand]=useState(false)
+  const index=Math.max(0,slides.findIndex(p=>p.poiId===selected))
+  const current=slides[index]
+  const featured=tours.find(t=>t.stops.includes(current))
+  const [panel,show]=useState<Panel|null>(null)
+  const [query,search]=useState('')
+  const [focus,setFocus]=useState<{id:string}>()
+  const dialog=useRef<HTMLDialogElement>(null)
+  const inspect=useCallback((p:Place)=>show({poiId:p.poiId}),[])
+  const point=panel&&panel!=='guide'&&'poiId' in panel?places.find(p=>p.poiId===panel.poiId):undefined
+  const tour=panel&&panel!=='guide'&&'tourId' in panel?tours.find(t=>t.tourId===panel.tourId):undefined
+  const matches=places.filter(p=>fold(p.name).includes(fold(query.trim())))
+  const related=point?tours.filter(t=>t.stops.includes(point)):[]
+  const unavailable=failed||catalog?.toursAvailable===false
+
+  useEffect(()=>{
+    if(panel){
+      if(!dialog.current?.open)dialog.current?.showModal()
+      if(dialog.current)dialog.current.scrollTop=0
+    }else dialog.current?.close()
+  },[panel])
+  function onMap(p:Place){
+    show(null)
+    setFocus({id:p.poiId})
+    requestAnimationFrame(()=>document.getElementById('ban-do')?.scrollIntoView())
+  }
+  const action=(route?:Preview)=><button className="primary-action launch" disabled={busy}
+    onClick={()=>!route&&resume?resume():start(route?.tourId)}>
+    {busy?'Đang kết nối…':!route&&resume?'Trở lại hành trình':'Vào trải nghiệm'}<ArrowRight/>
+  </button>
   return <>
-    <Header links={[['top','Khám phá'],['hanh-trinh','Hành trình'],['ban-do','Bản đồ di sản']]}>
+    <Header links={[['top','Khám phá'],['hanh-trinh','Hành trình'],['dia-diem','Địa điểm'],['ban-do','Bản đồ di sản']]}>
       {account}
     </Header>
     <main className="explore">
@@ -80,36 +70,54 @@ export function Explore({busy,message,account,start}:Props) {
             <h1 id="headline">Khám phá<br/>di sản Hà Nội</h1>
             <p className="invitation">Đi bộ qua từng di tích, check-in để nghe chuyện xưa và sưu tầm huy hiệu trên đường đi</p>
             <div className="hero-actions">
-              {action()}
+              {!resume&&current&&!featured&&catalog?.toursAvailable?
+                <button className="primary-action launch" onClick={()=>inspect(current)}>Xem địa điểm <ArrowRight/></button>:
+                action(resume?undefined:featured)}
               <button className="how quiet" onClick={()=>show('guide')}>Cách chơi</button>
             </div>
             {!panel&&<p role="status">{message}</p>}
           </div>
         </div>
-        <figure className="painting">
-          <img src="/images/van-mieu.png" alt="Tranh màu nước Khuê Văn Các bên hồ sen" width="1881" height="836"/>
-          <figcaption>
-            <button className="hotspot quiet" onClick={()=>show(journeys[0])}>Khuê Văn Các <ArrowUpRight/></button>
-          </figcaption>
-        </figure>
+        <Album index={index} select={select} places={slides} inspect={inspect} suspended={!!panel||busy}/>
       </section>
       <section id="hanh-trinh" className="wrap explore-section destinations">
         <div className="section-heading">
           <h2>Hành trình nổi bật</h2>
           <a href="#ban-do"><MapPinned/> Xem bản đồ</a>
         </div>
+        {unavailable?<p role="status">
+          {failed?catalog?'Chưa cập nhật được danh sách. Bạn đang xem lần tải gần nhất.':'Chưa tải được địa điểm và hành trình.':
+            'Chưa tải được hành trình. Bạn vẫn có thể xem các địa điểm.'} <button className="secondary-action" onClick={retry}>Thử lại</button>
+        </p>:!catalog?<p role="status">Đang tải hành trình…</p>:!tours.length&&<p>Chưa có hành trình đang mở</p>}
         <div className="journey-list">
-          {journeys.map(t=><button className="postcard" key={t.id} onClick={()=>show(t)}>
-            <img src={'/images/poi-'+t.image+'.jpg'} alt=""/>
+          {(expanded?tours:tours.slice(0,3)).map(t=><button className="postcard" key={t.tourId} onClick={()=>show(t)}>
+            <TravelArt place={t.stops[0]}/>
             <span className="listing">
               <span className="postcard-title">{t.name}</span>
-              <span className="route-meta">{t.stops.length} chặng · {t.name===t.stops[0]?'Đến '+t.stops.at(-1):'Từ '+t.stops[0]}</span>
+              <span className="route-meta">{t.stops.length} chặng · {t.name===t.stops[0].name?'Đến '+t.stops.at(-1)?.name:'Từ '+t.stops[0].name}</span>
             </span>
             <ArrowUpRight/>
           </button>)}
         </div>
+        {tours.length>3&&<button className="secondary-action more-tours" aria-expanded={expanded}
+          onClick={()=>expand(!expanded)}>{expanded?'Thu gọn':'Xem tất cả '+tours.length+' hành trình'}</button>}
       </section>
-      <OverviewMap preview={show}/>
+      <section id="dia-diem" className="wrap explore-section">
+        <div className="section-heading place-heading">
+          <h2>Địa điểm tham quan {catalog&&<small>({places.length})</small>}</h2>
+          <label className="search-places"><Search/><input aria-label="Tìm địa điểm" type="search" placeholder="Tìm địa điểm"
+            value={query} onChange={e=>search(e.target.value)}/></label>
+        </div>
+        {catalog&&!matches.length&&<p role="status">{places.length?'Không tìm thấy địa điểm phù hợp':'Chưa có địa điểm đang mở'}</p>}
+        <div className="place-list">{matches.map(p=>
+          <button className="entry" key={p.poiId} onClick={()=>inspect(p)}>
+            <TravelArt place={p}/>
+            <span className="place-title">{p.name}<ArrowUpRight/></span>
+            <span className="place-summary">{p.description}</span>
+          </button>
+        )}</div>
+      </section>
+      <OverviewMap places={places} inspect={inspect} focus={focus}/>
     </main>
     <Footer/>
     <dialog ref={dialog} className="preview" aria-labelledby="dialog-title"
@@ -121,14 +129,26 @@ export function Explore({busy,message,account,start}:Props) {
           <ol className="guide trail">{instructions.map(([title,desc],i)=>
             <li key={title}><span className="number">{i+1}</span><div><strong>{title}</strong><p>{desc}</p></div></li>)}</ol>
           <button className="primary-action" onClick={()=>{show(null);location.hash='hanh-trinh'}}>Chọn hành trình <ArrowRight/></button>
-        </>:panel&&<>
-          <img className="preview-photo" src={'/images/poi-'+panel.image+'.jpg'} alt=""/>
-          <p className="route-meta">{panel.stops.length} chặng</p>
-          <h2 id="dialog-title">{panel.name}</h2>
-          <ol className="preview-stops trail">{panel.stops.map((stop,i)=><li key={stop}><span className="number">{i+1}</span><span>{stop}</span></li>)}</ol>
-          {action(panel)}
-          <p role="status">{message}</p>
-        </>}
+        </>:tour?<>
+          <TravelArt place={tour.stops[0]} className="preview-photo"/>
+          <p className="route-meta">{tour.stops.length} chặng</p>
+          <h2 id="dialog-title">{tour.name}</h2>
+          <ol className="preview-stops trail">{tour.stops.map((p,i)=><li key={i}><span className="number">{i+1}</span>
+            <button className="quiet stop-link" onClick={()=>inspect(p)}>{p.name}</button></li>)}</ol>
+          {action(tour)}
+        </>:point?<>
+          <TravelArt place={point} className="preview-photo"/>
+          <h2 id="dialog-title">{point.name}</h2>
+          <p className="description">{point.description}</p>
+          <button className="quiet map-link" onClick={()=>onMap(point)}><MapPinned/>Xem trên bản đồ</button>
+          {related.map(t=><div className="related" key={t.tourId}>
+            <button className="quiet route-link" onClick={()=>show(t)}>{t.name}<ArrowUpRight/></button>
+            <p className="route-meta">Chặng {t.stops.indexOf(point)+1} trong {t.stops.length} chặng</p>
+            {action(t)}
+          </div>)}
+          {!related.length&&<p className="route-meta">{catalog?.toursAvailable?'Địa điểm này chưa thuộc hành trình đang mở':'Chưa tải được hành trình liên quan'}</p>}
+        </>:panel&&<h2 id="dialog-title">Địa điểm hoặc hành trình không còn hiển thị</h2>}
+        <p role="status">{message}</p>
       </div>
     </dialog>
   </>

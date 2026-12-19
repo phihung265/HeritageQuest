@@ -2,7 +2,7 @@
 
 Phần của Nguyễn Quang Huy (Tour & Quest Service), Đào Danh Huy làm thay để nhóm không bị chặn.
 Java 21 + Spring Boot 3.3.5 + SQL Server, DB logic `heritage_tour`, cổng **8082**
-(Gateway 8080 | POI 8081 | **Tour 8082** | Progress 8083 | Check-in 8084 | Reward 8085).
+(Gateway tích hợp Auth ở gateway:8080 | POI 8081 | **Tour 8082** | Progress 8083 | Check-in ở checkin:8080 | Reward 8085).
 Thư mục trong repo chung đặt tên `tour/` cho khớp `checkin/`, `gateway/`, `progress/`.
 
 ## Chức năng

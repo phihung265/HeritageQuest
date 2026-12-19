@@ -1,7 +1,7 @@
 # HeritageQuest — Slide báo cáo: Progress Service (Đào Danh Huy)
 
 > Tài liệu này là dàn ý + nội dung từng slide cho phần báo cáo của Huy.
-> File .pptx sẽ làm sau theo dàn ý này (mẫu slide của nhóm, font Be Vietnam Pro).
+> Xem [slide chung của nhóm](../../docs/HeritageQuest.pptx) và [sơ đồ triển khai](../../docs/architecture.md).
 > Mỗi slide: tiêu đề + ý chính (nói khoảng 1–2 phút/slide).
 
 ---
@@ -18,7 +18,7 @@
 - Trả lời: **Progress Service** — service độc lập, sở hữu toàn bộ dữ liệu tiến độ.
 
 ## Slide 3 — Vị trí trong kiến trúc SOA
-- Sơ đồ 5 service + Gateway (vẽ theo bản đồ cổng: Gateway 8080, POI 8081, Tour 8082, **Progress 8083**, Check-in 8084, Reward 8085).
+- Sơ đồ 5 service + Gateway (vẽ theo bản đồ cổng: Gateway tích hợp Auth ở gateway:8080, POI 8081, Tour 8082, **Progress 8083**, Check-in ở checkin:8080, Reward 8085).
 - Luồng chính: Tourist → Gateway → Check-in Service (xác thực 7 tiêu chí) → **Progress Service** (ghi nhận) → Reward Service (trao thưởng).
 - Nguyên tắc: mỗi service 1 database logic riêng, không JOIN chéo DB, chỉ trao đổi qua API, chỉ lưu ID của service khác.
 

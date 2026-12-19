@@ -1,4 +1,4 @@
-package vn.hq.auth;
+package vn.hq.gateway.auth;
 
 import com.nimbusds.jwt.SignedJWT;
 import java.util.UUID;

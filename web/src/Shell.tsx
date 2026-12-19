@@ -7,7 +7,7 @@ export function Brand() {
 }
 
 type Link = [string,string]
-export function Header({links,children}:{links:Link[];children:ReactNode}){
+export function Header({links,children,browse,blocked}:{links:Link[];children:ReactNode;browse?:()=>void;blocked?:boolean}){
   const [open,setOpen]=useState(false)
   const [current,setCurrent]=useState(links[0][0])
   const menu=useRef<HTMLButtonElement>(null)
@@ -36,6 +36,7 @@ export function Header({links,children}:{links:Link[];children:ReactNode}){
         onBlur={e=>{
           if(e.relatedTarget&&!e.currentTarget.contains(e.relatedTarget)&&e.relatedTarget!==menu.current)setOpen(false)
         }}>
+        {browse&&<button className="quiet browse" disabled={blocked} onClick={browse}>Khám phá</button>}
         {links.map(([id,name])=><a key={id} href={'#'+id} onClick={()=>setOpen(false)}
           aria-current={current===id?'location':undefined}>{name}</a>)}
       </nav>

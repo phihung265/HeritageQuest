@@ -1,11 +1,30 @@
 .hero {position:relative;isolation:isolate;background:#fbf4e5}
-.painting {position:absolute;inset:0;z-index:-1;background:var(--page)}
-.painting img {
+.painting {position:absolute;inset:0;z-index:-1;background:linear-gradient(#fdf5e5 72%,var(--page));touch-action:pan-y}
+.scene {position:absolute;inset:0;animation:reveal .55s var(--ease)}
+@keyframes reveal {from {opacity:0} to {opacity:1}}
+.panorama {
   width:100%;height:100%;object-fit:cover;object-position:60% 48%;
   mask-image:linear-gradient(black 84%,transparent);
 }
-.painting figcaption {position:absolute;left:74%;bottom:4%;transform:translateX(-50%)}
-.hotspot.quiet {background:var(--paper);padding:8px 12px;white-space:nowrap;box-shadow:var(--shadow)}
+.painting figcaption {
+  position:absolute;left:73%;bottom:4%;transform:translateX(-50%);z-index:2;
+  display:flex;align-items:center;background:var(--paper);border-radius:12px;
+  box-shadow:var(--shadow);padding:4px;max-width:46%;width:max-content;
+}
+.painting .icon-btn {color:var(--green)}
+.painting .icon-btn:last-child {border-left-color:var(--line)}
+.hotspot.quiet {padding:8px;min-width:0;gap:4px}
+.hotspot span {white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.painting small {padding-inline:4px;white-space:nowrap}
+.place-art {display:grid;place-items:center;background:#fcf4e4;overflow:hidden;container-type:size}
+.plate {display:block;width:min(100cqw,100cqh);aspect-ratio:1;background-image:url('/images/ha-noi.webp');background-size:400% 200%;background-repeat:no-repeat}
+.place-art>.lucide {width:48px;height:48px;color:var(--green)}
+.scene>:is(.place-art,.place-photo) {
+  position:absolute;inset:0 0 8% 46%;width:54%;height:92%;background:transparent;
+  object-fit:cover;mask-image:linear-gradient(90deg,transparent,black 16%);
+}
+.scene .place-art .plate {mask-image:radial-gradient(ellipse closest-side,black 80%,transparent 113%);mix-blend-mode:multiply}
+.scene .place-photo {mask-image:radial-gradient(ellipse closest-side,black 60%,transparent 120%)}
 .hero-inside {
   display:flex;align-items:center;min-height:clamp(488px,41vw,704px);
   padding-block:80px 104px;pointer-events:none;
@@ -23,21 +42,22 @@
 .section-heading {justify-content:space-between}
 .section-heading a {font-size:.875rem;font-weight:500;min-height:44px;text-decoration:none;white-space:nowrap}
 .section-heading a:hover {text-decoration:underline}
-.journey-list,.overview {margin-top:24px}
+.journey-list,.atlas,.place-list {margin-top:24px}
 .overview {border-radius:16px}
+.more-tours {margin-top:24px}
 .journey-list {display:grid;grid-template-columns:1.12fr 1fr;gap:32px 48px}
 .postcard {
   display:grid;grid-template-columns:36% 1fr auto;gap:20px;min-width:0;
   color:var(--ink);text-align:left;padding:0;background:none;border:0;
   position:relative;transform:none;
 }
-.postcard img {width:100%;height:100%;min-height:144px;object-fit:cover;border-radius:12px}
-.listing {display:grid;gap:8px}
-.postcard-title {font:500 clamp(1.25rem,1.8vw,1.5rem)/1.32 var(--serif);text-wrap:balance}
+.postcard>:is(img,.place-art) {width:100%;height:100%;min-height:144px;object-fit:cover;border-radius:12px}
+.listing {display:grid;gap:8px;min-width:0;overflow-wrap:anywhere}
+.postcard-title {overflow-wrap:anywhere;font:500 clamp(1.25rem,1.8vw,1.5rem)/1.32 var(--serif);text-wrap:balance}
 .postcard svg,.route-meta {color:var(--muted)}
 .route-meta {font-size:.875rem;font-weight:400}
 .postcard:first-child {grid-row:span 2;grid-template-columns:1fr auto;grid-template-rows:1fr auto;gap:16px}
-.postcard:first-child img {grid-column:1/-1;height:clamp(224px,20vw,312px);object-position:center 45%}
+.postcard:first-child>:is(img,.place-art) {grid-column:1/-1;height:clamp(224px,20vw,312px);object-position:center 45%}
 .postcard:first-child .postcard-title {font-size:1.75rem}
 .postcard:nth-child(3)::before {content:"";position:absolute;top:-16px;width:100%;border-top:1px solid var(--line)}
 .postcard:hover .postcard-title {color:var(--green);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
@@ -59,6 +79,7 @@ body:has(dialog[open]) {overflow:hidden}
 .preview-photo {width:calc(100% + 48px);height:192px;object-fit:cover;margin:-24px -24px 20px}
 .preview .route-meta {margin-bottom:4px}
 .trail {margin-block:24px}
+.preview .preview-stops li {align-items:flex-start}
 .trail li {position:relative;display:flex;align-items:center;gap:12px}
 .trail li:not(:last-child) {padding-bottom:16px}
 .trail li:not(:last-child)::before {
@@ -73,7 +94,7 @@ body:has(dialog[open]) {overflow:hidden}
   .postcard:first-child .postcard-title {font-size:1.5rem}
   .invitation {font-size:1rem}
   .intro {width:46%}
-  .painting img {object-position:52% 48%}
+  .panorama {object-position:52% 48%}
   .painting::before {content:"";position:absolute;z-index:1;inset:0 42% 0 0;pointer-events:none;
     background:linear-gradient(90deg,transparent,#fcf4e39c 76%,transparent);
     mask-image:linear-gradient(black 76%,transparent);
@@ -83,12 +104,13 @@ body:has(dialog[open]) {overflow:hidden}
   .hero-inside {min-height:432px;padding-block:64px 80px}
   .intro {width:50%}
   .intro h1 {font-size:3rem}
-  .painting img {object-position:40% center;mask-image:linear-gradient(black 76%,transparent)}
-  .painting figcaption {left:80%}
+  .panorama {object-position:40% center;mask-image:linear-gradient(black 76%,transparent)}
+  .painting figcaption {left:74%}
+  .painting .icon-btn {width:40px}
   .journey-list {gap:24px;grid-template-columns:1fr 1fr}
   .postcard {gap:12px}
   .postcard:nth-child(3)::before {top:-12px}
-  .postcard img {min-height:128px}
+  .postcard>:is(img,.place-art) {min-height:128px}
   .postcard-title {font-size:1.125rem}
   .hero-actions {gap:4px}
 }
@@ -102,28 +124,93 @@ body:has(dialog[open]) {overflow:hidden}
   .hero-actions {margin-top:24px;gap:8px}
   .hero-actions .launch,.hero-actions .how {font-size:.875rem;gap:8px;padding-inline:12px}
   .painting {position:relative;height:clamp(268px,72vw,368px);background:linear-gradient(#fdf5e5,var(--page))}
-  .painting img {object-position:100% center;mask-image:linear-gradient(transparent,black 16% 78%,transparent)}
-  .painting figcaption {left:auto;right:var(--gutter);bottom:8px;transform:none}
-  .hotspot.quiet {font-size:.8125rem;padding:4px 8px;min-height:40px}
+  .panorama {object-position:100% center;mask-image:linear-gradient(transparent,black 16% 78%,transparent)}
+  .painting figcaption {left:50%;max-width:calc(100% - 24px);bottom:4px}
+  .scene>:is(.place-art,.place-photo) {inset:0 0 12%;width:100%;height:88%}
+  .painting .icon-btn {width:40px}
+  .painting small {padding:0}
+  .hotspot.quiet {font-size:.8125rem;padding:4px}
   .destinations {margin-top:24px}
-  .overview,.journey-list {margin-top:16px}
+  .atlas,.journey-list,.place-list {margin-top:16px}
   .overview {height:360px}
   .journey-list {grid-template-columns:1fr;gap:32px}
   .postcard {grid-template-columns:28% 1fr auto}
   .postcard:first-child {gap:12px;grid-row:auto}
-  .postcard:first-child img {height:clamp(176px,52vw,288px)}
+  .postcard:first-child>:is(img,.place-art) {height:clamp(176px,52vw,288px)}
   .postcard:first-child .postcard-title {font-size:1.25rem}
-  .postcard img {min-height:88px;max-height:120px;aspect-ratio:1.1}
-  .postcard:first-child img {max-height:none;aspect-ratio:auto}
+  .postcard>:is(img,.place-art) {min-height:88px;max-height:120px;aspect-ratio:1.1}
+  .postcard:first-child>:is(img,.place-art) {max-height:none;aspect-ratio:auto}
   .postcard:not(:first-child)::before {content:"";position:absolute;top:-16px;width:100%;border-top:1px solid var(--line)}
   .route-meta,.section-heading a {font-size:.8125rem}
   .section-heading h2 {font-size:1.375rem}
   .sheet h2 {font-size:1.5rem}
-  .explore-section#ban-do {margin-top:48px}
+  .explore-section:not(.destinations) {margin-top:48px}
 }
 @media(max-width:400px){
   .section-heading a svg {display:none}
   .section-heading h2 {font-size:1.25rem}
   .hero-actions .how {padding-inline:8px}
   .sheet .launch {font-size:.875rem;padding-inline:8px}
+}
+
+.header-inner .browse {padding:0;justify-content:start;color:var(--green)}
+.header-inner .browse:hover:not(:disabled) {background:none;text-decoration:underline;text-underline-offset:8px}
+.place-heading {flex-wrap:wrap}
+.place-heading small {font:400 1rem "Be Vietnam Pro",sans-serif}
+.search-places {position:relative;width:min(100%,304px)}
+.search-places svg {position:absolute;top:12px;left:12px;color:var(--muted)}
+.search-places input {margin:0;padding-left:40px}
+.place-list {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px 32px}
+.entry {
+  display:flex;flex-direction:column;align-items:stretch;justify-content:start;gap:8px;
+  padding:0;color:var(--ink);background:none;border:0;text-align:left;
+  font-weight:400;overflow-wrap:anywhere;transform:none;
+}
+.entry:hover:not(:disabled),.postcard:hover:not(:disabled) {background:none}
+.entry>:is(img,.place-art) {width:100%;height:clamp(160px,15vw,232px);border-radius:12px;object-fit:cover;margin-bottom:8px}
+.place-title {display:flex;align-items:center;justify-content:space-between;gap:8px;font:500 1.375rem/1.4 var(--serif)}
+.entry:hover .place-title {color:var(--green);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.place-title svg {color:var(--muted)}
+.place-summary {display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:1.65;color:var(--text)}
+.atlas:not([hidden]) {display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,28%);gap:32px}
+.atlas .overview,.map-index {height:480px}
+.map-index {overflow:auto;padding-right:4px}
+.map-index li+li {border-top:1px solid var(--line)}
+.map-index button {text-align:left;justify-content:start;gap:12px;padding:8px;width:100%;min-height:52px;overflow-wrap:anywhere}
+.map-index button:focus-visible {outline-offset:-2px}
+.map-index button:hover .number {background:var(--green);color:white}
+.overview .map-stop:focus-visible span {outline:3px solid var(--green);outline-offset:2px}
+.overview .leaflet-tooltip {white-space:normal;width:max-content;max-width:200px;overflow-wrap:anywhere}
+#ban-do .section-heading button {padding-inline:8px}
+.sheet .description {margin:12px 0 4px}
+.sheet {overflow-wrap:anywhere}
+.sheet .map-link,.sheet .stop-link,.sheet .route-link {
+  padding:0;min-height:32px;text-align:left;color:var(--green);justify-content:start;
+}
+.sheet .map-link,.sheet .route-link {min-height:44px}
+.sheet .route-link {font:500 1.25rem/1.4 var(--serif)}
+.sheet .related {margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.sheet .related .launch {margin-top:12px}
+.explore-section>p {margin-top:16px}
+@media(max-width:960px){
+  .place-list {grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 20px}
+  .atlas:not([hidden]) {gap:16px}
+}
+@media(max-width:740px){
+  .place-heading {gap:16px}
+  .search-places {width:100%}
+  .atlas:not([hidden]) {grid-template-columns:1fr}
+  .atlas .overview {height:400px}
+  .map-index {height:auto;max-height:320px}
+  .place-title {font-size:1.125rem}
+  .place-title svg {display:none}
+  .entry>:is(img,.place-art) {height:clamp(108px,32vw,180px);margin:0}
+  .place-list {gap:24px 16px}
+  .place-summary {font-size:.8125rem;line-height:1.5}
+  .preview-stops .stop-link {min-height:44px}
+}
+@media(max-width:360px){
+  .painting .hotspot svg {display:none}
+  .place-list {grid-template-columns:1fr}
+  .entry>:is(img,.place-art) {height:160px}
 }

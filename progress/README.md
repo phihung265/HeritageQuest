@@ -38,15 +38,15 @@ PUT /internal/v1/progress/tours/{tourId}/quest-count   { "totalQuests": 4 }
 
 ---
 
-## Bản đồ cổng (đề xuất cho cả hệ thống)
+## Cổng nội bộ trong bản Docker tích hợp
 
 | Service | Cổng |
 |---|---|
-| Gateway | 8080 |
+| Gateway tích hợp Auth | gateway:8080 |
 | POI Content Service | 8081 |
 | Tour & Quest Service | 8082 |
 | **Progress Service** | **8083** |
-| Check-in Service | 8084 |
+| Check-in Service | checkin:8080 |
 | Reward Service | 8085 |
 
 ---

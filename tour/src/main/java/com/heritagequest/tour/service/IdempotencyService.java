@@ -18,6 +18,7 @@ public class IdempotencyService{
  public IdempotencyService(IdempotencyRecordRepository r){repo=r;}
  public static String requireKey(String key){
   if(key==null||key.isBlank()) throw BusinessException.badRequest("Thiếu header bắt buộc: Idempotency-Key.");
+  if(key.trim().length()>128) throw BusinessException.badRequest("Idempotency-Key tối đa 128 ký tự.");
   return key.trim();}
  /** Ghi nhận key; trả true nếu key mới, false nếu đã từng dùng cho endpoint này. */
  @Transactional public boolean claim(String key,String endpoint){

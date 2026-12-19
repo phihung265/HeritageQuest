@@ -77,7 +77,7 @@ public class TourService{
   return listQuests(tourId,false);}
  // ---- POI link (chỉ lưu poiId) ----
  @Transactional public TourDto linkPoi(String tourId,PoiLinkRequest r){mustTour(tourId);
-  if(!tourPois.existsByTourIdAndPoiId(tourId,r.poiId())){
+  if(!tourPois.existsByTourIdAndPoiId(tourId,r.poiId().trim())){
    TourPoi tp=new TourPoi();tp.setId(UUID.randomUUID().toString());tp.setTourId(tourId);tp.setPoiId(r.poiId().trim());
    tp.setDisplayOrder(r.displayOrder()==null?tourPois.findByTourIdOrderByDisplayOrderAsc(tourId).size()+1:r.displayOrder());
    tourPois.save(tp);}
@@ -101,7 +101,8 @@ public class TourService{
  public List<TourDto> myTours(String userId){
   if(blank(userId)) throw BusinessException.unauthorized("Thiếu X-User-Id (Gateway chưa inject).");
   return participants.findByUserIdOrderByJoinedAtDesc(userId).stream()
-   .map(p->tours.findById(p.getTourId())).filter(Optional::isPresent).map(o->dto(o.get())).toList();}
+   .map(p->tours.findById(p.getTourId())).flatMap(Optional::stream)
+   .filter(t->t.getStatus()==TourStatus.PUBLISHED).map(this::dto).toList();}
  // ---- internal ----
  /** Contract v1.0 mục 4 API 2: xác minh quest thuộc tour hợp lệ + user đã tham gia. */
  public VerifyDto verify(String tourId,String questId,String userId){

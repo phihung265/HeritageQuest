@@ -8,5 +8,5 @@
 <section id="admin" hidden><h2>Quản trị tour &amp; nhiệm vụ</h2>
 <form id="tourForm"><input name="id" placeholder="id (vd tour-103)"><input name="name" required placeholder="Tên tour"><input name="location" placeholder="Địa điểm"><input name="description" placeholder="Mô tả"><button>Tạo tour</button></form>
 <div id="adminTours"></div>
-<form id="questForm"><input name="tourId" required placeholder="tourId"><input name="id" placeholder="quest id"><input name="poiId" placeholder="poiId"><input name="title" required placeholder="Tên nhiệm vụ"><input name="questOrder" type="number" value="1" min="1"><input name="points" type="number" value="50" min="0"><button>Tạo nhiệm vụ</button></form>
+<form id="questForm"><input name="tourId" required placeholder="tourId"><input name="id" placeholder="quest id"><input name="poiId" required maxlength="64" placeholder="poiId"><input name="title" required placeholder="Tên nhiệm vụ"><input name="questOrder" type="number" value="1" min="1"><input name="points" type="number" value="50" min="0"><button>Tạo nhiệm vụ</button></form>
 </section><p id="msg"></p></main><script src="app.js"></script></body></html>

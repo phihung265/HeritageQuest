@@ -65,4 +65,15 @@ class TourServiceTest{
  @Test void checkParticipantFalse(){when(tours.findById("tour-101")).thenReturn(Optional.of(tour("tour-101",TourStatus.PUBLISHED)));
   when(parts.findByTourIdAndUserId("tour-101","usr-x")).thenReturn(Optional.empty());
   assertFalse(svc.checkParticipant("tour-101","usr-x").isParticipant());}
+ @Test void mineDoesNotExposeWithdrawnTours(){
+  var memberships = new ArrayList<TourParticipant>();
+  for (TourStatus status : TourStatus.values()) {
+   var member = new TourParticipant();
+   member.setTourId(status.name());
+   memberships.add(member);
+   when(tours.findById(status.name())).thenReturn(Optional.of(tour(status.name(),status)));
+  }
+  when(parts.findByUserIdOrderByJoinedAtDesc("usr")).thenReturn(memberships);
+  assertEquals(List.of("PUBLISHED"),svc.myTours("usr").stream().map(TourDto::status).toList());
+ }
 }

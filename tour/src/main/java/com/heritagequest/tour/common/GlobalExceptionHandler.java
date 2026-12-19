@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -59,6 +60,19 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(ApiErrorResponse.of("INVALID_REQUEST", "Body JSON không đọc được hoặc sai định dạng.",
                         null, request.getRequestURI()));
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiErrorResponse> handleConstraintConflict(DataIntegrityViolationException ex,
+                                                                     HttpServletRequest request) {
+        if (ex.getMostSpecificCause() instanceof java.sql.SQLException sql
+                && (sql.getErrorCode() == 2627 || sql.getErrorCode() == 2601)) {
+            String message = String.valueOf(sql.getMessage()).contains("UQ_quest_tour_order")
+                    ? "Thứ tự nhiệm vụ đã được dùng trong tour này."
+                    : "Bản ghi đã tồn tại.";
+            return handleBusiness(BusinessException.conflict(message), request);
+        }
+        return handleGeneric(ex, request);
     }
 
     @ExceptionHandler(Exception.class)

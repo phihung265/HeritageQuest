@@ -108,8 +108,9 @@ public class TourService{
   Tour t=mustTour(tourId);
   Quest q=quests.findByIdAndTourId(questId,tourId)
    .orElseThrow(()->BusinessException.notFound("Quest không thuộc tour này: "+questId));
-  boolean participant=userId!=null&&participants.existsByTourIdAndUserId(tourId,userId);
-  if(userId!=null&&!participant) throw BusinessException.forbidden("User chưa tham gia tour này: "+userId);
+  if(blank(userId)) throw BusinessException.badRequest("Thiếu userId.");
+  boolean participant=participants.existsByTourIdAndUserId(tourId,userId);
+  if(!participant) throw BusinessException.forbidden("User chưa tham gia tour này: "+userId);
   boolean active=t.getStatus()==TourStatus.PUBLISHED&&q.getStatus()==QuestStatus.ACTIVE;
   return new VerifyDto(tourId,questId,q.getPoiId(),userId,participant,q.getQuestOrder(),active,q.getPoints());}
  public QuestCountDto questCount(String tourId){mustTour(tourId);

@@ -10,7 +10,7 @@ import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 /** Admin/Organizer quản lý tour & quest. Role lấy từ X-User-Role (Gateway inject).
- *  Chạy local không qua Gateway (không có header role) thì cho qua để demo — xem README. */
+ *  Bản demo độc lập chỉ lắng nghe trên localhost và mô phỏng hai header của Gateway. */
 @RestController @RequestMapping("/api/v1/admin/tours")
 @Tag(name="Admin — Tour & Quest",description="Tạo/sửa/xuất bản tour, quản lý nhiệm vụ, thứ tự, liên kết POI")
 public class AdminTourController{
@@ -18,7 +18,8 @@ public class AdminTourController{
  public AdminTourController(TourService s,IdempotencyService i){svc=s;idemSvc=i;}
  private void idem(String key,String endpoint){requireAdmin();idemSvc.claimOrConflict(key,endpoint);}
  private void requireAdmin(){String r=UserContext.currentRole();
-  if(r!=null&&!r.equalsIgnoreCase("ADMIN")&&!r.equalsIgnoreCase("ORGANIZER"))
+  if(UserContext.currentUserId()==null) throw BusinessException.unauthorized("Thiếu thông tin người dùng.");
+  if(!"ADMIN".equals(r)&&!"ORGANIZER".equals(r))
    throw BusinessException.forbidden("Chỉ ADMIN/ORGANIZER mới quản lý tour được.");}
  @Operation(summary="Tất cả tour (kể cả DRAFT)") @GetMapping
  public ApiResponse<List<TourDto>> list(){requireAdmin();return ApiResponse.ok(svc.listAll());}

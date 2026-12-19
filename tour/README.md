@@ -11,7 +11,7 @@ Thư mục trong repo chung đặt tên `tour/` cho khớp `checkin/`, `gateway/
 - Admin/Organizer: tạo/sửa/xóa/lưu trữ tour, xuất bản/gỡ xuất bản, tạo/sửa/xóa nhiệm vụ,
   sắp xếp thứ tự nhiệm vụ, liên kết/bỏ liên kết POI.
 - Internal (contract v1.0): verify quest thuộc tour + user đã tham gia; kiểm tra tham gia; quest-count.
-- Khi quest/tour xuất bản thay đổi, service báo Progress Service
+- Khi bật `PROGRESS_NOTIFY_ENABLED=true`, thay đổi nhiệm vụ hoặc xuất bản sẽ báo Progress Service
   `PUT /internal/v1/progress/tours/{tourId}/quest-count` (best-effort, lỗi chỉ log).
 - Giao diện web tại `/` (tab Khách tham quan / Quản trị), Swagger tại `/swagger-ui.html`,
   Postman: `postman/HeritageQuest-Tour-Service.postman_collection.json`.
@@ -39,9 +39,7 @@ Thư mục trong repo chung đặt tên `tour/` cho khớp `checkin/`, `gateway/
 Envelope success/error đúng API Contract v1.0 (`error:{code,message,details,timestamp,path}`).
 Mọi API ghi (join, tạo/sửa/xuất bản tour, quest, POI link, xóa) **bắt buộc header `Idempotency-Key`**
 (thiếu → 400; key đã dùng cho cùng endpoint → 409 `IDEMPOTENCY_KEY_REUSED`, riêng join retry cùng key vẫn trả kết quả tham gia; key lưu ở bảng `idempotency_keys`). Gateway verify JWT và inject
-`X-User-Id`/`X-User-Role`; service không verify lại JWT. Admin yêu cầu role
-ADMIN/ORGANIZER nếu header role có mặt; chạy local không qua Gateway (không header)
-thì cho qua để demo.
+`X-User-Id`/`X-User-Role`; service không verify lại JWT. Quản trị cần cả X-User-Id và vai trò ADMIN hoặc ORGANIZER. Bản demo mô phỏng các header tại localhost, vì vậy chỉ chạy trên máy phát triển.
 
 ## Chạy local
 Xem `HUONG-DAN.md`. Tóm tắt: chạy `schema.sql` + `data.sql` trong SSMS,
@@ -49,13 +47,6 @@ copy `application-local.properties.example` thành `application-local.properties
 (điền mật khẩu SQL Server của bạn, file này đã gitignore), rồi
 `.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local"`, mở http://localhost:8082/
 
-## Tích hợp compose của nhóm (đề xuất cho Hùng)
-Thêm service `tour` build `./tour`, cổng 8082, DB `heritage_tour` (cấp mật khẩu qua
-`scripts/setup.ps1` + `db-init` như các service khác), biến `PROGRESS_SERVICE_URL=http://progress:8083`.
-Check-in Service gọi verify tại `http://tour:8082/internal/v1/tours/{tourId}/quests/{questId}/verify?userId=...`.
+## Phạm vi chạy
 
-## Giả định cần nhóm xác nhận
-1. Cổng 8082 + tên thư mục/service `tour` (theo bản đồ cổng trong Progress README).
-2. Quest-count: Tour chủ động báo Progress qua PUT đã có sẵn ở Progress (đề xuất contract v1.1),
-   đồng thời expose GET quest-count để Progress tự lấy khi cần.
-3. Điểm quest seed khớp Progress seed (50/40/40/50); POI id theo seed Progress, chờ POI Service xác nhận.
+Compose ở gốc dùng profile tour của catalog cho ứng dụng tích hợp. Module này phục vụ chạy độc lập theo hướng dẫn trên. Docker Compose riêng chỉ mở cổng trên 127.0.0.1. Khai báo DB_PASSWORD cho tài khoản SQL thử trước khi chạy. Thông báo số chặng mặc định tắt để bảo vệ tiến độ của nhóm. Nếu cần thử thông báo, chỉ định PROGRESS_SERVICE_URL của một bản Progress riêng và bật PROGRESS_NOTIFY_ENABLED. Xem [hợp đồng tích hợp](../docs/catalog.md).

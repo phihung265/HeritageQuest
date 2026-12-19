@@ -1,24 +1,116 @@
-const $=s=>document.querySelector(s);
-const hdrs=()=>({'Content-Type':'application/json','X-User-Id':$('#userId').value,'X-User-Role':$('#role').value,'Idempotency-Key':crypto.randomUUID()});
-async function api(url,opt={}){const r=await fetch(url,{...opt,headers:hdrs()});const j=await r.json();if(!j.success)throw new Error(j.error?.message||r.status);return j.data;}
-function msg(t){$('#msg').textContent=t;}
-async function loadTours(){try{const ts=await api('/api/v1/tours');
- $('#tours').innerHTML=ts.map(t=>`<div class="card"><h3>${t.name}</h3><p>${t.description||''}</p><p>${t.location||''} · ${t.questCount} nhiệm vụ · ${t.participantCount} người tham gia</p><button onclick="detail('${t.id}')">Xem chi tiết</button> <button onclick="joinTour('${t.id}')">Tham gia</button></div>`).join('')||'Chưa có tour.';}catch(e){msg(e.message)}}
-async function detail(id){const t=await api('/api/v1/tours/'+id);const qs=await api(`/api/v1/tours/${id}/quests`);
- $('#detail').innerHTML=`<div class="card"><h3>${t.name}</h3><ol>${qs.map(q=>`<li>${q.title} (${q.poiId||'-'}) — ${q.points} điểm</li>`).join('')}</ol></div>`;}
-async function joinTour(id){try{await api(`/api/v1/tours/${id}/join`,{method:'POST'});msg('Đã tham gia '+id);loadTours();}catch(e){msg(e.message)}}
-async function loadAdmin(){try{const ts=await api('/api/v1/admin/tours');
- $('#adminTours').innerHTML=ts.map(t=>`<div class="card"><b>${t.id}</b> ${t.name} [${t.status}] ${t.questCount} quest
- <button onclick="act('${t.id}','publish')">Xuất bản</button><button onclick="act('${t.id}','unpublish')">Gỡ</button>
- <button onclick="act('${t.id}','archive')">Lưu trữ</button><button onclick="delTour('${t.id}')">Xóa</button>
- <button onclick="adminQuests('${t.id}')">Nhiệm vụ</button><div id="q-${t.id}"></div></div>`).join('');}catch(e){msg(e.message)}}
-async function act(id,a){try{await api(`/api/v1/admin/tours/${id}/${a}`,{method:'POST'});loadAdmin();loadTours();}catch(e){msg(e.message)}}
-async function delTour(id){try{await api('/api/v1/admin/tours/'+id,{method:'DELETE'});loadAdmin();}catch(e){msg(e.message)}}
-async function adminQuests(id){const qs=await api(`/api/v1/admin/tours/${id}/quests`);
- document.getElementById('q-'+id).innerHTML='<ol>'+qs.map(q=>`<li>${q.questOrder}. ${q.title} (${q.id}/${q.poiId||'-'}) ${q.points}đ <button onclick="delQuest('${id}','${q.id}')">Xóa</button></li>`).join('')+'</ol>';}
-async function delQuest(t,q){await api(`/api/v1/admin/tours/${t}/quests/${q}`,{method:'DELETE'});adminQuests(t);loadAdmin();}
-$('#tabTourist').onclick=()=>{$('#tourist').hidden=false;$('#admin').hidden=true;$('#tabTourist').classList.add('on');$('#tabAdmin').classList.remove('on');loadTours();};
-$('#tabAdmin').onclick=()=>{$('#tourist').hidden=true;$('#admin').hidden=false;$('#tabAdmin').classList.add('on');$('#tabTourist').classList.remove('on');$('#role').value='ADMIN';loadAdmin();};
-$('#tourForm').onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));try{await api('/api/v1/admin/tours',{method:'POST',body:JSON.stringify(f)});loadAdmin();}catch(err){msg(err.message)}};
-$('#questForm').onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));f.questOrder=+f.questOrder;f.points=+f.points;const t=f.tourId;delete f.tourId;try{await api(`/api/v1/admin/tours/${t}/quests`,{method:'POST',body:JSON.stringify(f)});loadAdmin();}catch(err){msg(err.message)}};
-loadTours();
+const $ = selector => document.querySelector(selector)
+const msg = text => { $('#msg').textContent = text }
+const path = id => encodeURIComponent(id)
+const admin = '/api/v1/admin/tours'
+const tours = '/api/v1/tours'
+
+async function api(url, method = 'GET', data) {
+  const headers = {'Content-Type':'application/json', 'X-User-Id':$('#userId').value,
+    'X-User-Role':$('#role').value, 'Idempotency-Key':crypto.randomUUID()}
+  const response = await fetch(url, {method, headers, body:JSON.stringify(data)})
+  const result = await response.json()
+  if (!result.success) throw new Error(result.error?.message || response.status)
+  return result.data
+}
+
+function run(action) {
+  return async event => {
+    event.preventDefault()
+    msg('')
+    try { await action(event) } catch (error) { msg(error.message) }
+  }
+}
+
+function element(tag, text = '') {
+  const node = document.createElement(tag)
+  node.textContent = text
+  return node
+}
+
+function button(label, action) {
+  const node = element('button', label)
+  node.onclick = run(action)
+  return node
+}
+
+function card() {
+  const node = element('div')
+  node.className = 'card'
+  return node
+}
+
+async function loadTours() {
+  const list = await api(tours)
+  $('#tours').replaceChildren(...list.map(tour => {
+    const item = card()
+    const url = tours + '/' + path(tour.id)
+    item.append(element('h3', tour.name), element('p', tour.description),
+      element('p', [tour.location, tour.questCount+' nhiệm vụ', tour.participantCount+' người tham gia'].filter(Boolean).join(' · ')),
+      button('Xem chi tiết', async () => {
+        const quests = await api(url+'/quests')
+        const detail = card()
+        const entries = element('ol')
+        for (const q of quests) entries.append(element('li', q.title+' ('+(q.poiId || '–')+') — '+q.points+' điểm'))
+        detail.append(element('h3', tour.name), entries)
+        $('#detail').replaceChildren(detail)
+      }),
+      button('Tham gia', async () => {
+        await api(url+'/join', 'POST')
+        msg('Đã tham gia '+tour.name)
+        await loadTours()
+      }))
+    return item
+  }))
+  if (!list.length) msg('Chưa có tour')
+}
+
+async function loadAdmin() {
+  $('#adminTours').replaceChildren()
+  const list = await api(admin)
+  $('#adminTours').replaceChildren(...list.map(tour => {
+    const item = card()
+    const url = admin + '/' + path(tour.id)
+    const entries = element('ol')
+    async function change(suffix, method = 'POST') {
+      await api(url+suffix, method)
+      await loadAdmin()
+    }
+    async function showQuests() {
+      const quests = await api(url+'/quests')
+      entries.replaceChildren(...quests.map(q => {
+        const entry = element('li', q.title+' ('+q.id+'/'+(q.poiId || '–')+') '+q.points+' điểm ')
+        entry.append(button('Xóa', () => change('/quests/'+path(q.id), 'DELETE')))
+        return entry
+      }))
+    }
+    item.append(element('b', tour.id), ' '+tour.name+' ['+tour.status+'] '+tour.questCount+' nhiệm vụ ',
+      button('Xuất bản', () => change('/publish')), button('Gỡ', () => change('/unpublish')),
+      button('Lưu trữ', () => change('/archive')), button('Xóa', () => change('', 'DELETE')),
+      button('Nhiệm vụ', showQuests), entries)
+    return item
+  }))
+}
+
+function switchTab(editing) {
+  $('#tourist').hidden = editing
+  $('#admin').hidden = !editing
+  $('#tabTourist').classList.toggle('on', !editing)
+  $('#tabAdmin').classList.toggle('on', editing)
+  $('#role').value = editing ? 'ADMIN' : 'TOURIST'
+  $('#detail').replaceChildren()
+  return editing ? loadAdmin() : loadTours()
+}
+$('#tabTourist').onclick = run(() => switchTab(false))
+$('#tabAdmin').onclick = run(() => switchTab(true))
+$('#tourForm').onsubmit = run(async event => {
+  await api(admin, 'POST', Object.fromEntries(new FormData(event.target)))
+  await loadAdmin()
+})
+$('#questForm').onsubmit = run(async event => {
+  const {tourId, ...data} = Object.fromEntries(new FormData(event.target))
+  data.questOrder = Number(data.questOrder)
+  data.points = Number(data.points)
+  await api(admin+'/'+path(tourId)+'/quests', 'POST', data)
+  await loadAdmin()
+})
+loadTours().catch(error => msg(error.message))

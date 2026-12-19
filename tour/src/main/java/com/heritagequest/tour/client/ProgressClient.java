@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import java.util.Map;
 /** Báo Progress Service tổng số quest: PUT /internal/v1/progress/tours/{tourId}/quest-count {totalQuests}
  *  (đề xuất contract v1.1, Progress đã implement). Best-effort: lỗi chỉ log, không làm hỏng thao tác tour;
@@ -11,9 +12,15 @@ import java.util.Map;
 @Component
 public class ProgressClient{
  private static final Logger log=LoggerFactory.getLogger(ProgressClient.class);
- private final RestTemplate http=new RestTemplate();
+ private final RestTemplate http;
+ public ProgressClient(){
+  var factory=new SimpleClientHttpRequestFactory();
+  factory.setConnectTimeout(1500);
+  factory.setReadTimeout(3000);
+  http=new RestTemplate(factory);
+ }
  @Value("${heritage.progress-service.url:http://progress:8083}") private String base;
- @Value("${heritage.progress-service.notify-enabled:true}") private boolean enabled;
+ @Value("${heritage.progress-service.notify-enabled:false}") private boolean enabled;
  public void notifyQuestCount(String tourId,long total){
   if(!enabled) return;
   try{ http.exchange(base+"/internal/v1/progress/tours/"+tourId+"/quest-count",HttpMethod.PUT,

@@ -16,6 +16,4 @@
    thử verify: http://localhost:8082/internal/v1/tours/tour-101/quests/quest-201/verify?userId=usr-888
 6. Dừng service: Ctrl+C trong terminal đang chạy.
 
-Đưa lên repo chung: đặt thư mục này tên `tour/` ở gốc repo (cạnh `progress/`),
-tạo branch riêng rồi mở PR, không sửa `compose.yaml` chung trong PR này;
-phần tích hợp compose ghi trong README để Hùng chốt.
+Xem [phạm vi chạy độc lập](README.md) trước khi dùng Docker Compose.

@@ -23,6 +23,8 @@ public class PublicTourController{
  @Operation(summary="Tham gia tour (cần X-User-Id từ Gateway)") @PostMapping("/{tourId}/join")
  public ResponseEntity<ApiResponse<ParticipantDto>> join(@PathVariable String tourId,
    @RequestHeader(value="Idempotency-Key",required=false) String idempotencyKey){
+  if(UserContext.currentUserId()==null)throw BusinessException.unauthorized("Thiếu thông tin người dùng.");
+  if("ORGANIZER".equals(UserContext.currentRole()))throw BusinessException.forbidden("Hãy dùng tài khoản du khách để tham gia.");
   idem.claim(idempotencyKey,"POST /api/v1/tours/"+tourId+"/join"); // thiếu key -> 400; retry cùng key vẫn trả kết quả tham gia
   return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(svc.join(tourId,UserContext.currentUserId()),"Đã tham gia tour."));}
  @Operation(summary="Tour tôi đã tham gia") @GetMapping("/mine")

@@ -14,7 +14,9 @@ public class InternalTourController{
  @Operation(summary="Xác minh quest thuộc tour + user đã tham gia (contract v1.0 mục 4 API 2)")
  @GetMapping("/{tourId}/quests/{questId}/verify")
  public ApiResponse<VerifyDto> verify(@PathVariable String tourId,@PathVariable String questId,
-   @RequestParam(required=false) String userId){return ApiResponse.ok(svc.verify(tourId,questId,userId));}
+   @RequestParam(required=false) String userId){
+  if(userId==null||userId.isBlank()) throw com.heritagequest.tour.common.BusinessException.badRequest("Thiếu userId.");
+  return ApiResponse.ok(svc.verify(tourId,questId,userId));}
  @Operation(summary="Kiểm tra user đã tham gia tour chưa")
  @GetMapping("/{tourId}/participants/{userId}")
  public ApiResponse<ParticipantDto> participant(@PathVariable String tourId,@PathVariable String userId){

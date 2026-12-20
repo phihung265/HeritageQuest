@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useMemo,useRef,useState,type ReactNode} from 'react'
-import {ArrowRight,ArrowUpRight,MapPinned,Search,X} from 'lucide-react'
+import {ArrowRight,ArrowUpRight,LoaderCircle,MapPinned,Search,X} from 'lucide-react'
 import {Footer,Header} from './Shell'
 import {Album} from './Album'
 import {TravelArt} from './TravelArt'
@@ -55,12 +55,12 @@ export function Explore({busy,message,account,start,resume}:Props) {
     setFocus({id:p.poiId})
     requestAnimationFrame(()=>document.getElementById('ban-do')?.scrollIntoView())
   }
-  const action=(route?:Preview)=><button className="primary-action launch" disabled={busy}
+  const action=(route?:Preview)=><button className="primary-action launch" disabled={busy} aria-busy={busy}
     onClick={()=>!route&&resume?resume():start(route?.tourId)}>
-    {busy?'Đang kết nối…':!route&&resume?'Trở lại hành trình':'Vào trải nghiệm'}<ArrowRight/>
+    {!route&&resume?'Trở lại hành trình':'Vào trải nghiệm'}{busy?<LoaderCircle className="spinner" aria-hidden/>:<ArrowRight/>}
   </button>
   return <>
-    <Header links={[['top','Khám phá'],['hanh-trinh','Hành trình'],['dia-diem','Địa điểm'],['ban-do','Bản đồ di sản']]}>
+    <Header ready={!!catalog||failed} links={[['top','Khám phá'],['hanh-trinh','Hành trình'],['dia-diem','Địa điểm'],['ban-do','Bản đồ di sản']]}>
       {account}
     </Header>
     <main className="explore">

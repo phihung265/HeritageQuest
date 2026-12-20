@@ -14,6 +14,7 @@ import {RewardPanel} from './RewardPanel'
 
 import {api, errorText, roleOf, RequestError, type Poi, type Tour, type Route} from './catalog'
 import {TourEditor} from './TourEditor'
+import {TourPicker} from './TourPicker'
 import {PoiEditor} from './PoiEditor'
 import {AccountMenu} from './Account'
 import {auth,type Login} from './catalog'
@@ -108,6 +109,8 @@ function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
   const {token}=session
   const [exploring,setExploring]=useState(false)
   const [tours,setTours]=useState(session.tours)
+  const [loadingTour,setLoadingTour]=useState(false)
+  const [tourError,setTourError]=useState('')
   const [pois,setPois]=useState(session.pois)
   const [route,setRoute]=useState(session.route)
   const [unlocks,setUnlocks]=useState<Unlock[]>([])
@@ -164,16 +167,24 @@ function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
   }
 
   async function loadTour(id:string,join=false,fromExplore=false){
-    setBusy(true);setMessage('')
+    if(blocked)return
+    setBusy(true);setMessage('');setTourError('');setLoadingTour(true)
     try {
       if(join)await api(token,'tours/'+id+'/join',{method:'POST'})
       const [updated,points,choices]=await Promise.all([api<Route>(token,'tours/'+id),api<Poi[]>(token,'pois'),
         fromExplore?api<Tour[]>(token,'tours'):undefined])
-      if(choices){setTours(choices);setExploring(false);window.scrollTo(0,0)}
+      if(!updated.quests.length)throw new RequestError(502,'Danh sách điểm đang trống. Hãy thử lại.')
+      if(choices){
+        if(!choices.some(t=>t.tourId===updated.tourId))throw new RequestError(404,'Hành trình vừa ngừng mở. Vui lòng chọn tuyến khác.')
+        setTours(choices);browse(false)
+      }
       setRoute(updated);setPois(points);select(nextStop(updated))
       sessionStorage.setItem("hq-tour",updated.tourId)
-    } catch(e){setMessage(errorText(e))}
-    finally {setBusy(false)}
+    } catch(e){
+      if(join||fromExplore)setMessage(errorText(e))
+      else setTourError(errorText(e))
+    }
+    finally {setBusy(false);setLoadingTour(false)}
   }
 
   useEffect(()=>{
@@ -227,12 +238,13 @@ function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
       const result=await api<{distance:number}>(token,'checkin/verify',{
         method:'POST',headers:{'Idempotency-Key':attempt.key},body:attempt.body
       })
+      if(import.meta.env.MODE==='edge')window.dispatchEvent(new Event('hq-checkin'))
       setMessage('Đã ghi nhận check-in cách tâm '+Math.round(result.distance)+' m.')
       setPending(null);setFix(null)
       if(route.fixture)setRoute({...route,completed:[quest.questId]})
       else setWaiting(quest.questId)
     }catch(e){
-      if(e instanceof RequestError&&e.status<500){
+      if(e instanceof RequestError&&e.status<500&&e.status!==429){
         setPending(null)
         setMessage(e.message+(e.code?' ('+e.code+')':''))
         if(e.code==='QUEST_COMPLETED'&&!route.fixture)setWaiting(quest.questId)
@@ -244,7 +256,7 @@ function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
     setMessage('')
     setExploring(value)
     window.history.replaceState(null,'',window.location.pathname+window.location.search)
-    window.scrollTo(0,0)
+    window.scrollTo({top:0,behavior:'instant'})
   }
   const account=<AccountMenu account={session.login.account} disabled={blocked} changed={changed}/>
   return <>
@@ -262,11 +274,7 @@ function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
     <main className="wrap dashboard">
       <section className="itinerary">
         <div className="tour-picker">
-          <label><span>Hành trình của bạn</span>
-            <select disabled={blocked} value={route.tourId} onChange={e=>void loadTour(e.target.value)}>
-              {tours.map(t=><option value={t.tourId} key={t.tourId}>{t.name}</option>)}
-            </select>
-          </label>
+          <TourPicker tours={tours} value={route.tourId} disabled={blocked} loading={loadingTour} change={id=>void loadTour(id)}/>
           <button className="refresh icon-btn" disabled={blocked} title="Cập nhật" aria-label="Cập nhật" onClick={()=>void loadTour(route.tourId)}>
             <RefreshCw/>
           </button>
@@ -275,6 +283,7 @@ function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
             <progress aria-label="Tiến độ tour" max={100} value={percent}/>
           </div>
         </div>
+        {tourError&&<p role="alert">{tourError}</p>}
         <div className="stops" ref={stops} role="group" aria-label="Các chặng">
           {route.quests.map((q,i)=>{
             const checked=route.completed.includes(q.questId)
@@ -348,12 +357,13 @@ function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
 function App(){
   const [session,setSession]=useState<Session>()
   const [pending,setPending]=useState<Login>()
+  const [initialPois,setInitialPois]=useState<Poi[]>()
   const [busy,setBusy]=useState(true)
   const [message,setMessage]=useState('')
   const [restoreError,setRestoreError]=useState(false)
   function reset(){
     sessionStorage.removeItem('hq-tour')
-    setSession(undefined);setPending(undefined);setMessage('');setRestoreError(false)
+    setSession(undefined);setPending(undefined);setInitialPois(undefined);setMessage('');setRestoreError(false)
     window.history.replaceState(null,'',window.location.pathname+window.location.search)
     window.scrollTo({top:0,behavior:'instant'})
   }
@@ -365,7 +375,13 @@ function App(){
       const requested=tours.find(t=>t.tourId===tourId)
       if(tourId&&!requested&&!restoring)throw new RequestError(404,'Hành trình vừa ngừng mở. Vui lòng chọn tuyến khác.')
       const target=requested??tours[0]
-      if(!target)throw new RequestError(404,'Hiện chưa có hành trình nào đang mở.')
+      if(!target){
+        if(['ADMIN','ORGANIZER'].includes(login.account.role)){
+          setInitialPois(pois)
+          return
+        }
+        throw new RequestError(404,'Hiện chưa có hành trình nào đang mở.')
+      }
       const route=await api<Route>(token,'tours/'+target.tourId)
       if(!route.quests.length)throw new RequestError(502,'Danh sách điểm đang trống. Hãy thử lại.')
       sessionStorage.setItem('hq-tour',route.tourId)
@@ -405,6 +421,20 @@ function App(){
     finally{setBusy(false)}
   }
   if(session)return <Journey session={session} changed={changed}/>
+  if(initialPois&&pending)return <>
+    <Header links={[['points','Quản lý điểm'],['routes','Quản lý tour']]}>
+      <AccountMenu disabled={busy} changed={changed} account={pending.account}/>
+    </Header>
+    <main className="wrap dashboard">
+      <section><h1>Hành trình đầu tiên</h1>
+        <p>Tạo địa điểm, thêm các chặng rồi xuất bản để du khách có thể tham gia.</p>
+        <p role="status">{message}</p>
+      </section>
+      <PoiEditor token={pending.accessToken} pois={initialPois} onChange={setInitialPois}/>
+      <TourEditor token={pending.accessToken} pois={initialPois} onPublish={tour=>void enter(pending,tour.tourId)}/>
+    </main>
+    <Footer/>
+  </>
   return <Explore busy={busy} start={start} message={message}
     account={<AccountMenu disabled={busy} changed={changed} account={pending?.account}/>}/>
 }

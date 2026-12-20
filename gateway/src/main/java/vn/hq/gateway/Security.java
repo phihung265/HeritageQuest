@@ -52,7 +52,7 @@ class Security {
                     return chain.filter(ex);
                 }),SecurityWebFiltersOrder.AUTHORIZATION)
                 .authorizeExchange(a->a
-                        .pathMatchers(HttpMethod.GET,"/api/v1/explore").permitAll()
+                        .pathMatchers(HttpMethod.GET,"/actuator/health","/api/v1/explore").permitAll()
                         .matchers(authPost).permitAll()
                         .pathMatchers("/api/v1/auth/**").denyAll()
                         .pathMatchers(HttpMethod.POST,"/api/v1/checkin/verify").hasAnyRole("TOURIST","ADMIN")

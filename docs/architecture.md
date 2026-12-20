@@ -1,5 +1,7 @@
 # Kiến trúc HeritageQuest
 
+Sơ đồ dưới đây mô tả bản Docker dùng để nghiệm thu môn học. [Bản Internet](operations.md) dùng cùng giao diện và lưu dữ liệu riêng trên D1. Các lời gọi nghiệp vụ của bản Internet chạy trong một Worker.
+
 ## Năm dịch vụ nghiệp vụ và một Gateway dùng chung
 
 Năm thành viên phụ trách năm dịch vụ trong [bảng phân công](acceptance.md). Gateway nhận yêu cầu từ web, xử lý Auth trong cùng tiến trình và định tuyến tới đúng dịch vụ. POI và Tour dùng chung mã nguồn `catalog` nhưng có tiến trình, tài khoản SQL và database riêng.

@@ -1,0 +1,59 @@
+# Last overlay, after compose.progress.yaml and compose.deploy.yaml.
+# No external endpoints except Caddy. Never use the development data volume.
+x-logs: &bounded
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "4"
+services:
+  sqlserver:
+    environment:
+      MSSQL_PID: Express
+    logging: *bounded
+  db-init:
+    environment:
+      HQ_SEED_MODE: none
+  progress-init:
+    environment:
+      HQ_SEED_MODE: none
+  gateway:
+    environment:
+      HQ_REQUIRE_SESSION: "true"
+      COOKIE_SECURE: "true"
+      UI_ORIGIN: https://${HQ_DOMAIN:?Set HQ_DOMAIN}
+      TOUR_URL: http://tour:8082
+      POI_URL: http://poi:8081
+      REWARD_URL: http://reward-service:8085
+    logging: *bounded
+  tour:
+    environment:
+      POI_URL: http://poi:8081
+    logging: *bounded
+  checkin:
+    environment:
+      POI_URL: http://poi:8081
+      TOUR_URL: http://tour:8082
+    logging: *bounded
+  progress:
+    environment:
+      REWARD_SERVICE_URL: http://reward-service:8085
+    logging: *bounded
+  poi:
+    logging: *bounded
+  reward-service:
+    logging: *bounded
+  web:
+    ports: !reset []
+    build:
+      args:
+        VITE_DEMO_GPS: "false"
+    logging: *bounded
+  edge:
+    profiles: !reset []
+    logging: *bounded
+    depends_on:
+      web:
+        condition: service_healthy
+volumes:
+  heritage-data:
+    name: ${COMPOSE_PROJECT_NAME}_production-sql

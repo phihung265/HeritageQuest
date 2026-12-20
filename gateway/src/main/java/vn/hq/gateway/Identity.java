@@ -1,6 +1,7 @@
 package vn.hq.gateway;
 
 import java.time.Duration;
+import org.springframework.beans.factory.annotation.Value;
 import java.util.concurrent.atomic.AtomicInteger;
 import com.github.benmanes.caffeine.cache.*;
 import org.springframework.cloud.gateway.filter.*;
@@ -13,6 +14,8 @@ import reactor.core.publisher.Mono;
 
 @Component
 class Identity implements GlobalFilter, Ordered {
+    @Value("${hq.require-session:false}")
+    private boolean requireSession;
     private final GatewayErrors errors;
     private final SessionVerifier sessions;
     private final Cache<String,AtomicInteger> counts=Caffeine.newBuilder().maximumSize(10000)
@@ -34,7 +37,9 @@ class Identity implements GlobalFilter, Ordered {
             var verified=ex.mutate().request(request).build();
             String sid=auth.getToken().getClaimAsString("sid");
             // Operator-issued API tokens predate browser sessions.
-            if (sid==null) return chain.filter(verified);
+            if (sid==null) return requireSession
+                    ? errors.write(ex,401,"SESSION_REQUIRED","Cần đăng nhập để sử dụng dịch vụ.")
+                    : chain.filter(verified);
             return sessions.active(sid,user,auth.getToken().getClaimAsString("role"))
                     .map(ok->ok?200:401)
                     .timeout(Duration.ofSeconds(2)).defaultIfEmpty(503).onErrorReturn(503)

@@ -1,0 +1,99 @@
+name: HeritageQuest
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    # Explicit opt-in after the private repository's Actions budget is capped at zero.
+    if: vars.HQ_ACTIONS_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Test Gateway, Catalog, Check-in and Progress on the Docker build JDK
+        run: |
+          set -euo pipefail
+          for app in catalog gateway checkin progress; do
+            mvn -B -ntp -f "$app/pom.xml" test
+          done
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Test Reward with its Maven wrapper and JDK 25
+        working-directory: reward-service
+        run: sh ./mvnw -B -ntp test
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/check-contracts.cjs
+      - name: Check JavaScript syntax
+        run: |
+          for file in edge/*.js edge/*.mjs scripts/*.cjs; do node --check "$file"; done
+      - run: npm ci --prefix web && npm ci --prefix edge
+      - run: npm audit --prefix web --audit-level=high && npm audit --prefix edge --audit-level=high
+      - run: npm run build --prefix web && npm run build --prefix edge
+      - name: Isolated PR preview and D1 integration
+        working-directory: edge
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          printf 'AUTH_SECRET=%s\nPASSWORD_PEPPER=%s\n' "$(openssl rand -hex 48)" "$(openssl rand -hex 48)" > .dev.vars
+          npx --no-install wrangler d1 migrations apply heritagequest-hanoi --local
+          npx --no-install wrangler dev --local --port 18771 --ip 127.0.0.1 > "$RUNNER_TEMP/preview.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          curl --retry 15 --retry-delay 2 --retry-connrefused -fsS http://127.0.0.1:18771/api/v1/health
+          npm test
+          # Browser dependencies can install while the per-IP authentication quota renews.
+          resume=$((SECONDS + 62))
+          npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund playwright@1.57.0
+          if (( SECONDS < resume )); then sleep "$((resume - SECONDS))"; fi
+          export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
+          node ../scripts/test-edge-browser.cjs
+          node ../scripts/test-navigation.cjs chrome
+          node ../scripts/test-responsive.cjs http://127.0.0.1:18771 chrome
+  release:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.HQ_WORKERS_FREE == 'true'
+    concurrency: hanoi-production
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix web && npm ci --prefix edge && npm run build --prefix edge
+      - name: Deploy only against an approved schema
+        working-directory: edge
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          wr=./node_modules/.bin/wrangler
+          "$wr" d1 migrations list heritagequest-hanoi --remote > "$RUNNER_TEMP/pending.txt"
+          grep -qi 'No migrations to apply' "$RUNNER_TEMP/pending.txt"
+          prior=$("$wr" deployments status --json | jq -er '.versions | select(length==1 and .[0].percentage==100) | .[0].version_id')
+          "$wr" deploy --keep-vars
+          if ! node smoke.mjs; then
+            "$wr" versions deploy "$prior@100%" --yes
+            node smoke.mjs
+            exit 1
+          fi

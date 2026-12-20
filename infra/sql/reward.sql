@@ -28,10 +28,12 @@ GO
 
 IF USER_ID('hq_reward') IS NULL
     CREATE USER hq_reward FOR LOGIN hq_reward;
+IF EXISTS (SELECT 1 FROM sys.database_principals WHERE name='hq_reward' AND sid<>SUSER_SID('hq_reward'))
+    ALTER USER hq_reward WITH LOGIN = hq_reward;
 IF IS_ROLEMEMBER('db_datareader', 'hq_reward') = 0
     ALTER ROLE db_datareader ADD MEMBER hq_reward;
 IF IS_ROLEMEMBER('db_datawriter', 'hq_reward') = 0
     ALTER ROLE db_datawriter ADD MEMBER hq_reward;
-IF IS_ROLEMEMBER('db_ddladmin', 'hq_reward') = 0
-    ALTER ROLE db_ddladmin ADD MEMBER hq_reward;
+IF IS_ROLEMEMBER('db_ddladmin', 'hq_reward') = 1
+    ALTER ROLE db_ddladmin DROP MEMBER hq_reward;
 GO

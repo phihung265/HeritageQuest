@@ -1,5 +1,6 @@
+param([string]$Target = (Join-Path $PSScriptRoot '../.env'))
 $ErrorActionPreference = 'Stop'
-$target = Join-Path $PSScriptRoot '../.env'
+$target = [IO.Path]::GetFullPath($Target)
 $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
 function New-LocalSecret {
     $bytes = New-Object byte[] 32

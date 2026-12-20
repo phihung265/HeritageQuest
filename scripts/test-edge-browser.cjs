@@ -1,0 +1,85 @@
+// One disposable synthetic player. No public check-ins or leaderboard entries.
+const {chromium}=require('playwright')
+const {randomUUID}=require('node:crypto')
+const assert=require('node:assert/strict')
+const host=process.argv[2]||'http://127.0.0.1:18771'
+if(!['http://127.0.0.1:18771','https://hanoi.heritagequest-vn.workers.dev'].includes(host))throw Error('Unexpected target')
+async function run(){
+  const browser=await chromium.launch({channel:'chrome'})
+  try{
+    const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true})
+    p.setDefaultTimeout(18000)
+    const errors=[]
+    p.on('pageerror',e=>errors.push(e.name))
+    p.on('response',r=>{if(r.url().includes('/api/')&&r.status()>=400)console.log(new URL(r.url()).pathname,r.status())})
+    await p.goto(host,{waitUntil:'domcontentloaded'})
+    const click=name=>p.getByRole('button',{name,exact:true}).first().tap()
+    const dialog=p.getByRole('dialog')
+    const field=(name,value)=>dialog.locator('[name="'+name+'"]').fill(value)
+    const submit=name=>dialog.getByRole('button',{name,exact:true}).tap()
+    const email='qa-'+randomUUID()+'@example.invalid',pass=randomUUID()
+    await click('Vào trải nghiệm')
+    await p.locator('.tour-choice').waitFor()
+    await p.getByRole('button',{name:/Tham gia hành trình/}).tap()
+    await p.locator('progress').first().waitFor()
+    // Never submit simulated positions or scores to a public deployment.
+    if(host==='http://127.0.0.1:18771'){
+      await p.context().grantPermissions(['geolocation'],{origin:host})
+      const {data}=await (await p.request.get(host+'/api/v1/explore')).json()
+      const point=data.places.find(p=>p.poiId==='poi-001')
+      await p.context().setGeolocation({latitude:point.latitude,longitude:point.longitude,accuracy:4})
+      await click('Lấy vị trí')
+      await p.locator('.fix-info').waitFor()
+      let first,throttled=false
+      await p.route('**/api/v1/checkin/verify',async r=>{
+        const sent={key:r.request().headers()['idempotency-key'],payload:r.request().postData()}
+        if(!first){
+          first=sent
+          const saved=await r.fetch()
+          assert.equal(saved.status(),201)
+          await r.abort('failed')
+        }else{
+          assert.deepEqual(sent,first)
+          if(!throttled){
+            throttled=true
+            await r.fulfill({status:429,json:{success:false,error:{code:'RATE_LIMITED',message:'Hãy thử lại sau.'}}})
+          }else await r.continue()
+        }
+      })
+      await click('Check-in')
+      await click('Gửi lại')
+      await p.getByText(/RATE_LIMITED|Hãy thử lại sau/).first().waitFor()
+      await click('Gửi lại')
+      await p.locator('progress[value="25"]').waitFor()
+      await p.locator('.reward-points strong').filter({hasText:/^50$/}).waitFor()
+      await p.locator('#library button').first().tap()
+      await p.locator('#library .reader').waitFor()
+      console.log('PASS local geolocation, lost receipt, 429, same-key retry, 25%, 50 points and opened reading')
+    }
+    await p.reload({waitUntil:'domcontentloaded'})
+    await p.locator('.tour-choice').waitFor()
+    await click('Khách')
+    await submit('Đăng ký và giữ tiến độ')
+    await field('name','Kiểm thử')
+    await field('email',email)
+    await field('password',pass)
+    await field('confirmation',pass)
+    await submit('Tạo tài khoản')
+    await dialog.getByText(/Đã lưu toàn bộ tiến độ/).waitFor()
+    await submit('Đăng xuất')
+    await click('Đăng nhập')
+    await field('email',email)
+    await field('password',pass)
+    await submit('Đăng nhập')
+    await p.locator('.tour-choice').waitFor()
+    assert.equal(await p.getByRole('button',{name:/Tham gia hành trình/}).count(),0)
+    if(host==='http://127.0.0.1:18771')await p.locator('progress[value="25"]').waitFor()
+    await click('Hồ sơ')
+    assert.equal(await dialog.locator('[name=name]').inputValue(),'Kiểm thử')
+    await submit('Đăng xuất')
+    await p.getByRole('button',{name:'Đăng nhập',exact:true}).first().waitFor()
+    assert.deepEqual(errors,[])
+    console.log('PASS Chrome 390px guest, join, reload, register, logout, login, profile and restored membership')
+  }finally{await browser.close()}
+}
+run().catch(e=>{console.error(e.message);process.exitCode=1})

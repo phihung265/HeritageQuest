@@ -37,6 +37,8 @@ BEGIN
     CREATE INDEX IX_Sessions_expiry ON dbo.Sessions(expiresAt);
 END;
 IF USER_ID('hq_auth') IS NULL CREATE USER hq_auth FOR LOGIN hq_auth;
+IF EXISTS (SELECT 1 FROM sys.database_principals WHERE name='hq_auth' AND sid<>SUSER_SID('hq_auth'))
+    ALTER USER hq_auth WITH LOGIN = hq_auth;
 GRANT SELECT, INSERT ON dbo.Accounts TO hq_auth;
 GRANT UPDATE ON dbo.Accounts(email, displayName, passwordHash) TO hq_auth;
 GRANT SELECT, INSERT, UPDATE, DELETE ON dbo.Sessions TO hq_auth;

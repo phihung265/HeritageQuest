@@ -1,5 +1,11 @@
 # Cài đặt, sử dụng và tra cứu API
 
+## Dùng ngay trên trình duyệt
+
+Mở [HeritageQuest Hà Nội](https://hanoi.heritagequest-vn.workers.dev). Bạn có thể xem bản đồ và các tuyến trước khi đăng nhập. Chọn **Vào trải nghiệm** rồi **Tham gia hành trình**. Ở chặng đầu tiên, bật quyền vị trí, chọn **Lấy vị trí** rồi **Check-in**. Nếu bị gián đoạn sau khi gửi, chọn **Gửi lại** để giữ mã lượt cũ. Khi bị giới hạn thao tác, đợi một phút.
+
+Để giữ tiến độ trên thiết bị khác, chọn **Khách → Đăng ký và giữ tiến độ** trước khi đăng xuất. Tài khoản này chỉ dùng trên website Workers. Bản Internet dùng GPS thiết bị và dữ liệu vị trí tham khảo. Chưa có xác nhận khảo sát tại từng di tích. Khi trình bày trên lớp, dùng bản Docker bên dưới để thử GPS giả lập.
+
 ## Cài bản tích hợp
 
 Dùng Docker Desktop chạy Linux containers, Docker Compose từ 2.24.4 và PowerShell 7. Máy cần tải được image SQL Server 2022 và các gói Maven, npm khi build lần đầu. Tại thư mục gốc, chạy

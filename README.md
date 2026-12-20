@@ -50,7 +50,7 @@ Chọn một tour, bấm **Tham gia hành trình**, chọn **Trong vùng** rồi
 
 Script tạo secret cho lần chạy đầu, build phiên bản trong checkout hiện tại và chờ các API sẵn sàng. Chạy lại cùng lệnh sau khi cập nhật mã. Project Compose `heritagequest-web` có volume SQL riêng. Giữ file `.env` trên máy deploy cùng với volume của project. Cổng web local có thể đổi bằng `HQ_WEB_PORT` trong `.env`.
 
-**Để cả nhóm truy cập qua HTTPS**, chạy cùng lệnh trên máy chủ Docker của nhóm. Trỏ DNS của tên miền tới máy chủ, cho phép kết nối TCP đến cổng 80 và 443, rồi thêm `HQ_DOMAIN=ten-mien-cua-nhom` vào `.env` (dùng tên miền đầy đủ). Script bật Caddy để cấp và gia hạn chứng chỉ, cấu hình origin cho Gateway và kiểm tra web tại địa chỉ HTTPS. Dữ liệu chứng chỉ được lưu trong volume của Caddy.
+**Cho buổi thực hành nội bộ qua HTTPS**, chỉ dùng máy chủ của nhóm với dữ liệu thử và kiểm soát truy cập. Script demo dùng SQL Server Developer và cấu hình phục vụ môn học. Khi triển khai thật, dùng [hướng dẫn production](docs/operations.md) với môi trường bí mật riêng, Express, kiểm tra phiên và GPS thật. Với bản thực hành, chạy cùng lệnh trên máy chủ Docker của nhóm. Trỏ DNS của tên miền tới máy chủ, cho phép kết nối TCP đến cổng 80 và 443, rồi thêm `HQ_DOMAIN=ten-mien-cua-nhom` vào `.env` (dùng tên miền đầy đủ). Script bật Caddy để cấp và gia hạn chứng chỉ, cấu hình origin cho Gateway và kiểm tra web tại địa chỉ HTTPS. Dữ liệu chứng chỉ được lưu trong volume của Caddy.
 
 Xem trạng thái và log từ thư mục repo:
 
@@ -66,7 +66,7 @@ Chạy `./scripts/test-journey.ps1` để thử cả 9 nhiệm vụ trên cổng
 
 ## Bản kiểm tra lỗi với Tour và Progress giả lập
 
-[Bản thử công khai trên Sites](https://heritagequest-hanoi.hiro-hazakur-5097.chatgpt.site) dùng Workers và D1 với dữ liệu riêng. Khi báo cáo kiến trúc SOA và đăng nhập email, dùng bản Docker ở cổng 5180. Các bước dưới đây chạy bản tích hợp có Gateway, SQL Server và Check-in Service.
+[Bản thử công khai trên Sites](https://heritagequest-hanoi.hiro-hazakur-5097.chatgpt.site) dùng Workers và D1 với dữ liệu riêng. Khi báo cáo kiến trúc SOA, dùng bản Docker ở cổng 5180. [Website chính](https://hanoi.heritagequest-vn.workers.dev) có đăng nhập email riêng. Các bước dưới đây chạy bản tích hợp có Gateway, SQL Server và Check-in Service.
 
 Cần Docker Desktop chạy Linux containers, PowerShell và mạng để tải image, dependency và lớp bản đồ OpenStreetMap. Từ thư mục dự án:
 

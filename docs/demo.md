@@ -1,6 +1,6 @@
 # Demo bản tích hợp
 
-Để trình bày kiến trúc, dùng Docker. [Bản Sites](https://heritagequest-hanoi.hiro-hazakur-5097.chatgpt.site) chỉ minh họa trải nghiệm du khách trên Workers và D1.
+Có thể mở [website chính](https://hanoi.heritagequest-vn.workers.dev) để giới thiệu bản đồ và đăng nhập từ xa. Để trình bày kiến trúc và mô phỏng GPS, dùng Docker. [Bản Sites](https://heritagequest-hanoi.hiro-hazakur-5097.chatgpt.site) chỉ minh họa trải nghiệm du khách trên Workers và D1.
 
 1. Chạy `./scripts/deploy-web.ps1`. Dùng `docker ps --filter label=com.docker.compose.project=heritagequest-web --format "{{.Names}}"` để chỉ ra năm dịch vụ nghiệp vụ và ba thành phần dùng chung. Mở http://localhost:5180. Chọn **Hành trình**, mở **Văn Miếu – Quốc Tử Giám** và chọn **Vào trải nghiệm**. Trong tab Network, kiểm tra `POST /api/v1/auth/guest` do Gateway xử lý. Tránh trình chiếu token hoặc cookie.
 2. Chọn Văn Miếu và **Tham gia hành trình**. Chọn thử chặng 2 để thấy yêu cầu quay về chặng 1.

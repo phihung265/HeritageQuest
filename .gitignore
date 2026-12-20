@@ -14,3 +14,4 @@ dist/
 *.sql.backup.sha256
 .dev.vars*
 .wrangler/
+*.sql.dpapi

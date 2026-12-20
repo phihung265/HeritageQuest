@@ -113,4 +113,4 @@ node scripts/test-web.cjs http://127.0.0.1:15183 hq-course-test
 
 - Đối chiếu đề hoặc mẫu nộp của giảng viên nếu nhóm nhận được. Xác nhận hạn nộp và người duyệt PR. Nhóm cần thống nhất các API mở rộng trong [hướng dẫn](catalog.md).
 - Tập lần một với tài khoản khách mới và một bản nháp do người tổ chức tạo. Tập lần hai với kịch bản ngoài vùng, gửi lại và giải thích cách phục hồi. Chưa xác nhận nhóm đã tập đủ hai lần.
-- Kiểm tra thiết bị thật, quyền vị trí, mạng tải bản đồ và kết nối máy chiếu. Các ca GPS giả lập không thay thế việc đo tại di tích. Chưa kiểm thử tải lớn. Bản công khai trên Sites dùng Workers và D1. Khi trình bày kiến trúc năm dịch vụ, dùng bản Docker chạy Java và SQL Server.
+- Kiểm tra thiết bị thật, quyền vị trí, mạng tải bản đồ và kết nối máy chiếu. Các ca GPS giả lập không thay thế việc đo tại di tích. Chưa kiểm thử tải lớn. [Website chính](https://hanoi.heritagequest-vn.workers.dev) chạy trên Workers và D1 riêng. Sites là bản demo dự phòng. Khi trình bày kiến trúc năm dịch vụ, dùng bản Docker chạy Java và SQL Server.

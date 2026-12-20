@@ -2,11 +2,23 @@
 
 Bắt đầu từ main 49d2149, nhánh codex/production-sql-operations. Tour đã tích hợp. Đối chiếu 2171e87 cho thấy các thay đổi SQL của Reward đã có trong main. Dùng RewardPanel tích hợp và giữ nguyên công việc nhóm. Xem [hướng dẫn vận hành](docs/operations.md).
 
+## Vòng rà soát tiếp theo · 20/12/2026
+
+Đã fetch origin. Main vẫn ở 49d2149, nhánh Tour đã tích hợp. Bản vá Worker a568775 chạy tại [website chính](https://hanoi.heritagequest-vn.workers.dev). GitHub chưa được push hoặc merge trong vòng này.
+
+- Tái hiện ba lỗi trên D1 thử nghiệm. Huy hiệu chỉ phát khi đọc thành tích. Người cùng 180 điểm có hạng 1, 2, 3. Thư viện tour 102 nhận cả nội dung của tour 101. Đã chuyển cấp huy hiệu vào giao dịch thêm lượt ghé, đồng hạng bằng RANK và lọc theo tour. Kiểm thử hồi quy đạt.
+- Đồng bộ mã HTTP và biên nhận check-in, GET tiến độ, ID nội dung, phân trang lịch sử và giới hạn bảng xếp hạng. Từ chối ORGANIZER gửi check-in. Phiên thành viên 30 ngày và khách 7 ngày. Kiểm tra mã phiên trước các thao tác sửa tài khoản. Đăng nhập không ghi đè phiên khách còn hoạt động.
+- Từ bản sao source sạch, npm ci, audit, TypeScript, build web và edge, ba migration mới từ DB trống và kiểm thử local đều đạt. So sánh 62 tệp build trùng khớp. Đã tái hiện 429 khi hai bộ test dùng cùng hạn mức. Workflow chờ cửa sổ hạn mức mới sau khi xác minh 429 và Retry-After. Chưa chạy trên GitHub Actions.
+- Chrome local mô phỏng GPS, mất biên nhận, 429 và gửi lại cùng khóa thành công. Đúng 25%, 50 điểm, mở bài đọc rồi nâng cấp khách và đăng nhập lại. HTTP local 32 yêu cầu đọc theo 4 đợt, mỗi đợt 8 yêu cầu. Tất cả trả 200, p50 242 ms, p95 292 ms. Đây là mẫu nhỏ ở máy thử.
+- Docker QA riêng trên volume mới đã thử lại 503 khi ngắt SQL và phục hồi cùng phiên, CRUD, tác quyền, 3 tour, 410 điểm, 3 huy hiệu, quản trị và E2E Chrome. Đã dừng QA, giữ volume. Docker gốc tại 5180 vẫn trả 200 với 3 tour. Không cập nhật hay đổi dữ liệu ở stack gốc.
+- Trước và sau migration 0003, đã xuất D1, mã hóa DPAPI, nhập vào SQLite trong bộ nhớ, kiểm tra toàn vẹn và khóa ngoại. So sánh từng dòng của cả 6 bảng không phát hiện thay đổi dữ liệu. Không dùng dump SQL trong Git. Xem [hướng dẫn](docs/operations.md).
+- Đã xác minh Worker mới nhận 100% lưu lượng và không có migration chờ. HTTPS, CSP, health, danh mục, ngăn truy cập quản trị khi chưa đăng nhập, Chrome với khách và tài khoản thử cùng 40 kiểm tra giao diện đều đạt sau deploy. Chưa thử ghi điểm trên production hoặc tự động rollback bằng GitHub.
+
 ## Trạng thái thực tế
 
 | Môi trường | Kết quả |
 |---|---|
-| [Workers Free](https://hanoi.heritagequest-vn.workers.dev) | Đã triển khai và xác minh qua HTTPS. Worker hanoi, D1 heritagequest-hanoi, React và tài nguyên tĩnh. Phiên bản 73944dac-38b6-48e6-9b23-399510e3de8f sau đó 3cc00ce1-2e7c-4832-a931-ed935017b539. Khách giữ phiên và tour-102 sau redeploy. |
+| [Workers Free](https://hanoi.heritagequest-vn.workers.dev) | Đã triển khai và xác minh qua HTTPS. Worker hanoi, D1 heritagequest-hanoi, React và tài nguyên tĩnh. Đang chạy 2dcc6efe-d148-4e1c-80d1-1e5ef9f9abb1. Phiên bản trước 3cc00ce1-2e7c-4832-a931-ed935017b539. Khách đã giữ phiên và tour-102 qua lần redeploy đầu tiên. |
 | Docker 5 dịch vụ + Gateway Auth | Build và thử trên máy, cấu hình HTTPS qua Caddy và SQL Server Express đã chạy ở môi trường cô lập. Chưa vận hành cụm Java trên máy chủ Internet. |
 | [Sites v2](https://heritagequest-hanoi.hiro-hazakur-5097.chatgpt.site) | Demo riêng ở repo Sites, ba58feb. Đã xác minh khách giữ tour sau cập nhật. |
 

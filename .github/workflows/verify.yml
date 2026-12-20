@@ -19,15 +19,24 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '25'
-      - name: Service tests
+          java-version: '21'
+      - name: Test Gateway, Catalog, Check-in and Progress on the Docker build JDK
         run: |
-          for app in catalog gateway checkin progress reward-service; do
+          set -euo pipefail
+          for app in catalog gateway checkin progress; do
             mvn -B -ntp -f "$app/pom.xml" test
           done
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Test Reward with its Maven wrapper and JDK 25
+        working-directory: reward-service
+        run: sh ./mvnw -B -ntp test
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: node scripts/check-contracts.cjs
       - run: npm ci --prefix web && npm ci --prefix edge
       - run: npm audit --prefix web --audit-level=high && npm audit --prefix edge --audit-level=high
       - run: npm run build --prefix web && npm run build --prefix edge
@@ -36,7 +45,7 @@ jobs:
         env:
           WRANGLER_SEND_METRICS: 'false'
         run: |
-          set -eu
+          set -euo pipefail
           printf 'AUTH_SECRET=%s\nPASSWORD_PEPPER=%s\n' "$(openssl rand -hex 48)" "$(openssl rand -hex 48)" > .dev.vars
           npx --no-install wrangler d1 migrations apply heritagequest-hanoi --local
           npx --no-install wrangler dev --local --port 18771 --ip 127.0.0.1 > "$RUNNER_TEMP/preview.log" 2>&1 &
@@ -44,9 +53,10 @@ jobs:
           trap 'kill "$server" || true' EXIT
           curl --retry 15 --retry-delay 2 --retry-connrefused -fsS http://127.0.0.1:18771/api/v1/health
           npm test
-          # Let the real per-IP auth quota renew between API and browser tests.
-          sleep 62
+          # Browser dependencies can install while the per-IP authentication quota renews.
+          resume=$((SECONDS + 62))
           npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund playwright@1.57.0
+          if (( SECONDS < resume )); then sleep "$((resume - SECONDS))"; fi
           export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
           node ../scripts/test-edge-browser.cjs
           node ../scripts/test-responsive.cjs http://127.0.0.1:18771 chrome

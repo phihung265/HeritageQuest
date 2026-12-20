@@ -109,6 +109,22 @@ node scripts/test-web.cjs http://127.0.0.1:15183 hq-course-test
 
 **Kiểm thử sau khi tích hợp Auth vào Gateway.** Cả 126 kiểm thử Java đều đạt. Bản tích hợp có 103 ca gồm Gateway và Auth (15), catalog (23), Check-in (17), Progress (34) và Reward (14). Bản Tour độc lập có 23 ca. POI và Tour dùng chung bộ catalog nên chỉ tính một lần. Web qua TypeScript và Vite. Đã kiểm tra cấu trúc 5 bản OpenAPI và kết xuất 14 sơ đồ Mermaid bằng trình duyệt. Các ca trong bảng là kiểm thử bổ sung, không cộng vào số test Java.
 
+## Kiểm chứng bổ sung trên bản Internet
+
+Chạy `node scripts/check-contracts.cjs` để kiểm tra 36 thao tác được mô tả trong 5 file OpenAPI và đối chiếu đường dẫn, phương thức của 20 request trong collection tích hợp. Kết quả này không thay thế việc chạy API. Các số liệu bên dưới lấy từ những ca kiểm thử độc lập.
+
+| Phạm vi | Cách tái hiện | Đã quan sát |
+|---|---|---|
+| F00, F04 | `node scripts/test-edge-browser.cjs https://hanoi.heritagequest-vn.workers.dev` với Chrome và tài khoản thử | Khách tham gia tour, tải lại, đăng ký, đăng xuất và đăng nhập vẫn giữ tour. Script tạo tài khoản thử, chỉ chạy trong đợt nghiệm thu đã được phép. |
+| F01–F03, F08 | `npm test --prefix edge` trên Wrangler local với D1 thử | Không sửa được điểm của người khác, từ chối revision cũ, khóa tour đã xuất bản, chặn ORGANIZER check-in và chặn thay đổi cấu hình huy hiệu sai vai trò. |
+| F05–F07 | Cùng bộ API local, 3 tour, 9 chặng | Từ chối sai thứ tự, ngoài vùng, sai số quá mức, mẫu hết hạn và mã lượt sai. Gửi song song trả cùng biên nhận. Đủ 410 điểm, 3 huy hiệu, 3 chứng nhận. Bằng điểm thì cùng hạng. Lọc bài đọc theo tour và phân trang lịch sử đúng. |
+| Khả năng phục hồi | `node scripts/test-edge-browser.cjs` trên localhost sau khi đợi cửa sổ giới hạn mới | Mô phỏng GPS và mất phản hồi sau commit rồi trả 429. Gửi lại giữ nguyên nội dung và khóa, hoàn thành 25%, tổng 50 điểm. |
+| F05, F06 | `test-recovery.ps1` với fixture tách biệt, thêm `-LostReply` cho ca thứ hai, sau đó chạy `test-progress-lease.ps1` | Dừng Progress rồi khởi động lại thành công sau 4 lần gửi. Mất phản hồi đồng bộ lại sau 2 lần. Mỗi ca có một biên nhận. Worker không vượt hạn gửi khi lease cũ hết hiệu lực. |
+| Giao diện | `scripts/test-responsive.cjs` với Chrome, Edge, Firefox, WebKit | 40/40 cấu hình viewport trên URL Workers đạt. Chưa kiểm tra trên thiết bị vật lý. |
+| Production | `node edge/smoke.mjs` | HTTPS, CSP, health, danh mục và bảo vệ API quản trị đạt. Không ghi điểm công khai. |
+
+Địa chỉ, giới hạn, cách tạo DB thử và phục hồi trong [hướng dẫn vận hành](operations.md).
+
 ## Trước buổi báo cáo
 
 - Đối chiếu đề hoặc mẫu nộp của giảng viên nếu nhóm nhận được. Xác nhận hạn nộp và người duyệt PR. Nhóm cần thống nhất các API mở rộng trong [hướng dẫn](catalog.md).

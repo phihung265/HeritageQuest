@@ -14,6 +14,12 @@ Bắt đầu từ main 49d2149, nhánh codex/production-sql-operations. Tour đ�
 - Trước và sau migration 0003, đã xuất D1, mã hóa DPAPI, nhập vào SQLite trong bộ nhớ, kiểm tra toàn vẹn và khóa ngoại. So sánh từng dòng của cả 6 bảng không phát hiện thay đổi dữ liệu. Không dùng dump SQL trong Git. Xem [hướng dẫn](docs/operations.md).
 - Đã xác minh Worker mới nhận 100% lưu lượng và không có migration chờ. HTTPS, CSP, health, danh mục, ngăn truy cập quản trị khi chưa đăng nhập, Chrome với khách và tài khoản thử cùng 40 kiểm tra giao diện đều đạt sau deploy. Chưa thử ghi điểm trên production hoặc tự động rollback bằng GitHub.
 
+## Kiểm tra bàn giao và khả năng phục hồi
+
+- Đã chạy lại Check-in 17, Gateway 15, Catalog 23, Progress 34 với JDK 21 và Reward 14 qua Maven Wrapper trong JDK 25. Tổng 103 test, 0 lỗi, 0 bỏ qua. Môi trường Windows ban đầu thiếu starter Actuator trong cache offline. Chạy Maven qua HTTPS đã bổ sung dependency. Bài giao diện Progress đạt với thử lại sau 503, lịch sử cũ và reduced motion.
+- Kiểm thử với fixture trong project Docker riêng. Dừng Progress rồi khởi động lại cho kết quả SYNCED sau 4 lần. Khi mất phản hồi ở lần đầu, kết quả SYNCED sau 2 lần. Cả hai chỉ ghi một biên nhận. Các ca lease hết hạn và hết số lần thử đã đạt.
+- Workflow kiểm tra API trước khi build, tách JDK theo module. Đã chạy kiểm tra cấu trúc YAML, cú pháp Bash và 20 request Postman đối chiếu với 36 thao tác trong OpenAPI của năm dịch vụ. Các link nội bộ trong tài liệu Markdown đã được kiểm tra. Chưa chạy trên hạ tầng GitHub.
+
 ## Trạng thái thực tế
 
 | Môi trường | Kết quả |

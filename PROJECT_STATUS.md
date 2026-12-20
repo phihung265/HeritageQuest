@@ -1,10 +1,26 @@
 # HeritageQuest · bàn giao 20/12/2026
 
+## Tích hợp và phát hành giao diện hành trình
+
+- Bắt đầu tại ea26fcf, không có staged, lưu thay đổi đăng nhập đã triển khai trong 2835ac0. Giữ nguyên stash, worktree khác và hai repo Sites. Fetch xác nhận main 49d2149, không có PR mở.
+- P1 kiểm tra chọn tour khi dịch vụ gián đoạn. P2 kiểm tra phiên, API và điều hướng. P3 sửa tiêu đề bị cắt ở 320px và danh sách chọn dùng chữ quá lớn. Sau đó kiểm thử trên D1 riêng, kiểm tra Git, PR và phát hành.
+- 903b01d thêm 51 tệp tour/ vào 808f5fe. Tất cả có trong main, 32 giữ nguyên, 19 thay đổi và thêm 4 tệp. 44ff37d, ba643c1, 882b244 và a6b7b6d đã cô lập demo, kiểm tra đầu vào, chỉnh UI và tích hợp Gateway. Dùng Catalog cho tiến trình POI và Tour, không chạy thêm demo. Nhánh Reward 2171e87 có giao diện rời, giữ RewardPanel tích hợp.
+
 Bắt đầu từ main 49d2149, nhánh codex/production-sql-operations. Tour đã tích hợp. Đối chiếu 2171e87 cho thấy các thay đổi SQL của Reward đã có trong main. Dùng RewardPanel tích hợp và giữ nguyên công việc nhóm. Xem [hướng dẫn vận hành](docs/operations.md).
+
+### Kết quả trước phát hành · e9294fe và 4f48b90
+
+- [PASS] Tại 320 px, select gốc cắt tên sau “Quốc Tử G”. Dùng combobox có danh sách, trạng thái tải, tìm không dấu, kiểm tra kết quả trước khi thay tour và báo lỗi ngay tại danh sách. Giữ header khi cuộn, bật hiệu ứng chuyển mục theo vị trí và chờ danh mục khi vào bằng liên kết. Sửa lỗi tham chiếu nút chọn và vị trí mục Địa điểm sau reload tìm thấy trong QA.
+- [PASS] npm ci trong bản sao sạch, audit 0, kiểm tra cú pháp JavaScript, TypeScript strict và kiểm tra mã không dùng, build Web và Edge. Không có cấu hình ESLint riêng. Kiểm tra cấu trúc 36 thao tác OpenAPI và 20 request Postman. Không thay mã Java sau đợt 103 test ở dưới.
+- [PASS] D1 local mới, ba migration, 9 lượt ghé, 410 điểm, 3 huy hiệu, 3 chứng nhận. Kiểm tra phiên, phân quyền, điều kiện đồng thời, 429, GPS giả lập, gửi lại cùng khóa và giữ tiến độ. Docker QA dùng volume mới, qua kiểm tra Auth, danh mục, 3 tour, 9 chặng và Chrome quản trị. Ngắt SQL cho 200 → 503 AUTH_UNAVAILABLE → 200 cùng phiên. Đã dừng stack QA, giữ nguyên stack cổng 5180.
+- [PASS] 10 kích thước trên Chrome, Edge, Firefox, WebKit. Điều hướng, liên kết tài khoản, đổi tour, lỗi mạng, 503, phản hồi rỗng, chống yêu cầu lặp và reload. WebKit không gửi cookie Secure qua HTTP local, kiểm tra lại bằng HTTPS. Firefox có một lượt chờ quá hạn, chạy riêng có log xác nhận các API thành công và khôi phục đúng tour. Không phải thiết bị thật.
+- [PASS] Backup D1 mã hóa ngoài Git, thử khôi phục, integrity_check và foreign_key_check đạt. Không có migration chờ. Mốc rollback ngay trước bản chọn tour là d1b83d13-b5bf-4154-9b67-c010c35ca6c3.
+- [BLOCKED] GitHub Actions chưa được bật vì chưa có xác nhận giới hạn chi phí. Kiểm thử bằng máy cục bộ. Xem trạng thái merge trên GitHub và phiên bản thực tế bằng wrangler deployments status. Chưa có giám sát độc lập, GPS thực địa hoặc cam kết uptime.
+- [N/A] Không thay database, không có đặt chỗ, thanh toán hoặc tải file trong phạm vi phát hành này.
 
 ## Vòng rà soát tiếp theo · 20/12/2026
 
-Đã fetch origin. Main vẫn ở 49d2149, nhánh Tour đã tích hợp. Bản vá Worker a568775 chạy tại [website chính](https://hanoi.heritagequest-vn.workers.dev). GitHub chưa được push hoặc merge trong vòng này.
+Ở vòng kiểm tra trước, main ở 49d2149, nhánh Tour đã tích hợp. Bản vá Worker a568775 đã chạy tại [website chính](https://hanoi.heritagequest-vn.workers.dev). GitHub chưa được push hoặc merge trong vòng này.
 
 - Tái hiện ba lỗi trên D1 thử nghiệm. Huy hiệu chỉ phát khi đọc thành tích. Người cùng 180 điểm có hạng 1, 2, 3. Thư viện tour 102 nhận cả nội dung của tour 101. Đã chuyển cấp huy hiệu vào giao dịch thêm lượt ghé, đồng hạng bằng RANK và lọc theo tour. Kiểm thử hồi quy đạt.
 - Đồng bộ mã HTTP và biên nhận check-in, GET tiến độ, ID nội dung, phân trang lịch sử và giới hạn bảng xếp hạng. Từ chối ORGANIZER gửi check-in. Phiên thành viên 30 ngày và khách 7 ngày. Kiểm tra mã phiên trước các thao tác sửa tài khoản. Đăng nhập không ghi đè phiên khách còn hoạt động.
@@ -26,7 +42,7 @@ Bắt đầu từ main 49d2149, nhánh codex/production-sql-operations. Tour đ�
 
 | Môi trường | Kết quả |
 |---|---|
-| [Workers Free](https://hanoi.heritagequest-vn.workers.dev) | Đã triển khai và xác minh qua HTTPS. Worker hanoi, D1 heritagequest-hanoi, React và tài nguyên tĩnh. Đang chạy 2dcc6efe-d148-4e1c-80d1-1e5ef9f9abb1. Phiên bản trước 3cc00ce1-2e7c-4832-a931-ed935017b539. Khách đã giữ phiên và tour-102 qua lần redeploy đầu tiên. |
+| [Workers Free](https://hanoi.heritagequest-vn.workers.dev) | Đã triển khai và xác minh qua HTTPS. Worker hanoi, D1 heritagequest-hanoi, React và tài nguyên tĩnh. Phiên bản đã kiểm chứng ở vòng trước 2dcc6efe-d148-4e1c-80d1-1e5ef9f9abb1. Phiên bản trước 3cc00ce1-2e7c-4832-a931-ed935017b539. Khách đã giữ phiên và tour-102 qua lần redeploy đầu tiên. |
 | Docker 5 dịch vụ + Gateway Auth | Build và thử trên máy, cấu hình HTTPS qua Caddy và SQL Server Express đã chạy ở môi trường cô lập. Chưa vận hành cụm Java trên máy chủ Internet. |
 | [Sites v2](https://heritagequest-hanoi.hiro-hazakur-5097.chatgpt.site) | Demo riêng ở repo Sites, ba58feb. Đã xác minh khách giữ tour sau cập nhật. |
 

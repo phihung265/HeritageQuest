@@ -1,5 +1,18 @@
 # Đối chiếu yêu cầu và kế hoạch kiểm thử
 
+## Kiểm tra chọn tour và điều hướng
+
+Chạy sau bước tạo D1 **local** trong [hướng dẫn vận hành](operations.md). Từ edge, khởi động `npx --no-install wrangler dev --local --local-protocol https --ip 127.0.0.1 --port 18771`. Từ thư mục gốc, đặt NODE_PATH tới Playwright như hướng dẫn bên dưới, cài các trình duyệt tương ứng rồi chạy trong PowerShell.
+
+```powershell
+$env:HQ_LOCAL_HTTPS="true"
+node scripts/test-navigation.cjs chrome msedge firefox webkit
+```
+
+Chỉ chấp nhận chứng chỉ tự ký cho địa chỉ loopback cố định của QA. Với WebKit phải dùng HTTPS để gửi cookie Secure khi tải lại. CI dùng Chrome và HTTP loopback. Nếu vừa chạy bài giới hạn đăng nhập, đợi hết cửa sổ một phút. Mỗi trình duyệt kiểm tra 10 kích thước, Back, Forward, reload, menu, bàn phím, reduced motion, liên kết tài khoản và giữ nguyên hành trình khi offline, lỗi 503 hoặc không có chặng. Chỉ giả lập lỗi mạng trong trình duyệt QA. Đặt HQ_SHOTS tới thư mục có sẵn ngoài Git để lưu ảnh Chrome nếu cần.
+
+## Phạm vi môn học
+
 Bản rà soát ngày 20/12/2026 dựa trên tài liệu **Phân công công việc – HeritageQuest** của nhóm 4, mục 2–8, và [hợp đồng API v1](API_CONTRACT_V1.md). Chưa có đề bài, thang điểm chính thức hoặc bản Master Prompt để xác nhận các yêu cầu bổ sung của giảng viên. Lịch nhóm đề xuất đóng băng mã ngày 18/12 và hoàn thành khoảng 23/12. Nhánh bổ sung cần được nhóm rà soát trước khi gộp.
 
 ## Phạm vi bàn giao

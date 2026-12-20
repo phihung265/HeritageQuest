@@ -4,6 +4,8 @@
 
 Bản Internet chạy React, Cloudflare Workers và D1. Dữ liệu độc lập với bản Docker phục vụ môn học. Kiến trúc Docker được mô tả bên dưới.
 
+Để đổi tuyến, mở **Hành trình của bạn**, chọn tên tour hoặc dùng phím mũi tên và Enter. Nhấn Esc để hủy. Có thể gõ tên không dấu khi danh sách đang mở. Nếu mất mạng, tour đang xem được giữ nguyên để bạn thử lại.
+
 Nhóm có **5 thành viên, mỗi người phụ trách một dịch vụ nghiệp vụ**. React gọi API Gateway. Gateway là hạ tầng chung, tích hợp [mô-đun Auth](docs/auth.md) trong cùng tiến trình WebFlux để quản lý tài khoản, kiểm tra phiên và định tuyến.
 
 | Dịch vụ nghiệp vụ | Phụ trách | Địa chỉ trong Docker | Database |

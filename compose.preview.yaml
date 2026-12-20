@@ -1,0 +1,10 @@
+# Test HTTPS and Secure cookies without opening any external listener.
+services:
+  edge:
+    ports: !override
+      - "127.0.0.1:17443:443"
+    environment:
+      HQ_DOMAIN: localhost
+  gateway:
+    environment:
+      UI_ORIGIN: https://localhost:17443

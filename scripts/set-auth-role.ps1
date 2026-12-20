@@ -3,7 +3,7 @@
 param(
     [Parameter(Mandatory)][ValidatePattern('^(user|guest)-[a-f0-9-]{36}$')][string]$UserId,
     [Parameter(Mandatory)][ValidateSet('TOURIST','ORGANIZER','ADMIN')][string]$Role,
-    [ValidatePattern('^(heritagequest-web|heritagequest|hq-[a-z0-9-]+-test)$')][string]$Project='heritagequest-web'
+    [ValidatePattern('^(heritagequest-web|heritagequest-prod|heritagequest|hq-[a-z0-9-]+-test)$')][string]$Project='heritagequest-web'
 )
 $ErrorActionPreference='Stop'
 $roleName=$Role.ToUpperInvariant()

@@ -1,7 +1,16 @@
 .env
+.env.*
+!.env.example
+*.bak
+*.bak.sha256
 target/
 node_modules/
 dist/
 *.log
 .idea/
 .vscode/
+
+*.sql.backup
+*.sql.backup.sha256
+.dev.vars*
+.wrangler/

@@ -1,5 +1,13 @@
 services:
   web:
+    volumes:
+      - ./web/healthcheck.sh:/opt/hq-health.sh:ro
+    healthcheck:
+      test: ["CMD", "sh", "/opt/hq-health.sh"]
+      interval: 15s
+      timeout: 24s
+      retries: 3
+      start_period: 100s
     restart: unless-stopped
     environment:
       HQ_WAIT_FOR_API: "gateway:8080 progress:8083 tour:8082 poi:8081 checkin:8080 reward-service:8085"

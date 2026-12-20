@@ -8,6 +8,10 @@
 .identity-sheet [role=status] {color:var(--green)}
 .identity-actions {border-top:1px solid var(--line); margin-top:16px; padding-top:8px; display:flex; justify-content:center; flex-wrap:wrap}
 .identity-actions button {color:var(--green);padding-inline:12px}
+.identity-actions .identity-switch {margin:4px 0;text-align:center;color:var(--text)}
+.identity-switch a {color:var(--green);font-weight:600;white-space:nowrap;text-decoration:underline}
+.identity-switch a:hover {color:var(--pressed);text-decoration-thickness:2px}
+.identity-switch a[aria-disabled=true] {color:var(--muted);cursor:wait}
 .password-control {position:relative;margin-top:4px}
 .password-control input {margin:0;padding-right:48px}
 .password-control button {position:absolute; top:0; right:0}

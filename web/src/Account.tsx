@@ -30,10 +30,18 @@ export function AccountMenu({account,disabled,changed}:Props){
   const [error,setError]=useState('')
   const [note,setNote]=useState('')
   const guest=account&&!account.email
+  const nextMode=mode==='login'?'register':'login'
   function open(next:Mode){
     setMode(next);setNote('');setError('')
     if(!dialog.current?.open)dialog.current?.showModal()
   }
+  useEffect(()=>{
+    if(disabled||account)return
+    if(location.hash==='#dang-ky'||location.hash==='#dang-nhap'){
+      open(location.hash==='#dang-ky'?'register':'login')
+      history.replaceState(history.state,'',location.pathname+location.search)
+    }
+  },[disabled,account])
   useEffect(()=>{
     if(dialog.current?.open)dialog.current.querySelector('input')?.focus()
   },[mode])
@@ -105,9 +113,14 @@ export function AccountMenu({account,disabled,changed}:Props){
           {mode==='profile'?<>
             {!guest&&<button className="quiet" disabled={busy} onClick={()=>open('password')}>Đổi mật khẩu</button>}
             <button className="quiet" disabled={busy} onClick={logout}><LogOut/>Đăng xuất</button>
-          </>:<button className="quiet" disabled={busy} onClick={()=>open(account?'profile':mode==='login'?'register':'login')}>
-            {account?'Quay lại hồ sơ':mode==='login'?'Chưa có tài khoản? Đăng ký':'Đã có tài khoản? Đăng nhập'}
-          </button>}
+          </>:account?<button className="quiet" disabled={busy} onClick={()=>open('profile')}>Quay lại hồ sơ</button>:
+          <p className="identity-switch">
+            {mode==='login'?'Chưa có tài khoản? ':'Đã có tài khoản? '}
+            <a href={busy?undefined:nextMode==='register'?'#dang-ky':'#dang-nhap'} aria-disabled={busy}
+              onClick={e=>{e.preventDefault();if(!busy)open(nextMode)}}>
+              {nextMode==='register'?'Đăng ký':'Đăng nhập'}
+            </a>
+          </p>}
         </div>
       </div>
     </dialog>

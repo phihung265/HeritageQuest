@@ -1,0 +1,16 @@
+{
+  "name": "heritagequest-edge",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "cd ../web && npm run build -- --mode edge --outDir ../edge/dist --emptyOutDir && node -e \"require('node:fs').copyFileSync('../edge/headers.txt','../edge/dist/_headers')\"",
+    "test": "node test.mjs",
+    "dev": "wrangler dev --local --port 18771 --ip 127.0.0.1"
+  },
+  "devDependencies": {
+    "wrangler": "4.176.0"
+  },
+  "dependencies": {
+    "jose": "6.3.1"
+  }
+}

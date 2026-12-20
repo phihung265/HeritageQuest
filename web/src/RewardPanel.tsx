@@ -17,7 +17,7 @@ async function rewardRequest<T>(token:string,path:string,options?:RequestInit):P
   return api<T>(token,'rewards'+path,options)
 }
 
-const rewardRefreshMs = 5000
+const rewardRefreshMs = import.meta.env.MODE==='edge'?60000:5000
 
 function useRewardData<T>(token: string, path: string, autoRefresh = false, scope='rewards') {
   const [data, setData] = useState<T>()
@@ -47,12 +47,14 @@ function useRewardData<T>(token: string, path: string, autoRefresh = false, scop
     }
 
     void load()
+    if(autoRefresh)window.addEventListener('hq-checkin',load)
     // Points may arrive after the check-in response.
     const timer = autoRefresh ? window.setInterval(() => {
       if (!document.hidden) void load()
     }, rewardRefreshMs) : undefined
 
     return () => {
+      window.removeEventListener('hq-checkin',load)
       if (timer !== undefined) window.clearInterval(timer)
       request.abort()
     }

@@ -40,7 +40,7 @@ export function useDiscovery(){
     }
     function refresh(){if(!document.hidden)void load()}
     void load()
-    const timer=window.setInterval(refresh,30000)
+    const timer=window.setInterval(refresh,import.meta.env.MODE==='edge'?120000:30000)
     window.addEventListener('focus',refresh)
     document.addEventListener('visibilitychange',refresh)
     return ()=>{

@@ -227,6 +227,7 @@ function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
       const result=await api<{distance:number}>(token,'checkin/verify',{
         method:'POST',headers:{'Idempotency-Key':attempt.key},body:attempt.body
       })
+      if(import.meta.env.MODE==='edge')window.dispatchEvent(new Event('hq-checkin'))
       setMessage('Đã ghi nhận check-in cách tâm '+Math.round(result.distance)+' m.')
       setPending(null);setFix(null)
       if(route.fixture)setRoute({...route,completed:[quest.questId]})
@@ -348,12 +349,13 @@ function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
 function App(){
   const [session,setSession]=useState<Session>()
   const [pending,setPending]=useState<Login>()
+  const [initialPois,setInitialPois]=useState<Poi[]>()
   const [busy,setBusy]=useState(true)
   const [message,setMessage]=useState('')
   const [restoreError,setRestoreError]=useState(false)
   function reset(){
     sessionStorage.removeItem('hq-tour')
-    setSession(undefined);setPending(undefined);setMessage('');setRestoreError(false)
+    setSession(undefined);setPending(undefined);setInitialPois(undefined);setMessage('');setRestoreError(false)
     window.history.replaceState(null,'',window.location.pathname+window.location.search)
     window.scrollTo({top:0,behavior:'instant'})
   }
@@ -365,7 +367,13 @@ function App(){
       const requested=tours.find(t=>t.tourId===tourId)
       if(tourId&&!requested&&!restoring)throw new RequestError(404,'Hành trình vừa ngừng mở. Vui lòng chọn tuyến khác.')
       const target=requested??tours[0]
-      if(!target)throw new RequestError(404,'Hiện chưa có hành trình nào đang mở.')
+      if(!target){
+        if(['ADMIN','ORGANIZER'].includes(login.account.role)){
+          setInitialPois(pois)
+          return
+        }
+        throw new RequestError(404,'Hiện chưa có hành trình nào đang mở.')
+      }
       const route=await api<Route>(token,'tours/'+target.tourId)
       if(!route.quests.length)throw new RequestError(502,'Danh sách điểm đang trống. Hãy thử lại.')
       sessionStorage.setItem('hq-tour',route.tourId)
@@ -405,6 +413,20 @@ function App(){
     finally{setBusy(false)}
   }
   if(session)return <Journey session={session} changed={changed}/>
+  if(initialPois&&pending)return <>
+    <Header links={[['points','Quản lý điểm'],['routes','Quản lý tour']]}>
+      <AccountMenu disabled={busy} changed={changed} account={pending.account}/>
+    </Header>
+    <main className="wrap dashboard">
+      <section><h1>Hành trình đầu tiên</h1>
+        <p>Tạo địa điểm, thêm các chặng rồi xuất bản để du khách có thể tham gia.</p>
+        <p role="status">{message}</p>
+      </section>
+      <PoiEditor token={pending.accessToken} pois={initialPois} onChange={setInitialPois}/>
+      <TourEditor token={pending.accessToken} pois={initialPois} onPublish={tour=>void enter(pending,tour.tourId)}/>
+    </main>
+    <Footer/>
+  </>
   return <Explore busy={busy} start={start} message={message}
     account={<AccountMenu disabled={busy} changed={changed} account={pending?.account}/>}/>
 }

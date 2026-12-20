@@ -33,6 +33,20 @@ export async function auth(action:Action, data?:Record<string,string>):Promise<L
     const headers=new Headers({'X-HQ-Auth':'1'})
     if(expected)headers.set('X-HQ-Session',expected)
     try{
+      // On Workers Free the browser handles the expensive password derivation.
+      // The resulting credential is still sensitive and is sent over HTTPS only.
+      if(import.meta.env.MODE==='edge'&&data?.password) {
+        const email=(data.email||active?.account.email||'').trim().toLowerCase()
+        const encoder=new TextEncoder()
+        const derive=async(value:string)=>{
+          const key=await crypto.subtle.importKey('raw',encoder.encode(value),'PBKDF2',false,['deriveBits'])
+          const salt=encoder.encode('heritagequest:v1:'+email)
+          const bytes=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},key,256)
+          return btoa(String.fromCharCode(...new Uint8Array(bytes)))
+        }
+        data={...data,password:await derive(data.password)}
+        if(data.currentPassword)data.currentPassword=await derive(data.currentPassword)
+      }
       const result=await request<Login|{authenticated:false}>('', 'auth/'+action,{
         method:'POST',headers,body:data?JSON.stringify(data):undefined
       })
@@ -74,7 +88,8 @@ export async function request<T>(token:string, path:string, init:RequestInit={})
   const result = await response.json().catch(()=>null)
   if(!response.ok) {
     const issue = result?.error
-    const message = response.status===401?'Phiên không hợp lệ hoặc đã hết hạn. Hãy đăng nhập lại.':
+    const message = issue?.code==='BAD_CREDENTIALS'?'Email hoặc mật khẩu không đúng.':
+      response.status===401?'Phiên không hợp lệ hoặc đã hết hạn. Hãy đăng nhập lại.':
       issue?.message??'Dịch vụ chưa sẵn sàng. Vui lòng thử lại.'
     throw new RequestError(response.status,message,issue?.code)
   }

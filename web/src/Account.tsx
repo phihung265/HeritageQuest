@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState,type FormEvent} from 'react'
-import {ArrowRight,Eye,EyeOff,LogOut,UserRound,X} from 'lucide-react'
+import {ArrowRight,Eye,EyeOff,LoaderCircle,LogOut,UserRound,X} from 'lucide-react'
 import {auth,errorText,type Account,type Login} from './catalog'
 import './account.css'
 
@@ -105,7 +105,7 @@ export function AccountMenu({account,disabled,changed}:Props){
             {(mode==='password'||mode==='register')&&<>
               <Password name="confirmation" label="Nhập lại mật khẩu" fresh/>
             </>}
-            <button className="primary-action">{busy?'Đang xử lý…':mode==='profile'?'Lưu thay đổi':titles[mode]}</button>
+            <button className="primary-action" aria-busy={busy}>{busy&&<LoaderCircle className="spinner" aria-hidden/>}{mode==='profile'?'Lưu thay đổi':titles[mode]}</button>
           </fieldset>
         </form>}
         {error&&<p role="alert">{error}</p>}{note&&<p role="status">{note}</p>}
@@ -117,7 +117,11 @@ export function AccountMenu({account,disabled,changed}:Props){
           <p className="identity-switch">
             {mode==='login'?'Chưa có tài khoản? ':'Đã có tài khoản? '}
             <a href={busy?undefined:nextMode==='register'?'#dang-ky':'#dang-nhap'} aria-disabled={busy}
-              onClick={e=>{e.preventDefault();if(!busy)open(nextMode)}}>
+              onClick={e=>{
+                if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
+                e.preventDefault()
+                if(!busy)open(nextMode)
+              }}>
               {nextMode==='register'?'Đăng ký':'Đăng nhập'}
             </a>
           </p>}

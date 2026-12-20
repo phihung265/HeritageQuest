@@ -19,7 +19,7 @@ async function run(){
     const submit=name=>dialog.getByRole('button',{name,exact:true}).tap()
     const email='qa-'+randomUUID()+'@example.invalid',pass=randomUUID()
     await click('Vào trải nghiệm')
-    await p.locator('.tour-picker select').waitFor()
+    await p.locator('.tour-choice').waitFor()
     await p.getByRole('button',{name:/Tham gia hành trình/}).tap()
     await p.locator('progress').first().waitFor()
     // Never submit simulated positions or scores to a public deployment.
@@ -57,7 +57,7 @@ async function run(){
       console.log('PASS local geolocation, lost receipt, 429, same-key retry, 25%, 50 points and opened reading')
     }
     await p.reload({waitUntil:'domcontentloaded'})
-    await p.locator('.tour-picker select').waitFor()
+    await p.locator('.tour-choice').waitFor()
     await click('Khách')
     await submit('Đăng ký và giữ tiến độ')
     await field('name','Kiểm thử')
@@ -71,7 +71,7 @@ async function run(){
     await field('email',email)
     await field('password',pass)
     await submit('Đăng nhập')
-    await p.locator('.tour-picker select').waitFor()
+    await p.locator('.tour-choice').waitFor()
     assert.equal(await p.getByRole('button',{name:/Tham gia hành trình/}).count(),0)
     if(host==='http://127.0.0.1:18771')await p.locator('progress[value="25"]').waitFor()
     await click('Hồ sơ')

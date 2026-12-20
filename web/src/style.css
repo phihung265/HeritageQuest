@@ -14,12 +14,15 @@
   --shadow:0 8px 24px rgb(0 0 0 / 8%);
   --ease:cubic-bezier(.22,1,.36,1);
   --feedback:160ms var(--ease);
+  --popover:200ms var(--ease);
+  --navigation:250ms var(--ease);
+  --entrance:320ms var(--ease);
   --gutter:32px;
   font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;
   font-variant-numeric:tabular-nums;
   color:var(--ink);
   background:var(--page);
-  scroll-padding-top:24px;
+  scroll-padding-top:84px;
 }
 * {box-sizing:border-box}
 body,figure,h1,h2,h3,p,ol,ul,fieldset {margin:0}
@@ -43,6 +46,9 @@ button {
 }
 :where(button):hover:where(:not(:disabled)) {background-color:var(--pressed)}
 :where(button):active:where(:not(:disabled)) {transform:scale(.98)}
+button:active:not(:disabled) {transition-duration:90ms}
+.spinner {animation:spin .8s linear infinite}
+@keyframes spin {to{transform:rotate(360deg)}}
 button:disabled {opacity:.56;cursor:default}
 :focus-visible {outline:2px solid var(--green);outline-offset:4px}
 p {color:var(--text);line-height:1.65}
@@ -69,21 +75,45 @@ textarea {resize:vertical}
 input[type=checkbox] {width:20px;min-height:0;height:20px;margin:0 8px 0 0;display:inline-block;vertical-align:middle}
 input[readonly] {background:var(--raised)}
 
-.site-header {position:relative;z-index:10;background:var(--paper);border-bottom:1px solid var(--line)}
+.site-header {position:sticky;top:0;z-index:10;background:var(--paper);border-bottom:1px solid var(--line)}
 .header-inner,.header-inner nav,.brand,footer .wrap,.to-top {display:flex;align-items:center}
 .header-inner {min-height:64px;justify-content:space-between;gap:24px}
 .brand {gap:8px;text-decoration:none;font:600 1.375rem/1 var(--serif);color:var(--green)}
 .brand img {width:36px;height:auto}
-.header-inner nav {gap:32px}
+.header-inner nav {position:relative;gap:32px}
+.header-inner nav::after,.header-inner nav a::after {
+  content:"";position:absolute;left:0;bottom:0;height:2px;border-radius:1px;
+  background:var(--green);pointer-events:none;transform-origin:left;
+}
+.header-inner nav::after {
+  width:1px;transform:translateX(var(--link-offset,0px)) scaleX(var(--link-width,0));
+  transition:transform var(--navigation);
+}
 .header-inner nav a {
-  font-size:.875rem;font-weight:500;line-height:20px;text-decoration:none;
+  position:relative;font-size:.875rem;font-weight:500;line-height:20px;text-decoration:none;
   padding:8px 0;color:var(--text);white-space:nowrap;
 }
-.header-inner nav a[aria-current],.header-inner nav a:hover {color:var(--green);text-decoration:underline;text-underline-offset:8px}
+.header-inner nav a::after {width:100%;transform:scaleX(0);opacity:.45;transition:transform var(--feedback)}
+.header-inner nav a[aria-current],.header-inner nav a:hover {color:var(--green)}
+.header-inner nav a:hover:not([aria-current])::after {transform:scaleX(1)}
+.header-inner nav a:active {transform:translateY(1px);transition-duration:90ms}
+.header-inner nav.menu-open::after,.header-inner nav.menu-open a::after {display:none}
+.header-inner nav.menu-open a {padding:12px;border-radius:6px}
+.header-inner nav.menu-open a[aria-current] {background:#e5f0e9;box-shadow:inset 3px 0 var(--green)}
 .header-inner nav:has(a:nth-child(5)) {gap:20px}
 .account {position:relative}
 .logout {padding:4px 8px;min-height:36px;white-space:nowrap}
 .menu-toggle,.menu-shade {display:none}
+.menu-toggle span,.menu-toggle::before,.menu-toggle::after {
+  content:"";position:absolute;width:18px;height:2px;border-radius:1px;
+  background:currentColor;transition:transform var(--popover),opacity var(--feedback);
+}
+.menu-toggle {position:relative}
+.menu-toggle::before {transform:translateY(-5px)}
+.menu-toggle::after {transform:translateY(5px)}
+.menu-toggle[aria-expanded=true] span {opacity:0}
+.menu-toggle[aria-expanded=true]::before {transform:rotate(45deg)}
+.menu-toggle[aria-expanded=true]::after {transform:rotate(-45deg)}
 footer {border-top:1px solid var(--line);margin-top:64px}
 footer .wrap {gap:24px;padding:32px 0;font-size:.875rem;flex-wrap:wrap}
 footer .brand {font-size:1.125rem;margin-right:auto}
@@ -113,6 +143,14 @@ footer .brand img {width:28px}
   transition:background-color var(--feedback),border-color var(--feedback),color var(--feedback);
 }
 @keyframes rise {from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes unfold {from{opacity:0;transform:translateY(-8px)}}
+@media(prefers-reduced-motion:no-preference){
+  html {scroll-behavior:smooth}
+}
+@media(max-height:480px){
+  .site-header {position:relative}
+  :root {scroll-padding-top:12px}
+}
 @media(max-width:1120px){
   .header-inner:has(nav a:nth-child(5)) .menu-toggle {display:inline-flex}
   .header-inner:has(nav a:nth-child(5)) .account {margin-left:auto}
@@ -120,7 +158,7 @@ footer .brand img {width:28px}
   .header-inner nav.menu-open {
     position:absolute;inset:100% 0 auto;padding:16px var(--gutter);align-items:stretch;gap:4px;
     flex-direction:column;background:var(--paper);z-index:2;box-shadow:var(--shadow);
-    animation:rise .2s var(--ease);max-height:calc(100dvh - 64px);overflow:auto;
+    animation:unfold var(--popover);max-height:calc(100dvh - 64px);overflow:auto;overscroll-behavior:contain;
   }
   .menu-open a {min-height:44px}
   .menu-shade,.menu-shade:hover:not(:disabled) {

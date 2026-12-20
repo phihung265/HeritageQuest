@@ -16,6 +16,8 @@ Bắt đầu từ main 49d2149, nhánh codex/production-sql-operations. Tour đ�
 
 ## Kiểm tra bàn giao và khả năng phục hồi
 
+- Ngày 20/12/2026, tại commit 3017a70, đã build tuần tự với Docker Compose --no-cache trên môi trường QA. Check-in, Gateway, POI (chung mã Catalog với Tour), Progress, Reward và Web đều tạo được image. Kết quả 103 test dưới đây cũng được xác nhận trong lần build này. Sau build, kiểm tra HTTPS công khai đạt và localhost cổng 5180 trả 200. Kho Apache Snapshots cảnh báo khi tải metadata của Reward, quá trình đóng gói vẫn hoàn tất.
+
 - Đã chạy lại Check-in 17, Gateway 15, Catalog 23, Progress 34 với JDK 21 và Reward 14 qua Maven Wrapper trong JDK 25. Tổng 103 test, 0 lỗi, 0 bỏ qua. Môi trường Windows ban đầu thiếu starter Actuator trong cache offline. Chạy Maven qua HTTPS đã bổ sung dependency. Bài giao diện Progress đạt với thử lại sau 503, lịch sử cũ và reduced motion.
 - Kiểm thử với fixture trong project Docker riêng. Dừng Progress rồi khởi động lại cho kết quả SYNCED sau 4 lần. Khi mất phản hồi ở lần đầu, kết quả SYNCED sau 2 lần. Cả hai chỉ ghi một biên nhận. Các ca lease hết hạn và hết số lần thử đã đạt.
 - Workflow kiểm tra API trước khi build, tách JDK theo module. Đã chạy kiểm tra cấu trúc YAML, cú pháp Bash và 20 request Postman đối chiếu với 36 thao tác trong OpenAPI của năm dịch vụ. Các link nội bộ trong tài liệu Markdown đã được kiểm tra. Chưa chạy trên hạ tầng GitHub.

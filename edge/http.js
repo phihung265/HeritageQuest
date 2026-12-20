@@ -4,7 +4,7 @@ function result(data,status=200){
   })
 }
 function fail(status,code,message){throw result({code,message},status)}
-const notFound=()=>fail(404,'UNKNOWN','Không tìm thấy nội dung.')
+const notFound=()=>fail(404,'NOT_FOUND','Không tìm thấy nội dung.')
 const unauthorized=()=>fail(401,'SESSION_ENDED','Vui lòng mở lại sổ của bạn.')
 async function digest(value){
   const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))

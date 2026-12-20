@@ -1,7 +1,8 @@
 import {auth,authenticate} from './auth.js'
-import {loadCatalog,explore,edit,view} from './catalog.js'
+import {loadCatalog,explore,edit,view,forbidden} from './catalog.js'
 import {result,fail,notFound,alias} from './http.js'
-import {verify,completed,journal} from './checkin.js'
+import {verify} from './checkin.js'
+import {integerParam,progress,summary} from './progress.js'
 
 async function api(req,env,url){
   const path=url.pathname.slice('/api/v1/'.length)
@@ -15,15 +16,28 @@ async function api(req,env,url){
   const db=env.DB
   if(get&&path==='health'){
     if(!env.AUTH_SECRET||!env.PASSWORD_PEPPER)throw Error('Config')
-    await db.prepare('SELECT 1 FROM sessions,visits,accounts,catalog,journeys,awards LIMIT 0').all()
-    await db.prepare('SELECT id FROM catalog LIMIT 1').first()
+    await db.prepare('SELECT visits.checkin_id FROM sessions,visits,accounts,catalog,journeys,awards LIMIT 0').all()
+    if(!await db.prepare("SELECT 1 FROM sqlite_schema WHERE type='trigger' AND name='visit_awards'").first())throw Error('Schema')
     return result({status:'UP'})
   }
   if(login&&req.method==='POST')return auth(req,env,path.slice(5))
   if(get&&path==='explore')return explore(await loadCatalog(db))
   const actor=await authenticate(req,env),player=actor.userId
+  if(path==='checkin/verify'&&!['TOURIST','ADMIN'].includes(actor.role))forbidden()
+  if(get&&path==='rewards/me'){
+    const [scores,earned]=await db.batch([
+      db.prepare('SELECT COALESCE(SUM(points),0) AS total FROM visits WHERE player=?').bind(player),
+      db.prepare(`SELECT b.doc,a.earned_at FROM awards a JOIN catalog b ON b.kind='badge' AND b.id=a.code
+        WHERE a.player=? ORDER BY a.earned_at DESC,a.code`).bind(player)
+    ])
+    const badges=earned.results.map(r=>{
+      const {code,name,description}=JSON.parse(r.doc)
+      return {code,name,description,awardedAt:r.earned_at}
+    })
+    return result({userId:player,totalPoints:scores.results[0].total,badges})
+  }
   const c=await loadCatalog(db)
-  const {points,tours,poi,route,quest,badges}=c
+  const {points,tours,poi,route,quest}=c
   if(path.startsWith('tours/admin')||path.startsWith('rewards/admin')||!get&&path.startsWith('pois'))
     return edit(db,actor,req,path,url,c)
   if(get&&path==='pois')return result(points.map(p=>view(actor,p)).filter(Boolean))
@@ -37,49 +51,36 @@ async function api(req,env,url){
   if(!get)notFound()
   const board=/^rewards\/tours\/(tour-[a-z0-9-]+)\/leaderboard$/.exec(path)
   if(board&&route(board[1])){
-    const {results}=await db.prepare('SELECT player,SUM(points) AS score FROM visits WHERE tour=? GROUP BY player ORDER BY score DESC,player LIMIT 50').bind(board[1]).all()
-    return result(results.map((r,i)=>({userId:alias(r.player),rank:i+1,points:r.score})))
+    const limit=integerParam(url.searchParams,'limit',20,1,100)
+    const {results}=await db.prepare(`SELECT player,SUM(points) AS score,RANK() OVER (ORDER BY SUM(points) DESC) AS place
+      FROM visits WHERE tour=? GROUP BY player ORDER BY score DESC,player LIMIT ?`).bind(board[1],limit).all()
+    return result(results.map(r=>({userId:alias(r.player),rank:r.place,points:r.score})))
   }
-  const {results:visits}=await db.prepare('SELECT quest,tour,points,checked_at FROM visits WHERE player=? ORDER BY checked_at DESC,quest DESC').bind(player).all()
-  const membership=tid=>db.prepare('SELECT joined_at FROM journeys WHERE player=? AND tour=?').bind(player,tid).first()
+  const {results:visits}=await db.prepare('SELECT quest,tour,points,checked_at FROM visits WHERE player=? ORDER BY checked_at DESC,rowid DESC').bind(player).all()
+  if(path.startsWith('progress/')||path==='tours/mine'){
+    const joined=path==='progress/history'||path==='tours/mine'?
+      (await db.prepare('SELECT tour,joined_at FROM journeys WHERE player=? ORDER BY joined_at DESC').bind(player).all()).results:[]
+    if(path==='tours/mine')return result(joined.map(r=>({tourId:r.tour,name:route(r.tour).name,joined:true,joinedAt:r.joined_at})))
+    return progress(path,url.searchParams,visits,joined,c)
+  }
   if(scope==='tours'&&route(id)){
-    const {tourId,name,quests}=route(id)
+    const tour=route(id)
+    const quests=tour.quests.map((q,i)=>({...q,questOrder:i+1}))
     if(action==='quests')return result(quests)
     if(!action){
-      const done=visits.filter(v=>v.tour===id).map(v=>v.quest).reverse()
-      return result({tourId,name,quests,joined:!!(await membership(id)),completed:done,progressPercent:Math.floor(100*done.length/quests.length)})
+      const completed=visits.filter(v=>v.tour===id).map(v=>v.quest).reverse()
+      const joined=await db.prepare('SELECT 1 FROM journeys WHERE player=? AND tour=?').bind(player,id).first()
+      return result({...summary(tour,visits),name:tour.name,quests,joined:!!joined,completed})
     }
-  }
-  if(path==='tours/mine'){
-    const joined=(await db.prepare('SELECT tour FROM journeys WHERE player=?').bind(player).all()).results
-    return result(joined.map(r=>({tourId:r.tour,name:route(r.tour).name})))
   }
   if(scope==='pois'&&poi(id)){
     if(!action&&view(actor,poi(id)))return result(view(actor,poi(id)))
     if(action==='content'){
-      if(!visits.some(v=>quest(v.quest).poiId===id))fail(403,'LOCKED','Hãy check-in để mở bài đọc.')
-      return result({story:poi(id).story})
+      if(!visits.some(v=>quest(v.quest).poiId===id))fail(403,'CONTENT_LOCKED','Hãy check-in để mở bài đọc.')
+      const {contentId,story}=poi(id)
+      if(!contentId)notFound()
+      return result({poiId:id,contentId,story})
     }
-  }
-  const finished=tours.filter(t=>completed(t,visits))
-  if(path==='progress/unlocked-content'){
-    const library=visits.filter(v=>poi(quest(v.quest).poiId).contentId).map(v=>({contentId:poi(quest(v.quest).poiId).contentId,source:'CHECKIN',tourId:v.tour,unlockedAt:v.checked_at}))
-    for(const t of finished)library.push({contentId:'award-'+t.tourId,source:'TOUR_COMPLETED',tourId:t.tourId,unlockedAt:visits.find(v=>v.tour===t.tourId).checked_at})
-    return result(library)
-  }
-  if(path==='rewards/me'){
-    const earned=new Set((await db.prepare('SELECT code FROM awards WHERE player=?').bind(player).all()).results.map(r=>r.code))
-    const fresh=badges.filter(b=>!earned.has(b.code)&&b.active&&(b.rule==='TOUR_COMPLETED'?finished.length:visits.length)>=b.threshold)
-    if(fresh.length){
-      await db.batch(fresh.map(b=>db.prepare('INSERT OR IGNORE INTO awards VALUES(?,?,?)').bind(player,b.code,new Date().toISOString())))
-      for(const b of fresh)earned.add(b.code)
-    }
-    return result({badges:badges.filter(b=>earned.has(b.code)),totalPoints:visits.reduce((sum,v)=>sum+v.points,0)})
-  }
-  if(path==='progress/history'){
-    const tour=route(url.searchParams.get('tourId'))
-    if(!tour)notFound()
-    return result(journal(tour,visits,await membership(tour.tourId),Math.max(0,parseInt(url.searchParams.get('page'),10)||0),c))
   }
   notFound()
 }
@@ -95,7 +96,10 @@ export default {
       if(!url.pathname.startsWith('/api/v1/'))notFound()
       return await api(req,env,url)
     }catch(e){
-      if(e instanceof Response)return e
+      if(e instanceof Response){
+        if(e.status===429)e.headers.set('Retry-After','60')
+        return e
+      }
       console.error('Request failed',e?.name,req.headers.get('cf-ray'))
       return result({code:'UNAVAILABLE',message:'Dịch vụ tạm gián đoạn. Vui lòng thử lại.'},503)
     }

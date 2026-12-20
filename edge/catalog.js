@@ -43,7 +43,7 @@ export async function edit(db,actor,req,path,url,c){
       db.prepare("UPDATE catalog SET doc=? WHERE kind=? AND id=? AND doc=? "+guard).bind(json,kind,id,JSON.stringify(original),...args):
       db.prepare("INSERT OR IGNORE INTO catalog(kind,id,doc) VALUES(?,?,?)").bind(kind,id,json)
     if(!(await write.run()).meta.changes)stale()
-    return result(item,original||kind==='badge'?200:201)
+    return result(item,original?200:201)
   }
   if(actor.role==='TOURIST')forbidden()
   if(path.startsWith('rewards/admin/')){
@@ -56,7 +56,7 @@ export async function edit(db,actor,req,path,url,c){
     const b=await body(req),old=c.badges.find(x=>x.code===id)
     if(id&&!old)notFound()
     if(typeof b.code!=='string'||!/^[A-Z][A-Z0-9_]{0,39}$/.test(b.code)||id&&id!==b.code||
-       !['QUEST_COUNT','TOUR_COMPLETED'].includes(b.rule)||typeof b.active!=='boolean')invalid()
+       !['QUEST_COUNT','TOUR_COMPLETED'].includes(b.rule)||(b.rule==='TOUR_COMPLETED'&&b.threshold!==1)||typeof b.active!=='boolean')invalid()
     return save('badge',b.code,{code:b.code,name:text(b.name,100),description:text(b.description,500),
       active:b.active,threshold:integer(b.threshold,1,10000),rule:b.rule},old)
   }
@@ -101,7 +101,7 @@ export async function edit(db,actor,req,path,url,c){
   if(!(create&&!id||method==='PUT'&&id&&!publish))notFound()
   const t=await body(req)
   if(old&&t.revision!==old.revision)stale()
-  if(!Array.isArray(t.quests)||t.quests.length>50)invalid()
+  if(!Array.isArray(t.quests)||t.quests.length>30)invalid()
   const seen=new Set()
   const quests=t.quests.map(q=>{
     if(!c.poi(q?.poiId)||seen.has(q.poiId))invalid()

@@ -233,7 +233,7 @@ function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
       if(route.fixture)setRoute({...route,completed:[quest.questId]})
       else setWaiting(quest.questId)
     }catch(e){
-      if(e instanceof RequestError&&e.status<500){
+      if(e instanceof RequestError&&e.status<500&&e.status!==429){
         setPending(null)
         setMessage(e.message+(e.code?' ('+e.code+')':''))
         if(e.code==='QUEST_COMPLETED'&&!route.fixture)setWaiting(quest.questId)

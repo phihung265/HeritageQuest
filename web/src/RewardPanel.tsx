@@ -27,9 +27,10 @@ function useRewardData<T>(token: string, path: string, autoRefresh = false, scop
     setData(undefined)
     setError('')
     let loading = false
+    let refreshQueued = false
 
     async function load() {
-      if (loading) return
+      if (loading) {refreshQueued=true;return}
       loading = true
       try {
         const result = await api<T>(token, scope+path, {signal: request.signal})
@@ -43,6 +44,10 @@ function useRewardData<T>(token: string, path: string, autoRefresh = false, scop
         }
       } finally {
         loading = false
+        if(refreshQueued&&!request.signal.aborted){
+          refreshQueued=false
+          void load()
+        }
       }
     }
 

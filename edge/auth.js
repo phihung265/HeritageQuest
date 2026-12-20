@@ -4,7 +4,7 @@ import { body, digest, fail, notFound, result, unauthorized } from './http.js'
 const encode = s => new TextEncoder().encode(s)
 const now = () => Math.floor(Date.now()/1000)
 const cookieName = '__Host-hq'
-const lifetime = 7*86400
+const lifetime = account => (account.email?30:7)*86400
 const uuid = () => crypto.randomUUID()
 const invalid = () => fail(400,'INVALID','Vui lòng kiểm tra lại thông tin.')
 const denied = () => fail(401,'BAD_CREDENTIALS','Email hoặc mật khẩu không đúng.')
@@ -24,7 +24,7 @@ async function validate(env,account,email,password){
 }
 function reply(data,secret=''){
   const res=result(data)
-  res.headers.set('Set-Cookie',cookieName+'='+secret+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+(secret?lifetime:0))
+  res.headers.set('Set-Cookie',cookieName+'='+secret+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+(secret?lifetime(data.account):0))
   return res
 }
 export async function authenticate(req,env){
@@ -47,6 +47,8 @@ export async function auth(req,env,action){
   const old=refresh?await stmt(sessionSql+'s.refresh=?',now(),refresh).first():null
   const expected=req.headers.get('X-HQ-Session')
   if(expected&&expected!==old?.id)unauthorized()
+  if(old&&action==='login')conflict()
+  if(old&&['register','profile','password','logout'].includes(action)&&!expected)unauthorized()
   if(action==='logout'){
     if(old)await stmt('DELETE FROM sessions WHERE refresh=?',refresh).run()
     return reply({authenticated:false})
@@ -70,11 +72,11 @@ export async function auth(req,env,action){
       writes.push(stmt('INSERT INTO accounts(userId,name) VALUES(?,?)',account.userId,account.name))
       break
     case 'register': {
-      if(old?.email)conflict()
+      if(old&&(old.email||old.role!=='TOURIST'))conflict()
       const proof=await verifier(env,email,data.password)
       account={userId:old?.userId??'user-'+uuid(),name,email,role:'TOURIST'}
       writes.push(old?
-        stmt('UPDATE accounts SET name=?,email=?,verifier=? WHERE userId=? AND email IS NULL',name,email,proof,old.userId):
+        stmt('UPDATE accounts SET name=?,email=?,verifier=? WHERE userId=? AND email IS NULL AND role=\'TOURIST\'',name,email,proof,old.userId):
         stmt('INSERT INTO accounts(userId,name,email,verifier) VALUES(?,?,?,?)',account.userId,name,email,proof))
       break
     }
@@ -96,7 +98,7 @@ export async function auth(req,env,action){
   }
   const next=uuid(), hash=await digest(next)
   if(action==='refresh'){
-    const updated=await stmt('UPDATE sessions SET refresh=?,expires=? WHERE id=? AND refresh=? AND expires>?',hash,now()+lifetime,sid,refresh,now()).run()
+    const updated=await stmt('UPDATE sessions SET refresh=?,expires=? WHERE id=? AND refresh=? AND expires>?',hash,now()+lifetime(account),sid,refresh,now()).run()
     if(!updated.meta.changes)unauthorized()
     return issue(env,account,sid,next)
   }
@@ -111,7 +113,7 @@ export async function auth(req,env,action){
   }
   const proof=action==='login'?account.verifier:null
   writes.push(stmt('INSERT INTO sessions(id,owner,refresh,expires) VALUES(?,(SELECT userId FROM accounts WHERE userId=? AND (? IS NULL OR verifier=?)),?,?)',
-    sid,account.userId,proof,proof,hash,now()+lifetime))
+    sid,account.userId,proof,proof,hash,now()+lifetime(account)))
   try{await db.batch(writes)}catch(e){
     if(/UNIQUE constraint failed: accounts.email/.test(e.message))fail(409,'EMAIL_TAKEN','Email đã được đăng ký.')
     if(/NOT NULL constraint failed: sessions.owner/.test(e.message))unauthorized()

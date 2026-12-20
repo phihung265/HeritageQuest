@@ -44,6 +44,8 @@ jobs:
           trap 'kill "$server" || true' EXIT
           curl --retry 15 --retry-delay 2 --retry-connrefused -fsS http://127.0.0.1:18771/api/v1/health
           npm test
+          # Let the real per-IP auth quota renew between API and browser tests.
+          sleep 62
           npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund playwright@1.57.0
           export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
           node ../scripts/test-edge-browser.cjs

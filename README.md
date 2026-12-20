@@ -1,5 +1,9 @@
 # HeritageQuest · Nhóm 4
 
+[Chạy thử trên Internet](https://hanoi.heritagequest-vn.workers.dev) · [Vận hành, backup và rollback](docs/operations.md) · [Tiến độ và bằng chứng kiểm thử](PROJECT_STATUS.md)
+
+Bản Internet chạy React, Cloudflare Workers và D1. Dữ liệu độc lập với bản Docker phục vụ môn học. Kiến trúc Docker được mô tả bên dưới.
+
 Nhóm có **5 thành viên, mỗi người phụ trách một dịch vụ nghiệp vụ**. React gọi API Gateway. Gateway là hạ tầng chung, tích hợp [mô-đun Auth](docs/auth.md) trong cùng tiến trình WebFlux để quản lý tài khoản, kiểm tra phiên và định tuyến.
 
 | Dịch vụ nghiệp vụ | Phụ trách | Địa chỉ trong Docker | Database |

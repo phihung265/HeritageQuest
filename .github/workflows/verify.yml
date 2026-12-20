@@ -37,6 +37,9 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/check-contracts.cjs
+      - name: Check JavaScript syntax
+        run: |
+          for file in edge/*.js edge/*.mjs scripts/*.cjs; do node --check "$file"; done
       - run: npm ci --prefix web && npm ci --prefix edge
       - run: npm audit --prefix web --audit-level=high && npm audit --prefix edge --audit-level=high
       - run: npm run build --prefix web && npm run build --prefix edge
@@ -59,6 +62,7 @@ jobs:
           if (( SECONDS < resume )); then sleep "$((resume - SECONDS))"; fi
           export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
           node ../scripts/test-edge-browser.cjs
+          node ../scripts/test-navigation.cjs chrome
           node ../scripts/test-responsive.cjs http://127.0.0.1:18771 chrome
   release:
     needs: verify

@@ -1,6 +1,23 @@
 .hero {position:relative;isolation:isolate;background:#fbf4e5}
 .painting {position:absolute;inset:0;z-index:-1;background:linear-gradient(#fdf5e5 72%,var(--page));touch-action:pan-y}
-.scene {position:absolute;inset:0;animation:reveal .55s var(--ease)}
+.painting {overflow:clip}
+.scene {position:absolute;inset:0;pointer-events:none}
+.scene.current {animation:reveal .64s var(--ease)}
+.scene.departing {animation:reveal .64s var(--ease) reverse both}
+.painting .scene.current>:first-child {transform-origin:73% 48%;animation:drift 6s linear both}
+@keyframes drift {to {transform:scale(1.04)}}
+.album-track {position:absolute;bottom:0;left:14px;right:14px;height:3px;background:var(--line);border-radius:2px;overflow:hidden}
+.album-track i {display:block;height:100%;background:var(--green);transform-origin:left;animation:album-time 6s linear both}
+@keyframes album-time {from {transform:scaleX(0)} to {transform:scaleX(1)}}
+.painting[data-running=false] :is(.album-track i,.scene.current>:first-child) {animation-play-state:paused}
+.painting .icon-btn svg {pointer-events:none;transition:transform var(--feedback);stroke-width:1.8}
+.painting .prev:hover svg {transform:translateX(-3px)}
+.painting .next:hover svg {transform:translateX(3px)}
+.painting figcaption .playback {border-left-color:var(--line)}
+@media(prefers-reduced-motion:reduce){
+  .album-track {display:none}
+  .painting :is(.prev,.next):hover svg {transform:none}
+}
 @keyframes reveal {from {opacity:0} to {opacity:1}}
 .panorama {
   width:100%;height:100%;object-fit:cover;object-position:60% 48%;
@@ -12,7 +29,7 @@
   box-shadow:var(--shadow);padding:4px;max-width:46%;width:max-content;
 }
 .painting .icon-btn {color:var(--green)}
-.painting .icon-btn:last-child {border-left-color:var(--line)}
+
 .hotspot.quiet {padding:8px;min-width:0;gap:4px}
 .hotspot span {white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .painting small {padding-inline:4px;white-space:nowrap}
@@ -29,7 +46,10 @@
   display:flex;align-items:center;min-height:clamp(488px,41vw,704px);
   padding-block:80px 104px;pointer-events:none;
 }
-.intro {pointer-events:auto;width:min(44%,492px);animation:rise .4s var(--ease)}
+.intro {pointer-events:auto;width:min(44%,492px)}
+.intro :is(h1,.invitation,.hero-actions) {animation:rise .4s var(--ease) backwards}
+.intro .invitation {animation-delay:80ms}
+.intro .hero-actions {animation-delay:160ms}
 .intro h1 {font-size:clamp(3.25rem,5.4vw,4.5rem);line-height:1.12;letter-spacing:-.028em}
 .invitation {font-size:1.125rem;line-height:1.65;margin-top:20px;text-wrap:pretty;max-width:456px}
 .hero-actions {display:flex;gap:12px;align-items:center;margin-top:32px;flex-wrap:wrap}
@@ -106,7 +126,7 @@ body:has(dialog[open]) {overflow:hidden}
   .intro h1 {font-size:3rem}
   .panorama {object-position:40% center;mask-image:linear-gradient(black 76%,transparent)}
   .painting figcaption {left:74%}
-  .painting .icon-btn {width:40px}
+  .painting .icon-btn {width:44px;flex-shrink:0}
   .journey-list {gap:24px;grid-template-columns:1fr 1fr}
   .postcard {gap:12px}
   .postcard:nth-child(3)::before {top:-12px}
@@ -127,7 +147,7 @@ body:has(dialog[open]) {overflow:hidden}
   .panorama {object-position:100% center;mask-image:linear-gradient(transparent,black 16% 78%,transparent)}
   .painting figcaption {left:50%;max-width:calc(100% - 24px);bottom:4px}
   .scene>:is(.place-art,.place-photo) {inset:0 0 12%;width:100%;height:88%}
-  .painting .icon-btn {width:40px}
+  .painting .icon-btn {width:44px;flex-shrink:0}
   .painting small {padding:0}
   .hotspot.quiet {font-size:.8125rem;padding:4px}
   .destinations {margin-top:24px}

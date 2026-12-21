@@ -10,9 +10,10 @@ export function TravelArt({place,hero=false,className=''}:{place:Place;hero?:boo
   const [failed,setFailed]=useState<string>()
   const src=place.imageUrl
   const position=plates.get(place.poiId)
-  if(hero&&place.poiId==='poi-001')
-    return <img className="panorama" src="/images/van-mieu.png" alt={'Tranh minh họa '+place.name} width="1881" height="836"/>
-  if((!hero||!position)&&src&&src!==failed&&/^(https:\/\/|\/images\/)/.test(src))
+  const [missingCover,hideCover]=useState(false)
+  if(hero&&place.poiId==='poi-001'&&!missingCover)
+    return <img className="panorama" fetchPriority="high" onError={()=>hideCover(true)} src="/images/van-mieu.png" alt={'Tranh minh họa '+place.name} width="1881" height="836"/>
+  if(src&&src!==failed&&/^(https:\/\/|\/images\/)/.test(src))
     return <img src={src} className={'place-photo '+className} alt={place.name} referrerPolicy="no-referrer"
       loading={hero?'eager':'lazy'} onError={()=>setFailed(src)}/>
   return <span className={'place-art '+className} role="img"

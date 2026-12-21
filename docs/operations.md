@@ -1,5 +1,7 @@
 # Vận hành HeritageQuest
 
+[Điều kiện triển khai năm dịch vụ trên Internet](hosting.md) và [cách cập nhật một dịch vụ](defense.md).
+
 ## Hai môi trường độc lập
 
 [Website chính](https://hanoi.heritagequest-vn.workers.dev) · [Sức khỏe](https://hanoi.heritagequest-vn.workers.dev/api/v1/health) · [Danh mục](https://hanoi.heritagequest-vn.workers.dev/api/v1/explore)
@@ -80,7 +82,7 @@ $bytes = [Security.Cryptography.ProtectedData]::Unprotect([IO.File]::ReadAllByte
 ```
 
 - Từ edge dùng `npx wrangler d1 export heritagequest-hanoi --remote --output <file.sql>` ngoài repo. Bảo vệ cả log có URL tải tạm, tạo SHA-256, mã hóa và cất bản sao độc lập. Nhập vào DB trống tách biệt với `wrangler d1 execute <db-mới> --remote --file <file.sql>`. Kiểm tra integrity_check, foreign_key_check, số dòng và đăng nhập thử trước khi đổi binding. [Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/) cho phép khôi phục trong 7 ngày ở Free. Dừng ghi và sao lưu trạng thái hiện tại trước khi khôi phục đến một mốc cũ.
-- [Workflow](../.github/workflows/verify.yml) chạy thử preview cô lập trong runner cho PR. Sau merge main, chỉ deploy nếu test đạt và không còn migration chờ. Rollback mã nếu smoke lỗi. Chưa bật trên GitHub. Đặt ngân sách [Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions) chặn chi phí vượt phần miễn phí. Sau đó mới bật biến HQ_ACTIONS_ENABLED=true. Tạo environment production giới hạn main, secrets CLOUDFLARE_ACCOUNT_ID và CLOUDFLARE_API_TOKEN riêng cho Workers Scripts Edit và D1 Read, xác nhận Workers Free rồi bật HQ_WORKERS_FREE=true. Không dùng OAuth cá nhân cho CI. Không có preview công khai trỏ vào DB thật.
+- [Workflow](../.github/workflows/verify.yml) chạy thử preview cô lập trong runner cho PR. Sau merge main, chỉ deploy nếu test đạt và không còn migration chờ. Rollback mã nếu smoke lỗi. Tại lần kiểm tra ngày 21/12, CI đã bật, phát hành tự động còn tắt. Khi cài đặt mới, đặt ngân sách [Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions) chặn chi phí vượt phần miễn phí. Sau đó mới bật biến HQ_ACTIONS_ENABLED=true. Tạo environment production giới hạn main, secrets CLOUDFLARE_ACCOUNT_ID và CLOUDFLARE_API_TOKEN riêng cho Workers Scripts Edit và D1 Read, xác nhận Workers Free rồi bật HQ_WORKERS_FREE=true. Không dùng OAuth cá nhân cho CI. Không có preview công khai trỏ vào DB thật.
 
 ## Docker đầy đủ
 

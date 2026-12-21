@@ -1,5 +1,7 @@
 # Demo bản tích hợp
 
+[Phân vai, thời lượng và câu hỏi phản biện](defense.md). Dùng project thử riêng cho các thao tác ghi hoặc ngắt dịch vụ.
+
 Có thể mở [website chính](https://hanoi.heritagequest-vn.workers.dev) để giới thiệu bản đồ và đăng nhập từ xa. Để trình bày kiến trúc và mô phỏng GPS, dùng Docker. [Bản Sites](https://heritagequest-hanoi.hiro-hazakur-5097.chatgpt.site) chỉ minh họa trải nghiệm du khách trên Workers và D1.
 
 1. Chạy `./scripts/deploy-web.ps1`. Dùng `docker ps --filter label=com.docker.compose.project=heritagequest-web --format "{{.Names}}"` để chỉ ra năm dịch vụ nghiệp vụ và ba thành phần dùng chung. Mở http://localhost:5180. Chọn **Hành trình**, mở **Văn Miếu – Quốc Tử Giám** và chọn **Vào trải nghiệm**. Trong tab Network, kiểm tra `POST /api/v1/auth/guest` do Gateway xử lý. Tránh trình chiếu token hoặc cookie.
@@ -7,7 +9,7 @@ Có thể mở [website chính](https://hanoi.heritagequest-vn.workers.dev) đ�
 3. Chọn **Bản đồ → Giả lập vị trí**. Kéo ghim ra ngoài vòng tròn rồi chọn lại Khuê Văn Các. Quan sát nhãn trong và ngoài vùng. Khi trình diễn, không ghi lượt thăm. Để tiếp tục bước 4, chọn **Về GPS thật** và check-in tại di tích hoặc chạy kịch bản GPS trình duyệt trên DB thử theo [hướng dẫn](acceptance.md).
 4. Chờ chặng đầu được đánh dấu hoàn thành. Xem bài đọc, huy hiệu và 50 điểm. Chọn **Lịch sử tour** để đối chiếu sự kiện. Nhấn **Đến chặng tiếp theo** và hoàn thành 3 chặng còn lại. Tổng điểm Văn Miếu là 180.
 5. Chuyển sang tour khác rồi quay lại kiểm tra trạng thái đã lưu. Lưu phiên khách bằng cách đăng ký, đăng xuất và đăng nhập bằng tài khoản đã cấp quyền ADMIN để xem chức năng quản lý POI.
-6. Dùng `./scripts/test-journey.ps1` để kiểm tra tự động cả ba tour. Bộ dữ liệu ban đầu có 9 chặng và 3 huy hiệu.
+6. Dùng `./scripts/test-journey.ps1 -BaseUrl http://127.0.0.1:15183` trên project thử để kiểm tra tự động cả ba tour. Bộ dữ liệu ban đầu có 9 chặng và 3 huy hiệu.
 
 ## Kịch bản Postman 12 bước với Tour và Progress giả lập
 

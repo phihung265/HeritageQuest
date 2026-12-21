@@ -441,6 +441,9 @@ public class ProgressService {
         }
         outbox.setStatus(OutboxStatus.PENDING);
         outbox.setAttempts(0);
+        // Để controller gửi ngay sau commit. Nếu tiến trình dừng giữa chừng,
+        // scheduler nhận việc sau 30 giây, dài hơn timeout kết nối và đọc.
+        outbox.setNextRetryAt(Instant.now().plusSeconds(30));
         RewardOutbox saved = rewardOutboxRepository.save(outbox);
         addHistory(request.getUserId(), request.getTourId(), request.getQuestId(),
                 EventType.REWARD_REQUESTED,

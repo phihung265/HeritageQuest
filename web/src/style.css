@@ -119,6 +119,7 @@ footer .wrap {gap:24px;padding:32px 0;font-size:.875rem;flex-wrap:wrap}
 footer .brand {font-size:1.125rem;margin-right:auto}
 footer .brand img {width:28px}
 .to-top {gap:8px;text-decoration:none}
+header .brand,footer a {display:inline-flex;align-items:center;min-height:44px}
 
 .map {height:clamp(340px,48vh,540px);isolation:isolate;z-index:0;background:var(--raised)}
 .map .leaflet-tile-pane {filter:saturate(.72)}

@@ -20,10 +20,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Test Gateway, Catalog, Check-in and Progress on the Docker build JDK
+      - name: Test Gateway, POI, Tour, Check-in and Progress on the Docker build JDK
         run: |
           set -euo pipefail
-          for app in catalog gateway checkin progress; do
+          for app in poi tour gateway checkin progress; do
             mvn -B -ntp -f "$app/pom.xml" test
           done
       - uses: actions/setup-java@v4

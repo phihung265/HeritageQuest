@@ -1,6 +1,6 @@
 // Offline validation. The Docker gateway exposes only public endpoints to the client.
 const assert=require('node:assert/strict')
-const {readFileSync}=require('node:fs')
+const {readFileSync,readdirSync}=require('node:fs')
 const {resolve}=require('node:path')
 const read=path=>JSON.parse(readFileSync(resolve(__dirname,'..',path),'utf8'))
 
@@ -12,7 +12,18 @@ function validateRefs(root,value=root){
   }
   for(const item of Object.values(value))validateRefs(root,item)
 }
-const modules=['poi','tour','checkin','progress','reward-service']
+// Each operation belongs to the service that implements it, including preview
+// routes aggregated by the gateway. Keep internal operations out of Postman.
+const owners={
+  poi:['pois','explore/places'],
+  tour:['tours','explore/tours'],
+  checkin:['checkin'],
+  progress:['progress'],
+  'reward-service':['rewards']
+}
+const modules=Object.keys(owners)
+const specs=readdirSync(resolve(__dirname,'../docs/openapi')).filter(x=>x.endsWith('.json'))
+assert.deepEqual(specs.sort(),modules.map(name=>name+'.json').sort(),'Expected one spec per business service')
 const endpoints=new Map()
 for(const service of modules){
   const spec=read('docs/openapi/'+service+'.json')
@@ -20,6 +31,9 @@ for(const service of modules){
   validateRefs(spec)
   for(const [path,methods] of Object.entries(spec.paths)){
     assert.match(path,/^\/(?:api|internal)\/v1\//)
+    const route=path.split('/v1/')[1]
+    assert.ok(owners[service].some(prefix=>route===prefix||route.startsWith(prefix+'/')),
+      'Wrong owner for '+path+' in '+service)
     for(const [method,operation] of Object.entries(methods)){
       if(!['get','post','put','delete','patch','head','options'].includes(method))continue
       const key=method.toUpperCase()+' '+path.replace(/\{[^/{}]+\}/g,':id')
@@ -28,6 +42,9 @@ for(const service of modules){
       endpoints.set(key,service)
     }
   }
+}
+for(const [path,owner] of [['places','poi'],['tours','tour']]){
+  assert.equal(endpoints.get('GET /internal/v1/explore/'+path),owner,'Missing discovery operation')
 }
 const covered=new Set()
 let requests=0

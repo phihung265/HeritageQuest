@@ -1,5 +1,4 @@
-**/target
-**/.env
-**/application-local.properties
-**/*.log
-.git
+*
+!pom.xml
+!src/
+!src/**

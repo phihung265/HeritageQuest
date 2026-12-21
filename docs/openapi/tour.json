@@ -365,6 +365,26 @@
         }
       }
     },
+    "/internal/v1/explore/tours": {
+      "get": {
+        "tags": [
+          "tour-controller"
+        ],
+        "operationId": "publishedStops",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/tours": {
       "get": {
         "tags": [

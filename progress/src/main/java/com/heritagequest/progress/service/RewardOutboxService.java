@@ -101,8 +101,8 @@ public class RewardOutboxService {
         return outbox;
     }
 
-    /** Job chạy mỗi 5 phút: retry các bản ghi đã tới giờ hẹn. */
-    @Scheduled(fixedDelay = 300_000)
+    /** Quét mỗi 5 giây. Từng bản ghi vẫn phải chờ đủ thời gian backoff. */
+    @Scheduled(fixedDelay = 5_000)
     @Transactional
     public void retryDue() {
         List<RewardOutbox> due = outboxRepository.findDueForRetry(Instant.now());

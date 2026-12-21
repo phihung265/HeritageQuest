@@ -2,12 +2,12 @@
   "info": {
     "name": "HeritageQuest · Demo liên dịch vụ",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Dùng trên dữ liệu thử. Khai báo organizerJWT và touristJWT trong môi trường riêng. Chạy theo thứ tự với một tài khoản khách mới. Collection tạo tour đã xuất bản."
+    "description": "Chạy trên Docker QA riêng ở cổng 15183. Năm thư mục lần lượt gọi POI, Tour, Check-in, Progress và Reward qua Gateway. Khai báo organizerJWT và touristJWT trong môi trường riêng. Chạy theo thứ tự với một tài khoản khách mới. Collection tạo tour đã xuất bản."
   },
   "variable": [
     {
       "key": "baseUrl",
-      "value": "http://localhost:5180/api/v1"
+      "value": "http://127.0.0.1:15183/api/v1"
     }
   ],
   "item": [

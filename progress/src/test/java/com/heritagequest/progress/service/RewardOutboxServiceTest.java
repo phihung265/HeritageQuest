@@ -228,6 +228,31 @@ class RewardOutboxServiceTest {
     // ------------------------------------------------------------------
 
     @Test
+    void scheduler_reconcilesLostReplyWithOriginalKey() {
+        RewardOutbox row = outbox(OutboxStatus.FAILED, 1);
+        when(outboxRepository.findDueForRetry(any())).thenReturn(List.of(row));
+        when(rewardServiceClient.grantReward(anyString(), any()))
+                .thenThrow(new RuntimeException("Read timed out"))
+                .thenReturn(ApiResponse.ok(null, "Đã ghi trước đó"));
+
+        Instant before = Instant.now();
+        outboxService.retryDue();
+        assertEquals(OutboxStatus.FAILED, row.getStatus());
+        assertEquals(2, row.getAttempts());
+        assertTrue(!row.getNextRetryAt().isBefore(before.plus(Duration.ofMinutes(5))));
+
+        // Giả lập truy vấn đến hạn ở chu kỳ sau.
+        row.setNextRetryAt(Instant.now().minusSeconds(1));
+        outboxService.retryDue();
+        var keys = ArgumentCaptor.forClass(String.class);
+        verify(rewardServiceClient, org.mockito.Mockito.times(2)).grantReward(keys.capture(), any());
+        assertEquals(keys.getAllValues().get(0), keys.getAllValues().get(1));
+        assertEquals(3, row.getAttempts());
+        assertEquals(OutboxStatus.SENT, row.getStatus());
+        assertNull(row.getNextRetryAt());
+    }
+
+    @Test
     void retryDue_sendsDueRows() {
         RewardOutbox o = outbox(OutboxStatus.FAILED, 1);
         when(outboxRepository.findDueForRetry(any())).thenReturn(List.of(o));

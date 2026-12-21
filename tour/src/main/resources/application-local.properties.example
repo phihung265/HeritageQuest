@@ -1,7 +1,0 @@
-# Copy thành application-local.properties rồi điền mật khẩu SQL Server của bạn. KHÔNG commit file thật.
-spring.datasource.url=jdbc:sqlserver://localhost:1433;databaseName=heritage_tour;encrypt=true;trustServerCertificate=true
-# SQL Server Express (local)\SQLEXPRESS thì dùng dòng dưới thay dòng trên:
-# spring.datasource.url=jdbc:sqlserver://localhost;instanceName=SQLEXPRESS;databaseName=heritage_tour;encrypt=true;trustServerCertificate=true
-spring.datasource.username=sa
-spring.datasource.password=CHANGE_ME
-heritage.progress-service.url=http://localhost:8083

@@ -1,5 +1,7 @@
 # HeritageQuest · Buổi bảo vệ 10 phút
 
+[Phiếu diễn tập chiều 24/12](docs/thi-24-12.md) có thứ tự slide, cách kiểm tra đúng môi trường và hướng dẫn mô phỏng GPS trên Chrome.
+
 ## 1. Chuẩn bị trước giờ học
 
 Dùng bản Docker để giảng viên có thể kiểm tra **năm dịch vụ nghiệp vụ**. [Bản Internet](https://hanoi.heritagequest-vn.workers.dev) chạy Workers và D1 riêng. Tài khoản và tiến độ giữa hai bản độc lập.
@@ -38,7 +40,7 @@ $userId = Read-Host 'Mã tài khoản người tổ chức trên QA'
 
 ## 4. Khi ngồi trong lớp
 
-Ghim mô phỏng dùng để kiểm tra khoảng cách và thứ tự. Ghim không tạo biên nhận. Nếu không ở Văn Miếu, dùng kết quả thử trình duyệt có vị trí giả lập theo [hướng dẫn nghiệm thu](docs/acceptance.md). Để chứng minh luồng ghi thật vào SQL của QA, chạy riêng lệnh sau. Dữ liệu tọa độ do script cung cấp. Người chơi do script tạo khác phiên trình duyệt.
+Ghim mô phỏng chỉ minh họa khoảng cách và thứ tự. Để có biên nhận ngay trong phiên đang trình chiếu, dùng [vị trí thử trên Chrome](docs/thi-24-12.md#thử-check-in-trong-lớp). Nếu Chrome không cấp quyền, chạy lệnh sau trên **đúng cổng QA**. Dữ liệu tọa độ do script cung cấp. Người chơi do script tạo khác phiên trình duyệt.
 
 ```powershell
 node scripts/check-contracts.cjs

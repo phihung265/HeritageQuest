@@ -1,5 +1,7 @@
 # HeritageQuest · Nhóm 4
 
+**Bảo vệ chiều 24/12/2026** · [Phân vai, cách chạy và phương án dự phòng](docs/thi-24-12.md) · [Slide](docs/HeritageQuest.pptx) · [Câu hỏi phản biện](docs/defense.md)
+
 [Chạy thử trên Internet](https://hanoi.heritagequest-vn.workers.dev) · [Vận hành, backup và rollback](docs/operations.md) · [Tiến độ và bằng chứng kiểm thử](PROJECT_STATUS.md)
 
 Bản Internet chạy React, Cloudflare Workers và D1. Dữ liệu độc lập với bản Docker phục vụ môn học. Kiến trúc Docker được mô tả bên dưới.

@@ -101,6 +101,9 @@ async function main(){
     for(const width of [320,390,768,1366]){
       await p.setViewportSize({width,height:844})
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow '+width)
+      const badge=await p.locator('.demo-notice').boundingBox()
+      assert.equal(badge.y,0)
+      assert.ok(badge.height>=44)
       if(width===390){
         await p.locator('.simulation').scrollIntoViewIfNeeded()
         await snap('mobile')

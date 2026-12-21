@@ -228,6 +228,7 @@ function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
     {exploring&&<Explore busy={blocked} message={message} account={account} resume={()=>browse(false)}
       start={id=>{if(id)void loadTour(id,false,true)}}/>}
     <div hidden={exploring}>
+    {simulated&&<a className="demo-notice" href="#ban-do-nhiem-vu">Đang giả lập · Bản đồ</a>}
     {!exploring&&<Header browse={()=>browse(true)} blocked={blocked} links={[
       ['top','Hành trình'],['ban-do-nhiem-vu','Bản đồ'],
       ...(!route.fixture&&role!=='ORGANIZER'?[['library','Thư viện'] as [string,string]]:[]),
@@ -237,7 +238,6 @@ function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
       {account}
     </Header>}
     <main className="wrap dashboard">
-      {simulated&&<a className="demo-notice" href="#ban-do-nhiem-vu">Đang giả lập · Bản đồ</a>}
       <section className="itinerary">
         <div className="tour-picker">
           <TourPicker tours={tours} value={route.tourId} disabled={blocked} loading={loadingTour} change={id=>void loadTour(id)}/>

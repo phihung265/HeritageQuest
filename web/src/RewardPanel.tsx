@@ -22,6 +22,7 @@ const rewardRefreshMs = import.meta.env.MODE==='edge'?60000:5000
 function useRewardData<T>(token: string, path: string, autoRefresh = false, scope='rewards') {
   const [data, setData] = useState<T>()
   const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     const request = new AbortController()
     setData(undefined)
@@ -63,13 +64,17 @@ function useRewardData<T>(token: string, path: string, autoRefresh = false, scop
       if (timer !== undefined) window.clearInterval(timer)
       request.abort()
     }
-  }, [token, path, autoRefresh, scope])
-  return {data, error, setData}
+  }, [token, path, autoRefresh, scope, attempt])
+  const failure = error && <div role="alert">
+    <p>{error}</p>
+    <button type="button" className="secondary-action" onClick={()=>setAttempt(n=>n+1)}>Thử lại</button>
+  </div>
+  return {data, failure, setData}
 }
 
 function Achievements({token}: {token: string}) {
-  const {data, error} = useRewardData<Summary>(token, '/me', true)
-  if (error) return <p role="alert">{error}</p>
+  const {data, failure} = useRewardData<Summary>(token, '/me', true)
+  if (failure) return failure
   if (!data) return <p role="status">Đang tải thành tích…</p>
   return <div className="achievements">
     <p className="reward-points">
@@ -86,8 +91,8 @@ function Achievements({token}: {token: string}) {
 }
 
 function Leaderboard({token, tourId}: {token: string; tourId: string}) {
-  const {data, error} = useRewardData<Ranking[]>(token, '/tours/' + encodeURIComponent(tourId) + '/leaderboard', true)
-  if (error) return <p role="alert">{error}</p>
+  const {data, failure} = useRewardData<Ranking[]>(token, '/tours/' + encodeURIComponent(tourId) + '/leaderboard', true)
+  if (failure) return failure
   if (!data) return <p role="status">Đang tải bảng xếp hạng…</p>
   if (data.length === 0) return <p>Chưa có người chơi nào nhận điểm trên hành trình này</p>
   return <table className="ranking">
@@ -99,7 +104,7 @@ function Leaderboard({token, tourId}: {token: string; tourId: string}) {
 }
 
 function BadgeAdmin({token}: {token: string}) {
-  const {data, error, setData} = useRewardData<Badge[]>(token, '/admin/badges')
+  const {data, failure, setData} = useRewardData<Badge[]>(token, '/admin/badges')
   const [draft, setDraft] = useState<Badge>(emptyBadge)
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -132,7 +137,7 @@ function BadgeAdmin({token}: {token: string}) {
     }
   }
 
-  if (error) return <p role="alert">{error}</p>
+  if (failure) return failure
   if (!data) return <p role="status">Đang tải danh mục huy hiệu…</p>
   return <div className="edit-layout badge-editor">
     <div className="badge-list"><table>
@@ -178,8 +183,8 @@ type HistoryPage = {items:{title:string;detail:string;createdAt:string}[]; total
 function Journal({token,tourId}:{token:string;tourId:string}) {
   const [page,setPage]=useState(0)
   const path='/history?tourId='+encodeURIComponent(tourId)+'&size=6&page='+page
-  const {data,error}=useRewardData<HistoryPage>(token,path,page===0,'progress')
-  if(error)return <p role="alert">{error}</p>
+  const {data,failure}=useRewardData<HistoryPage>(token,path,page===0,'progress')
+  if(failure)return failure
   if(!data)return <p role="status">Đang tải lịch sử…</p>
   if(!data.items.length)return <p>Chưa có hoạt động trên hành trình này</p>
   return <>

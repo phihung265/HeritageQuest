@@ -26,15 +26,16 @@ export function TourEditor({token,pois,onPublish}:Props) {
   }
 
   function discard(){return !dirty||window.confirm('Bỏ thay đổi chưa lưu?')}
-  async function refresh(){
+  async function refresh(resetForm:boolean){
     setBusy(true)
     try {
       setList(await api<RecordTour[]>(token,path))
-      select()
+      if(resetForm)select()
     } catch(e){setMessage(errorText(e))}
     finally{setBusy(false)}
   }
-  useEffect(()=>{void refresh()},[token])
+  // A profile update renews the token while the same organizer is editing.
+  useEffect(()=>{void refresh(false)},[token])
   function change(items:Stop[]){setDirty(true);setStops(items)}
   function move(i:number,j:number){
     const items=stops.slice()
@@ -101,7 +102,7 @@ export function TourEditor({token,pois,onPublish}:Props) {
             <small>{t.quests.length} chặng · {t.state==='DRAFT'?'Sửa bản nháp':'Đã xuất bản · Tạo bản sao'}</small></button>)}
         </div>
         <button disabled={busy} onClick={()=>{if(discard())select()}}>Tạo tour mới</button>
-        <button disabled={busy} className="quiet" onClick={()=>{if(discard())void refresh()}}>Tải lại</button>
+        <button disabled={busy} className="quiet" onClick={()=>{if(discard())void refresh(true)}}>Tải lại</button>
       </div>
       <form onSubmit={save}>
         <h3>{current?'Sửa bản nháp':'Tour mới'}</h3>

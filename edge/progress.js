@@ -39,10 +39,13 @@ export function progress(path,params,visits,joined,{tours,poi,quest,route}){
   const included=id=>filter===null||filter===id
   if(path==='progress/unlocked-content'){
     const library=[]
-    for(const v of visits){
-      if(!included(v.tour))continue
+    // SQL stores one unlock per player and content. Attribute it before filtering by tour.
+    const opened=new Set()
+    for(const v of [...visits].reverse()){
       const {contentId}=poi(quest(v.quest).poiId)
-      if(contentId)library.push({contentId,source:'CHECKIN',questId:v.quest,tourId:v.tour,unlockedAt:v.checked_at})
+      if(!contentId||opened.has(contentId))continue
+      opened.add(contentId)
+      if(included(v.tour))library.push({contentId,source:'QUEST_COMPLETED',questId:v.quest,tourId:v.tour,unlockedAt:v.checked_at})
     }
     for(const r of records)if(included(r.tourId)&&r.completedAt)
       library.push({contentId:'award-'+r.tourId,source:'TOUR_COMPLETED',questId:null,tourId:r.tourId,unlockedAt:r.completedAt})

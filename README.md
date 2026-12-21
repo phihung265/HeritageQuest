@@ -24,7 +24,7 @@ Mỗi dịch vụ có một dự án Maven, Dockerfile, bộ test, tài khoản 
 
 ## Nghiệm thu nhanh
 
-Xem [hướng dẫn demo 10 phút](DEMO_GUIDE.md) và [tự đánh giá](docs/self-assessment.md). Trên máy có Docker Compose, PowerShell 7 và Node.js 22, chạy `./scripts/test-course.ps1 -Recovery`. Script tạo project thử và volume riêng, kiểm tra đăng nhập, hành trình, quản lý POI và Tour, ngắt từng dịch vụ rồi dừng project. Bỏ `-Recovery` nếu chỉ cần kiểm tra nghiệp vụ. Thêm `-KeepRunning` để giữ bản thử trên cổng 15183.
+Xem [hướng dẫn demo 10 phút](DEMO_GUIDE.md) và [tự đánh giá](docs/self-assessment.md). Trên máy có Docker Compose, PowerShell 7 và Node.js 22, chạy `./scripts/test-course.ps1 -Recovery`. Script tạo project thử và volume riêng, kiểm tra đăng nhập, hành trình, quản lý POI và Tour, ngắt từng dịch vụ rồi gỡ container và mạng thử. Volume SQL được giữ lại. Bỏ `-Recovery` nếu chỉ cần kiểm tra nghiệp vụ. Thêm `-KeepRunning` để giữ bản thử trên cổng 15183.
 
 ## Hồ sơ môn học
 

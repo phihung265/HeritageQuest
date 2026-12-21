@@ -176,6 +176,7 @@ body:has(dialog[open]) {overflow:hidden}
 .header-inner .browse {padding:0;justify-content:start;color:var(--green)}
 .header-inner .browse:hover:not(:disabled) {background:none;text-decoration:underline;text-underline-offset:8px}
 .place-heading {flex-wrap:wrap}
+.place-empty {display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;margin-top:20px}
 .place-heading small {font:400 1rem "Be Vietnam Pro",sans-serif}
 .search-places {position:relative;width:min(100%,304px)}
 .search-places svg {position:absolute;top:12px;left:12px;color:var(--muted)}

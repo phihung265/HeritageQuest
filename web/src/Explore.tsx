@@ -35,12 +35,14 @@ export function Explore({busy,message,account,start,resume}:Props) {
   const featured=tours.find(t=>t.stops.includes(current))
   const [panel,show]=useState<Panel|null>(null)
   const [query,search]=useState('')
+  const searchBox=useRef<HTMLInputElement>(null)
   const [focus,setFocus]=useState<{id:string}>()
   const dialog=useRef<HTMLDialogElement>(null)
   const inspect=useCallback((p:Place)=>show({poiId:p.poiId}),[])
   const point=panel&&panel!=='guide'&&'poiId' in panel?places.find(p=>p.poiId===panel.poiId):undefined
   const tour=panel&&panel!=='guide'&&'tourId' in panel?tours.find(t=>t.tourId===panel.tourId):undefined
-  const matches=places.filter(p=>fold(p.name).includes(fold(query.trim())))
+  const term=fold(query.trim())
+  const matches=term?places.filter(p=>fold(p.name).includes(term)):places
   const related=point?tours.filter(t=>t.stops.includes(point)):[]
   const unavailable=failed||catalog?.toursAvailable===false
 
@@ -104,11 +106,17 @@ export function Explore({busy,message,account,start,resume}:Props) {
       </section>
       <section id="dia-diem" className="wrap explore-section">
         <div className="section-heading place-heading">
-          <h2>Địa điểm tham quan {catalog&&<small>({places.length})</small>}</h2>
-          <label className="search-places"><Search/><input aria-label="Tìm địa điểm" type="search" placeholder="Tìm địa điểm"
+          <h2>Địa điểm tham quan {catalog&&<small aria-live="polite">({term?matches.length+'/':''}{places.length})</small>}</h2>
+          <label className="search-places"><Search/><input ref={searchBox} aria-label="Tìm địa điểm" type="search" placeholder="Tìm địa điểm"
             value={query} onChange={e=>search(e.target.value)}/></label>
         </div>
-        {catalog&&!matches.length&&<p role="status">{places.length?'Không tìm thấy địa điểm phù hợp':'Chưa có địa điểm đang mở'}</p>}
+        {catalog&&!matches.length&&<div className="place-empty">
+          <p role="status">{places.length?'Không tìm thấy địa điểm phù hợp.':'Chưa có địa điểm đang mở.'}</p>
+          {!!places.length&&<button className="secondary-action" onClick={()=>{
+            search('')
+            searchBox.current?.focus()
+          }}>Xem tất cả địa điểm</button>}
+        </div>}
         <div className="place-list">{matches.map(p=>
           <button className="entry" key={p.poiId} onClick={()=>inspect(p)}>
             <TravelArt place={p}/>

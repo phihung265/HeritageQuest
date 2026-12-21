@@ -412,9 +412,17 @@ function App(){
   }
   async function start(id?:string){
     if(pending)return enter(pending,id)
-    if(restoreError)return restore()
     setBusy(true);setMessage('')
     try{
+      // A failed refresh left the session unknown. Check it before creating a guest.
+      if(restoreError){
+        const saved=await auth('refresh')
+        setRestoreError(false)
+        if(saved){
+          await enter(saved,id??sessionStorage.getItem('hq-tour')??undefined,id===undefined)
+          return
+        }
+      }
       const guest=await auth('guest')
       if(guest)await enter(guest,id)
     }catch(e){setMessage(errorText(e))}

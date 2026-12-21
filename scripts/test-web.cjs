@@ -119,7 +119,15 @@ async function main() {
     await accountClick('Đổi mật khẩu')
     await accountDialog.getByText(/Đã đổi mật khẩu/).waitFor()
     await accountClick('Đăng xuất')
+    const unavailable='Đăng nhập tạm thời gián đoạn.'
+    await p.route('**/api/v1/auth/login',r=>r.fulfill({
+      status:503,json:{success:false,error:{code:'AUTH_UNAVAILABLE',message:unavailable}}
+    }),{times:1})
     await login(credentials)
+    await accountDialog.getByRole('alert').filter({hasText:unavailable}).waitFor()
+    const retryLogin=p.waitForResponse(r=>r.url().endsWith('/auth/login'))
+    await accountClick('Đăng nhập')
+    assert.equal((await retryLogin).status(),200)
     await p.locator('progress[value="25"]').waitFor()
     await p.locator('#library button').first().waitFor()
     await rewards.locator('.reward-points strong').filter({hasText:/^50$/}).waitFor()
@@ -136,7 +144,7 @@ async function main() {
     await click('Hồ sơ')
     assert.equal(await accountDialog.locator('[name=name]').inputValue(),'Người khám phá')
     await accountClick('Đăng xuất')
-    console.log('PASS guest refresh, registration, profile, password, logout and restored progress')
+    console.log('PASS guest refresh, registration, profile, password, logout, login retry after 503 and restored progress')
 
     const admin={email:'admin-'+stamp+'@example.com',password:randomUUID()}
     const setup=await fetch(base.origin+'/api/v1/auth/register',{method:'POST',

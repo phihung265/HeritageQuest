@@ -70,19 +70,26 @@ async function run(){
     await field('confirmation',pass)
     await submit('Tạo tài khoản')
     await dialog.getByText(/Đã lưu toàn bộ tiến độ/).waitFor()
+    // A tap can finish before the server clears the session cookie. Never reload mid-logout.
+    const logout=p.waitForResponse(r=>r.url().endsWith('/auth/logout'))
     await submit('Đăng xuất')
+    assert.equal((await logout).status(),200)
+    await p.getByRole('button',{name:'Đăng nhập',exact:true}).first().waitFor()
+    assert.ok(!(await p.context().cookies(host)).some(c=>c.name==='__Host-hq'))
     const local=host==='http://127.0.0.1:18771'
     const unavailable=r=>r.fulfill({status:503,json:{success:false,error:{code:'UNAVAILABLE',message:'Phiên tạm gián đoạn.'}}})
-    async function retryRestore(){
+    async function retryRestore(authenticated){
       await p.route('**/api/v1/auth/refresh',unavailable,{times:1})
       await p.reload({waitUntil:'domcontentloaded'})
       await p.locator('.hero').getByText('Phiên tạm gián đoạn.').waitFor()
       assert.equal(await p.getByRole('button',{name:'Đăng nhập',exact:true}).count(),0)
       const restored=p.waitForResponse(r=>r.url().endsWith('/auth/refresh'))
       await click('Thử lại phiên đăng nhập')
-      assert.equal((await restored).status(),200)
+      const reply=await restored
+      assert.equal(reply.status(),200)
+      assert.equal((await reply.json()).data.authenticated,authenticated)
     }
-    if(local)await retryRestore()
+    if(local)await retryRestore(false)
     await click('Đăng nhập')
     await field('email',email)
     await field('password',pass)
@@ -98,7 +105,7 @@ async function run(){
       p.on('request',req=>{
         if(req.url().startsWith(host+'/api/v1/auth/'))actions.push(req.url().split('/').pop())
       })
-      await retryRestore()
+      await retryRestore(true)
       await p.locator('.tour-choice').waitFor()
       assert.deepEqual(actions,['refresh','refresh'])
       console.log('PASS 503 on login and startup with and without a session, no duplicate login or guest')

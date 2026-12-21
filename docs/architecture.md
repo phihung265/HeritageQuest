@@ -4,7 +4,7 @@ Sơ đồ dưới đây mô tả bản Docker dùng để nghiệm thu môn họ
 
 ## Năm dịch vụ nghiệp vụ và một Gateway dùng chung
 
-Năm thành viên phụ trách năm dịch vụ trong [bảng phân công](acceptance.md). Gateway nhận yêu cầu từ web, xử lý Auth trong cùng tiến trình và định tuyến tới đúng dịch vụ. POI và Tour dùng chung mã nguồn `catalog` nhưng có tiến trình, tài khoản SQL và database riêng.
+Năm thành viên phụ trách năm dịch vụ trong [bảng phân công](acceptance.md). Mỗi dịch vụ có mã nguồn, cấu hình, Dockerfile, bộ kiểm thử và vòng đời triển khai riêng. Gateway xác thực và định tuyến. Auth nằm trong cùng tiến trình Gateway.
 
 ## Đăng nhập và kiểm tra phiên tại Gateway
 
@@ -119,11 +119,11 @@ flowchart LR
     B[Trình duyệt hoặc Postman] -->|localhost 5180| N
     subgraph Net[Mạng riêng Docker Compose]
         N[Nginx và React] -->|/api/| G[Gateway 8080 tích hợp Auth]
-        G --> C[Check-in 8080]
-        G --> P[POI 8081]
-        G --> T[Tour 8082]
-        G --> H[Progress 8083]
-        G --> R[Reward 8085]
+        G --> C[Check-in 8080 · checkin/Dockerfile]
+        G --> P[POI 8081 · poi/Dockerfile]
+        G --> T[Tour 8082 · tour/Dockerfile]
+        G --> H[Progress 8083 · progress/Dockerfile]
+        G --> R[Reward 8085 · reward-service/Dockerfile]
         C --> T & P & H
         T --> P & H
         P --> H

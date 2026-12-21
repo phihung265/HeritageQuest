@@ -17,7 +17,7 @@
 | Tour · Nguyễn Quang Huy | Cần URL hoặc image cùng bộ user, tour, quest và POI trùng với dữ liệu POI bàn giao. Kiểm tra quyền tham gia, nhiệm vụ đang hoạt động và số điểm bằng `./scripts/test-tour.ps1`. Chốt cách Tour báo nhiệm vụ sai thứ tự. |
 | Ráp hệ thống · Hoàng Nguyễn Phi Hùng | Thay `POI_URL` và `TOUR_URL` bằng địa chỉ đã kiểm tra. Chạy lại check-in trong và ngoài vùng, đối chiếu tiến độ, điểm và huy hiệu qua Gateway. Bộ fixture đã kiểm tra dùng `tour-101 / quest-201 / poi-001`, 50 điểm và bán kính 50 m. |
 
-**Kết quả thử phục hồi ngày 12/12.** Khi Reward dừng, Progress ghi nhận nhiệm vụ và lưu sự kiện `REWARD_FAILED`. Sau khi Reward hoạt động trở lại, scheduler tự gửi lại yêu cầu đã lưu. API `/api/v1/rewards/me` trả đúng 50 điểm. Có thể chạy lại bằng `./scripts/test-reward-handoff.ps1 -Recovery` trên stack demo tích hợp.
+**Kết quả thử phục hồi ngày 12/12.** Khi Reward dừng, Progress ghi nhận nhiệm vụ và lưu sự kiện `REWARD_FAILED`. Sau khi Reward hoạt động trở lại, scheduler tự gửi lại yêu cầu đã lưu. API `/api/v1/rewards/me` trả đúng 50 điểm. Có thể chạy lại bằng `./scripts/test-reward-handoff.ps1 -Web -Project hq-course-test -Recovery` trên [stack thử](acceptance.md).
 
 ## Mốc bàn giao ban đầu
 

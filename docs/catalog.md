@@ -1,8 +1,8 @@
 # POI Content và Tour & Quest
 
-Chạy `./scripts/deploy-web.ps1` tại thư mục gốc và mở [HeritageQuest](http://localhost:5180). Hai container cùng build từ [catalog](../catalog). Spring chỉ nạp controller của profile được chọn. Mỗi container nhận đúng mật khẩu của mình. Hai service không truy vấn cơ sở dữ liệu của nhau.
+Chạy `./scripts/deploy-web.ps1` tại thư mục gốc và mở [HeritageQuest](http://localhost:5180). Docker build [POI](../poi) và [Tour](../tour) từ hai thư mục riêng. Mỗi ứng dụng có điểm khởi chạy Spring Boot và cấu hình riêng. Mỗi container nhận đúng mật khẩu của mình. Hai service không truy vấn cơ sở dữ liệu của nhau.
 
-| Profile | Docker DNS | Cơ sở dữ liệu | Quyền SQL |
+| Module | Docker DNS | Cơ sở dữ liệu | Quyền SQL |
 |---|---|---|---|
 | poi | http://poi:8081 | HQ_POIContent | hq_poi đọc, ghi Pois, POIContents và POIImages |
 | tour | http://tour:8082 | HQ_TourQuest | hq_tour đọc, ghi Tours và Quests, thêm và đọc TourParticipants |
@@ -114,7 +114,7 @@ Mảng quests theo thứ tự có tối đa 30 chặng khác POI, mỗi chặng 
 
 ## Xuất bản và phục hồi
 
-Khi mở chi tiết tour đã tham gia hoặc kiểm tra quyền đọc nội dung, Catalog chờ Progress tối đa 1,5 giây mỗi lượt và thử lại một lần sau 200 ms nếu gặp lỗi kết nối hoặc lỗi HTTP tạm thời. Riêng xác minh nội bộ chỉ gọi một lần, chờ tối đa 2,6 giây để còn thời gian xử lý trong giới hạn 3 giây của Check-in. Chỉ phản hồi 404 `NOT_FOUND` đúng hợp đồng của Progress mới được hiểu là người dùng chưa có tiến độ.
+Khi mở chi tiết tour đã tham gia, Tour chờ Progress. Khi kiểm tra quyền đọc, POI cũng chờ Progress. Mỗi dịch vụ chờ tối đa 1,5 giây mỗi lượt và thử lại một lần sau 200 ms nếu gặp lỗi kết nối hoặc lỗi HTTP tạm thời. Riêng xác minh nội bộ chỉ gọi một lần, chờ tối đa 2,6 giây để còn thời gian xử lý trong giới hạn 3 giây của Check-in. Chỉ phản hồi 404 `NOT_FOUND` đúng hợp đồng của Progress mới được hiểu là người dùng chưa có tiến độ.
 
 Nếu mất phản hồi khi xuất bản, giao diện đọc lại danh sách quản trị và kiểm tra mã tour, trạng thái `PUBLISHED` cùng phiên bản kế tiếp trước khi báo thành công. Trình duyệt không tự gửi lại lệnh xuất bản.
 
@@ -122,11 +122,11 @@ Tour kiểm tra POI rồi gửi định nghĩa sang Progress. Mỗi lần gọi 
 
 Progress khóa bản ghi hoặc khoảng khóa của tour trong giao dịch SQL Server. Gọi lại cùng phiên bản, số chặng và quy tắc giữ nguyên dữ liệu. Phiên bản cũ hoặc cùng phiên bản nhưng khác quy tắc trả 409. Tour kiểm tra xác nhận từ Progress trước khi công khai. Phản hồi sai trả 502. Khi hết lượt, 503 `PUBLICATION_PENDING` giữ nguyên bản nháp để xuất bản lại sau khi dịch vụ hồi phục. Chạy `progress-init` để bổ sung cột nullable `definition_revision` trước khi nâng cấp Progress và Tour cùng đợt.
 
-## Đối chiếu với bản Tour độc lập
+## Tương thích dữ liệu
 
 Progress giữ API `PUT /internal/v1/progress/tours/{tourId}/quest-count` cho tour chưa có phiên bản. Với tour đã nhận `definition`, gửi lại đúng số chặng chỉ trả kết quả hiện có. Gửi số khác trả 409 `VERSIONED_DEFINITION` và giữ nguyên tiến độ cùng quy tắc mở khóa.
 
-Bản [tour](../tour) dùng JPA, database `heritage_tour` và đường dẫn `/api/v1/admin/tours`. Bản riêng có API quản lý từng nhiệm vụ, liên kết POI, gỡ xuất bản và lưu trữ. Các thao tác ghi yêu cầu `Idempotency-Key`. Bản tích hợp quản lý toàn bộ bản nháp theo phiên bản ở `/api/v1/tours/admin`, khóa thứ tự khi công khai và kiểm tra tiến độ trước khi check-in. Các danh sách của bản tích hợp dùng `tourId`, `questId` và `expectedPoints` theo hợp đồng của web hiện tại. Giữ riêng cấu hình cho hai database. Không trỏ Gateway vào bản độc lập hoặc gửi số nhiệm vụ thử vào Progress dùng chung.
+Module [tour](../tour) dùng JDBC với `HQ_TourQuest`. Người tổ chức sửa bản nháp theo phiên bản qua `/api/v1/tours/admin`. Tour khóa thứ tự khi công khai. Các trường `tourId`, `questId` và `expectedPoints` giữ nguyên. Mã JPA của bản thực hành nằm ở `e29b43c:tour` trong lịch sử Git. Không chuyển hay gộp dữ liệu `heritage_tour` vào database tích hợp.
 
 ## Nghiệm thu
 

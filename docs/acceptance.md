@@ -13,7 +13,7 @@ Chỉ chấp nhận chứng chỉ tự ký cho địa chỉ loopback cố địn
 
 ## Phạm vi môn học
 
-Bản rà soát ngày 20/12/2026 dựa trên tài liệu **Phân công công việc – HeritageQuest** của nhóm 4, mục 2–8, và [hợp đồng API v1](API_CONTRACT_V1.md). Chưa có đề bài, thang điểm chính thức hoặc bản Master Prompt để xác nhận các yêu cầu bổ sung của giảng viên. Lịch nhóm đề xuất đóng băng mã ngày 18/12 và hoàn thành khoảng 23/12. Nhánh bổ sung cần được nhóm rà soát trước khi gộp.
+Nhóm đối chiếu với phân công của năm thành viên, [đặc tả chức năng](requirements.md) và [hợp đồng API](API_CONTRACT_V1.md). Chưa có thang điểm chính thức trong kho mã. Dùng [kịch bản bảo vệ](defense.md) để tái hiện bằng chứng trên Docker.
 
 ## Phạm vi bàn giao
 
@@ -21,13 +21,13 @@ Mỗi thành viên phụ trách một trong năm dịch vụ nghiệp vụ. API 
 
 | Phụ trách theo phân công | Phần đã có và đã bổ sung | Bằng chứng |
 |---|---|---|
-| Kim Hải Long | POI, tọa độ, khu vực check-in, bài đọc, ảnh đại diện, quản lý và ẩn điểm | [Mã POI](../catalog/src/main/java/vn/hq/catalog/poi), [dữ liệu](catalog.md), [giao diện](../web/src/PoiEditor.tsx), T02–T03 |
-| Nguyễn Quang Huy | Tour, nhiệm vụ có thứ tự, bản nháp, phát hành, tham gia và xác minh | [Mã Tour](../catalog/src/main/java/vn/hq/catalog/tour), [giao diện](../web/src/TourEditor.tsx), T04–T06 |
+| Kim Hải Long | POI, tọa độ, khu vực check-in, bài đọc, ảnh đại diện, quản lý và ẩn điểm | [Mã POI](../poi/src/main/java/vn/hq/poi), [dữ liệu](catalog.md), [giao diện](../web/src/PoiEditor.tsx), T02–T03 |
+| Nguyễn Quang Huy | Tour, nhiệm vụ có thứ tự, bản nháp, phát hành, tham gia và xác minh | [Mã Tour](../tour/src/main/java/vn/hq/tour), [giao diện](../web/src/TourEditor.tsx), T04–T06 |
 | Hoàng Nguyễn Phi Hùng | Check-in và hạ tầng Gateway tích hợp Auth, JWT, bảy điều kiện check-in, Haversine, bản đồ, chống ghi trùng và thử lại | [Gateway](../gateway), [Check-in](../checkin), [web](../web/src/main.tsx), T01, T06–T08, T11, T21–T25 |
 | Đào Danh Huy | Tiến độ, phần trăm, thư viện bài đọc, lịch sử và hàng đợi thưởng | [Progress](../progress), T05, T09–T11 |
 | Hoàng Tùng Lâm | Giao dịch, điểm, ba huy hiệu, quản trị và xếp hạng theo tour | [Reward](../reward-service), [giao diện](../web/src/RewardPanel.tsx), T09–T12 |
 
-Hai dịch vụ POI và Tour có thư mục Java riêng, cùng dùng một module Maven catalog và hai profile Compose. Mỗi container có cấu hình và database riêng. Tour-101 và tour-102 là hai tuyến chính có 4 và 3 chặng. Tour-103 là tuyến bổ sung 2 chặng, giữ cho dữ liệu cũ. Bốn điểm Văn Miếu có tham chiếu bản đồ. Chưa có biên bản đo GPS ngoài thực địa.
+POI và Tour có hai dự án Maven, hai bộ test và hai Dockerfile riêng. Mỗi container có cấu hình và database riêng. Tour-101 và tour-102 là hai tuyến chính có 4 và 3 chặng. Tour-103 là tuyến bổ sung 2 chặng, giữ cho dữ liệu cũ. Bốn điểm Văn Miếu có tham chiếu bản đồ. Chưa có biên bản đo GPS ngoài thực địa.
 
 ## Tài liệu chung
 
@@ -68,13 +68,14 @@ $base='http://127.0.0.1:15183'
 ./scripts/test-auth-recovery.ps1 -Project hq-course-test
 ./scripts/export-openapi.ps1 -Project hq-course-test
 ./scripts/test-reward-handoff.ps1 -Web -Project hq-course-test -Recovery
+./scripts/test-independence.ps1 -Project hq-course-test
 ```
 
 Bài thử `test-publish-delay.ps1` lần lượt giữ khóa trên bảng POI và Progress 6 giây, sau đó giữ khóa 3 giây cho từng ca đọc tiến độ đã lưu của usr-888 và xác minh check-in mới. Chỉ dùng project thử có tên dạng `hq-…-test` và không chạy đồng thời với các bài thử khác.
 
 `test-auth-recovery.ps1` chỉ chạy trên project thử có volume riêng. Trong lúc kiểm tra, script tạm dừng SQL Server của project đó, kiểm tra mã `503 AUTH_UNAVAILABLE`, khôi phục SQL trong khối `finally` và dùng lại cùng JWT. Chạy riêng bài thử này để không gián đoạn các bài khác.
 
-Lệnh cuối chủ động dừng và khởi động Reward trong project thử. Chờ tối đa một chu kỳ quét khoảng năm phút và thời gian dịch vụ khởi động lại. Sau khi chạy xong cả phần giao diện bên dưới, chạy `docker @stack down` rồi `Remove-Item Env:HQ_WEB_PORT` nếu đã đặt biến cho riêng cửa sổ này. Lệnh down giữ volume. Các ca mất phản hồi và hết lượt dùng [cấu hình giả lập riêng](../README.md).
+Bài bàn giao điểm dừng và khởi động Reward trong project thử. Progress kiểm tra mỗi 5 giây, gửi lại sau một phút nếu lần đầu lỗi. Nếu mất phản hồi sau khi ghi, lần gửi tiếp theo vẫn giữ khóa cũ và phải đợi thêm 5 phút. Lệnh cuối kiểm tra quyền SQL rồi lần lượt ngắt và khởi động từng dịch vụ nghiệp vụ. Sau khi chạy xong cả phần giao diện bên dưới, chạy `docker @stack down` rồi `Remove-Item Env:HQ_WEB_PORT` nếu đã đặt biến cho riêng cửa sổ này. Lệnh down giữ volume. Các ca mất phản hồi và hết lượt dùng [cấu hình giả lập riêng](../README.md).
 
 ### Kiểm thử giao diện
 
@@ -90,7 +91,7 @@ node scripts/test-progress-ui.cjs
 node scripts/test-web.cjs http://127.0.0.1:15183 hq-course-test
 ```
 
-## Ca kiểm thử và kết quả ngày 20/12/2026
+## Ca kiểm thử tích lũy đến ngày 21/12/2026
 
 | Mã | Yêu cầu | Dữ liệu và thao tác | Kết quả quan sát |
 |---|---|---|---|
@@ -101,7 +102,7 @@ node scripts/test-web.cjs http://127.0.0.1:15183 hq-course-test
 | T05 | F03–F04, F06 | Xuất bản khi POI bị ẩn, sau đó khôi phục rồi thử lại | Lần đầu 422. Tour mới chạy đủ 0%, 50%, 100%, hai bài đọc và 25 điểm. |
 | T06 | F04–F05 | test-journey, chưa tham gia, tham gia hai lần, bỏ chặng, GPS ngoài vùng | 403, ghi danh một lần, 422 sai thứ tự và 422 ngoài vùng. |
 | T07 | F05 | test_checkin.py, hai yêu cầu đồng thời, thay payload, phát lại lỗi | Cùng biên nhận 201, 409 khi đổi dữ liệu, lỗi 422 phát lại nguyên trạng. |
-| T08 | F05–F06 | test-recovery và tùy chọn -LostReply, test-progress-lease | Cả hai lần gián đoạn đồng bộ sau hai lần gửi, chỉ một biên nhận. Hết lượt chuyển REVIEW. |
+| T08 | F05–F06 | test-recovery và tùy chọn -LostReply, test-progress-lease | Đợt 21/12 đồng bộ sau 3 lần gửi khi ngắt Progress và 2 lần khi mất phản hồi. Mỗi ca chỉ có một biên nhận. Hết lượt chuyển REVIEW. |
 | T09 | F02, F06–F07 | test-journey, lần lượt đi hết ba tour và phát lại từng check-in | 9 chặng, 12 lượt mở khóa, điểm tích lũy 180, 320, 410 và 3 huy hiệu. Tài khoản khác không đọc được. |
 | T10 | F06–F07 | test-reward-handoff -Recovery | Có REWARD_FAILED khi Reward dừng, sau đó REWARD_GRANTED và đúng 50 điểm. |
 | T11 | F01–F07 | Newman chạy bộ tích hợp với khách mới và bộ Check-in trên môi trường giả lập riêng | Bản tích hợp đạt 23 điều kiện trong 20 yêu cầu, tour một chặng nhận 42 điểm. Bản giả lập đạt 23 điều kiện trong 12 yêu cầu. |
@@ -109,7 +110,7 @@ node scripts/test-web.cjs http://127.0.0.1:15183 hq-course-test
 | T13 | F03–F04, F06 | test-publish-delay, làm chậm POI rồi Progress 6 giây | Mỗi lần gọi xuất bản trả 200, một lần đổi trạng thái, đúng hai quy tắc khác nhau. |
 | T14 | F03–F04 | test-authoring, danh sách nhiệm vụ và tour đã tham gia | Ẩn nháp, giữ thứ tự, chỉ hiện đúng thành viên. |
 | T15 | F03–F04, F06 | Gửi định nghĩa một chặng, gửi số chặng khác qua API cũ, sau đó gửi lại định nghĩa | Lần lượt trả 200, 409 VERSIONED_DEFINITION, 200. Tour chưa có phiên bản vẫn nhận số chặng. |
-| T16 | F03–F04 | Tour độc lập, thêm nhiệm vụ trùng thứ tự hoặc thiếu POI, gỡ xuất bản và đăng lại | Trả 409 khi trùng và 400 khi thiếu POI. Danh sách cá nhân ẩn bản nháp và tour lưu trữ, giữ tư cách thành viên khi xuất bản lại. |
+| T16 | F03–F04 | Tour kiểm tra bản nháp có địa điểm trùng và xung đột phiên bản | Lệnh lưu nháp từ chối POI lặp, sửa bằng phiên bản cũ trả 409. Không thay đổi tour đã công bố. |
 | T17 | F04–F06 | Đọc tour khi Progress chậm 3 giây | Tour trả 200, giữ đúng thành viên, phần trăm và mã các chặng đã hoàn thành. |
 | T18 | F01, F03, F05 | Chrome nhận phản hồi check-in hỏng, mất phản hồi xuất bản, sửa POI cùng lúc | Check-in gửi lại cùng khóa và nội dung. Tour xuất hiện sau một lần POST. Bản nhập POI được giữ khi chuyển tour và phiên bản cũ bị từ chối. |
 | T19 | F05–F06 | Xác minh check-in khi đọc Progress chậm hơn 1,5 giây | Lần đầu trả 201, gửi lại cùng khóa trả nguyên phản hồi và mã check-in. |
@@ -119,12 +120,13 @@ node scripts/test-web.cjs http://127.0.0.1:15183 hq-course-test
 | T23 | F00 | Tạo phiên bằng bản Auth cũ trên dữ liệu thử, tắt tiến trình cũ và chuyển sang Gateway | JWT cũ vẫn truy cập được. Cookie cũ gia hạn đúng người dùng và mã phiên. Đăng xuất thu hồi JWT. |
 | T24 | F00 | test-explore trên Chrome, tải lại sau 503, đổi hành trình và quay lại bằng phiên khách | Hiển thị lại địa điểm và tour, điều hướng đúng hành trình đã chọn. |
 | T25 | F00 | test-auth-recovery, tạm dừng SQL Server trong project riêng và thử lại cùng JWT | Đọc POI trả 200 trước khi dừng, 503 AUTH_UNAVAILABLE khi không thể xác minh phiên, rồi 200 sau khi SQL tiếp tục hoạt động. |
+| T26 | F00–F08 | test-independence trên project thử riêng | Sáu tài khoản SQL chỉ truy cập đúng DB của mình. Mỗi lần dừng một dịch vụ, bốn đường dẫn kiểm tra khác vẫn hoạt động. Khi khởi động lại, kiểm tra cả năm. |
 
-**Kiểm thử sau khi tích hợp Auth vào Gateway.** Cả 126 kiểm thử Java đều đạt. Bản tích hợp có 103 ca gồm Gateway và Auth (15), catalog (23), Check-in (17), Progress (34) và Reward (14). Bản Tour độc lập có 23 ca. POI và Tour dùng chung bộ catalog nên chỉ tính một lần. Web qua TypeScript và Vite. Đã kiểm tra cấu trúc 5 bản OpenAPI và kết xuất 14 sơ đồ Mermaid bằng trình duyệt. Các ca trong bảng là kiểm thử bổ sung, không cộng vào số test Java.
+**Sau khi tách dịch vụ**, nhóm chạy 106 ca Java gồm POI (9), Tour (16), Check-in (17), Progress (35), Reward (14) và Gateway có Auth (15). Các ca tích hợp và giao diện được ghi riêng. Bộ kiểm thử của bản Tour thực hành trước đây thuộc phiên bản cũ, xem lịch sử tại `e29b43c:tour`.
 
-## Kiểm chứng bổ sung trên bản Internet
+## Kiểm chứng bổ sung trên Workers, D1 thử và fixture
 
-Chạy `node scripts/check-contracts.cjs` để kiểm tra 36 thao tác được mô tả trong 5 file OpenAPI và đối chiếu đường dẫn, phương thức của 20 request trong collection tích hợp. Kết quả này không thay thế việc chạy API. Các số liệu bên dưới lấy từ những ca kiểm thử độc lập.
+Chạy `node scripts/check-contracts.cjs` để kiểm tra 38 thao tác được mô tả trong 5 file OpenAPI và đối chiếu đường dẫn, phương thức của 20 request trong collection tích hợp. Kết quả này không thay thế việc chạy API. Các số liệu bên dưới lấy từ những ca kiểm thử độc lập. Kết quả trên URL công khai thuộc bản đã phát hành, không chứng minh nhánh mới đã lên Internet.
 
 | Phạm vi | Cách tái hiện | Đã quan sát |
 |---|---|---|
@@ -132,7 +134,7 @@ Chạy `node scripts/check-contracts.cjs` để kiểm tra 36 thao tác được
 | F01–F03, F08 | `npm test --prefix edge` trên Wrangler local với D1 thử | Không sửa được điểm của người khác, từ chối revision cũ, khóa tour đã xuất bản, chặn ORGANIZER check-in và chặn thay đổi cấu hình huy hiệu sai vai trò. |
 | F05–F07 | Cùng bộ API local, 3 tour, 9 chặng | Từ chối sai thứ tự, ngoài vùng, sai số quá mức, mẫu hết hạn và mã lượt sai. Gửi song song trả cùng biên nhận. Đủ 410 điểm, 3 huy hiệu, 3 chứng nhận. Bằng điểm thì cùng hạng. Lọc bài đọc theo tour và phân trang lịch sử đúng. |
 | Khả năng phục hồi | `node scripts/test-edge-browser.cjs` trên localhost sau khi đợi cửa sổ giới hạn mới | Mô phỏng GPS và mất phản hồi sau commit rồi trả 429. Gửi lại giữ nguyên nội dung và khóa, hoàn thành 25%, tổng 50 điểm. |
-| F05, F06 | `test-recovery.ps1` với fixture tách biệt, thêm `-LostReply` cho ca thứ hai, sau đó chạy `test-progress-lease.ps1` | Dừng Progress rồi khởi động lại thành công sau 4 lần gửi. Mất phản hồi đồng bộ lại sau 2 lần. Mỗi ca có một biên nhận. Worker không vượt hạn gửi khi lease cũ hết hiệu lực. |
+| F05, F06 | `test-recovery.ps1` với fixture tách biệt, thêm `-LostReply` cho ca thứ hai, sau đó chạy `test-progress-lease.ps1` | Dừng Progress rồi khởi động lại, đồng bộ sau 3 lần gửi trong lần chạy 21/12. Mất phản hồi đồng bộ lại sau 2 lần. Mỗi ca có một biên nhận. Worker không vượt hạn gửi khi lease cũ hết hiệu lực. |
 | Giao diện | `scripts/test-responsive.cjs` với Chrome, Edge, Firefox, WebKit | 40/40 cấu hình viewport trên URL Workers đạt. Chưa kiểm tra trên thiết bị vật lý. |
 | Production | `node edge/smoke.mjs` | HTTPS, CSP, health, danh mục và bảo vệ API quản trị đạt. Không ghi điểm công khai. |
 

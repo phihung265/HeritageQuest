@@ -72,7 +72,7 @@ docker run --rm -p 127.0.0.1:5188:8080 -v "${PWD}/docs/openapi:/specs:ro" -e SWA
 
 ### Chạy collection tích hợp
 
-1. Dùng database thử. Nhập [HeritageQuest Integrated](../postman/HeritageQuest-Integrated.postman_collection.json). Đặt biến môi trường Postman `baseUrl` theo cổng thử, chẳng hạn `http://localhost:15183/api/v1`.
+1. Dùng database thử. Nhập [HeritageQuest Integrated](../postman/HeritageQuest-Integrated.postman_collection.json). Đặt biến môi trường Postman `baseUrl` theo cổng thử, chẳng hạn `http://127.0.0.1:15183/api/v1`.
 2. Tạo JWT ORGANIZER cho `organizerJWT` và JWT TOURIST mới cho `touristJWT`. Lưu hai giá trị trong môi trường cục bộ. Mỗi lần chạy dùng UserId khách mới để so sánh số điểm chính xác.
 3. Dùng Collection Runner chạy năm thư mục theo thứ tự. Kịch bản tạo một POI, một tour đã xuất bản và một lượt check-in 42 điểm. Nếu máy chậm, đợi đồng bộ và chạy lại hai thư mục cuối.
 

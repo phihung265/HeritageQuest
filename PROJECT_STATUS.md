@@ -1,4 +1,24 @@
-# HeritageQuest · tích hợp 21/12/2026
+# HeritageQuest · Nghiệm thu năm dịch vụ, 21/12/2026
+
+Nhánh `codex/five-independent-services` phát triển từ `e29b43c`. Mở [demo 10 phút](DEMO_GUIDE.md), [bảng tự đánh giá](docs/self-assessment.md) và [ca nghiệm thu](docs/acceptance.md). Xem kết quả CI và review theo đúng commit tại [GitHub](https://github.com/phihung265/HeritageQuest/pulls).
+
+## Bản Docker của môn học
+
+- Năm thư mục POI, Tour, Check-in, Progress và Reward build độc lập. Gateway chứa Auth. Có năm database nghiệp vụ và một database Auth trên một SQL Server. Database Progress cũ vẫn được giữ nếu đã tồn tại.
+- POI và Tour trước đây dùng hai profile của cùng ứng dụng catalog. Tách mã đang phục vụ API tích hợp ra `poi/` và `tour/`. Mã JPA thực hành trước đó ở `e29b43c:tour`. Xem lại bằng `git ls-tree -r e29b43c -- tour`. Không cộng các test của bản JPA cũ vào số liệu mới.
+- Đã sao lưu bảy database, đối chiếu SHA-256 và phục hồi thử trên project riêng. So khớp 22 bảng với 559 dòng ở lần kiểm tra. Không đổi schema trong đợt này. Dữ liệu nhận dạng, bản sao SQL và khóa cấu hình nằm ngoài Git.
+- 106 ca Java, 5 OpenAPI với 38 thao tác, 20 request Postman và 23 xác nhận. Các tuyến mẫu có 4, 3 và 2 chặng. Tổng điểm lần lượt là 180, 140 và 90. Kiểm tra đăng nhập khi tạm dừng SQL trả 503 có kiểm soát và phục hồi cùng phiên. Chỉ gây gián đoạn trên project QA.
+- Trong lần thử ngắt Reward, một yêu cầu ghi thành công nhưng quá thời gian đọc 5 giây. Progress chưa ghi nhận kết quả trước hạn kiểm thử. Đổi chu kỳ tìm bản ghi đến hạn từ 300 xuống 5 giây, giữ các khoảng chờ 1, 5, 15 và 60 phút. Trì hoãn việc tiếp quản bản ghi mới 30 giây để nhường lượt gửi đầu tiên cho controller. Đối soát lại bản ghi QA cũ bằng cùng khóa, trạng thái SENT sau lần gửi thứ ba, đúng một giao dịch 50 điểm.
+- Giao diện hiện số kết quả lọc, có nút trở về toàn bộ địa điểm và khôi phục focus tìm kiếm. Vùng chạm bốn liên kết chân trang cao 44 px. Chạy 30 cấu hình viewport trên Chrome, Firefox và WebKit. Chưa thử trên điện thoại thật tại di tích.
+
+## Giới hạn và phát hành
+
+[Website](https://hanoi.heritagequest-vn.workers.dev) dùng Workers/D1 độc lập với SQL. Chỉ dùng Docker để xác minh kiến trúc môn học. CI chạy preview riêng trên PR. Không coi bản tích hợp đã phát hành khi chưa đối chiếu review, commit trên main, ngân sách và phiên bản đang chạy. Chưa tìm thấy máy chủ miễn phí đã xác minh chạy được cả stack, xem [hạ tầng](docs/hosting.md).
+
+<details>
+<summary>Nhật ký các đợt trước, giữ làm mốc tra cứu. Số liệu và công việc chờ ở đây thuộc các phiên bản cũ.</summary>
+
+## HeritageQuest · tích hợp 21/12/2026
 
 - Bắt đầu tại main / origin/main ea575ad. Không có staged hoặc Git operation dở. Giữ nguyên năm tệp unstaged sửa phục hồi Auth, sites/ untracked, stash cũ và worktree reward-handoff. Sao lưu hai patch ngoài Git, áp dụng bản vá tại 019f962 trong worktree codex/hanoi-discovery-recovery.
 - Fetch xác nhận merge base ea575ad, không có PR mở. #2, 903b01d thêm 51 tệp chỉ trong tour/. Cả 51 có trên main (32 không đổi, 19 sửa, thêm 4). Nhánh Reward lệch 54/1, 2171e87 tách reward-web và bỏ panel chung. Kiểm tra giới hạn 128, entity, API và test đã có từ 808f5fe. Giữ SQL, phân quyền và RewardPanel đã tích hợp, không đưa giao diện rời vào stack.
@@ -76,3 +96,5 @@ Bắt đầu từ main 49d2149, nhánh codex/production-sql-operations. Tour đ�
 1. Bảo quản khóa ký và pepper trong kho khóa độc lập và sao lưu D1 định kỳ. Chưa kiểm chứng khôi phục thảm họa toàn bộ Worker trên tài khoản mới. Tài khoản quản trị cần xác minh thủ công. Dữ liệu QA chỉ gồm danh tính tổng hợp và tour thử.
 2. Duyệt workflow, cấp token CI tối thiểu qua GitHub environment và kiểm tra ngân sách Actions trước khi bật. YAML đã parse, chưa có lượt chạy GitHub hay rollback sự cố thật. PR preview chỉ chạy trong runner.
 3. Theo dõi quota, đo độ trễ tại Việt Nam, tải đồng thời, kiểm tra thiết bị thật và cài cảnh báo nếu có dịch vụ miễn phí phù hợp. Không cam kết uptime 24/7. Không đồng bộ DB giữa ba bản. Chưa xác minh toàn bộ API nội bộ Java tương đương trên Worker.
+
+</details>

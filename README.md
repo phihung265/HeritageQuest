@@ -18,9 +18,13 @@ Nhóm có **5 thành viên, mỗi người phụ trách một dịch vụ nghi�
 
 Hoàng Nguyễn Phi Hùng phụ trách thêm Gateway (`gateway:8080`). Mô-đun Auth trong Gateway sử dụng `HQ_Auth`. Cấu hình web chạy 8 container thường trực gồm 5 dịch vụ nghiệp vụ, Gateway, web và SQL Server 2022. Hai tác vụ `db-init` và `progress-init` kết thúc sau khi khởi tạo dữ liệu.
 
-Mỗi dịch vụ nghiệp vụ dùng một tài khoản và cơ sở dữ liệu riêng. POI và Tour build từ cùng mã nguồn [catalog](catalog) và chạy ở hai container với profile riêng.
+Mỗi dịch vụ có một dự án Maven, Dockerfile, bộ test, tài khoản SQL và database riêng. [POI](poi) và [Tour](tour) biên dịch độc lập. Các dịch vụ phối hợp qua HTTP. Cả năm dùng chung một máy chủ SQL Server.
 
-Thư mục [tour](tour) là bản thực hành độc lập, dùng database `heritage_tour` và giao diện thử riêng. Bản tích hợp dùng `HQ_TourQuest`, xác thực JWT tại Gateway và đồng bộ phiên bản với Progress. Xem [khác biệt API](docs/catalog.md) trước khi cấu hình dịch vụ.
+Để nghiệm thu, dùng cấu hình web đầy đủ bên dưới. Lệnh `docker compose up` với riêng `compose.yaml` dành cho thử nghiệm có dịch vụ giả lập. [Kịch bản bảo vệ theo từng người](docs/defense.md) · [Đánh giá triển khai Internet](docs/hosting.md)
+
+## Nghiệm thu nhanh
+
+Xem [hướng dẫn demo 10 phút](DEMO_GUIDE.md) và [tự đánh giá](docs/self-assessment.md). Trên máy có Docker Compose, PowerShell 7 và Node.js 22, chạy `./scripts/test-course.ps1 -Recovery`. Script tạo project thử và volume riêng, kiểm tra đăng nhập, hành trình, quản lý POI và Tour, ngắt từng dịch vụ rồi dừng project. Bỏ `-Recovery` nếu chỉ cần kiểm tra nghiệp vụ. Thêm `-KeepRunning` để giữ bản thử trên cổng 15183.
 
 ## Hồ sơ môn học
 
@@ -94,7 +98,7 @@ Khi các service đã khởi động, chạy `./scripts/test-progress.ps1` để
 
 Cấu hình này thay Tour giả lập bằng Tour tại `http://tour:8082`, nối Check-in và Gateway với Progress tại `http://progress:8083`. Job `progress-init` tạo schema, dữ liệu mẫu và tài khoản ứng dụng trên SQL Server của stack. Dùng JWT của cùng người dùng để gọi `GET /api/v1/progress/tours/tour-101` qua Gateway sau khi check-in. Progress gửi yêu cầu trao thưởng tới `http://reward-service:8085` mặc định. Xem điểm và huy hiệu qua Gateway ở `GET /api/v1/rewards/me`. Các bài thử phục hồi dùng fixture bên dưới chạy với `compose.yaml` mặc định.
 
-Chạy `./scripts/test-reward-handoff.ps1` để kiểm tra cùng một check-in gửi hai lần chỉ cấp 50 điểm. Trên stack demo, chạy thêm `./scripts/test-reward-handoff.ps1 -Recovery` để tạm dừng Reward, gửi check-in, khởi động lại Reward và chờ Progress tự gửi lại. Scheduler quét mỗi 5 phút.
+Chạy `./scripts/test-reward-handoff.ps1` để kiểm tra cùng một check-in gửi hai lần chỉ cấp 50 điểm. Trên [stack thử riêng](docs/acceptance.md), chạy `./scripts/test-reward-handoff.ps1 -Web -Project hq-course-test -Recovery` để tạm dừng Reward, gửi check-in, khởi động lại Reward và chờ Progress tự gửi lại. Progress quét các bản ghi đến hạn mỗi 5 giây. Sau khi gửi lỗi, từng bản ghi phải đợi lần lượt 1, 5, 15 và 60 phút. Lần thất bại thứ năm chuyển sang `DEAD`. Nếu Progress dừng sau khi ghi giao dịch và chưa gửi lần đầu, hàng chờ có thể tiếp quản sau 30 giây.
 
 ## Thử lại các tiêu chí nghiệm thu
 

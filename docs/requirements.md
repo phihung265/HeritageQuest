@@ -1,12 +1,12 @@
 # HeritageQuest · Tổng quan và đặc tả yêu cầu
 
-Nhóm 4, môn Phát triển phần mềm hướng dịch vụ. Tài liệu mô tả phiên bản ngày 20/12/2026 theo bảng phân công của nhóm. Các giới hạn số cụ thể dưới đây là lựa chọn triển khai để kiểm thử.
+Nhóm 4, môn Phát triển phần mềm hướng dịch vụ. Tài liệu mô tả phiên bản ngày 21/12/2026 theo bảng phân công của nhóm. Các giới hạn số cụ thể dưới đây là lựa chọn triển khai để kiểm thử.
 
 ## Mục tiêu và phạm vi
 
 Một du khách muốn khám phá di tích theo tuyến và lưu lại những gì đã xem. Người tổ chức muốn thay đổi nội dung và mở tuyến mới mà không phải triển khai lại phần mềm. HeritageQuest liên kết mỗi nhiệm vụ với một điểm tham quan (POI). Du khách hoàn thành theo thứ tự, đọc nội dung mở khóa và so sánh thành tích trong cùng tour.
 
-Ứng dụng React gọi REST qua Gateway. Năm thành viên phụ trách lần lượt POI Content, Tour & Quest, Check-in, Progress và Reward. Mỗi dịch vụ có database riêng. Gateway tích hợp [mô-đun Auth](auth.md) và kết nối trực tiếp tới `HQ_Auth` để quản lý tài khoản và phiên. Người dùng có thể đăng ký bằng email hoặc chơi với tư cách khách rồi đăng ký để giữ tiến độ. Bản môn học hỗ trợ GPS giả lập. Phạm vi chưa bao gồm xác minh email, đặt vé, thanh toán hay chứng thực phần cứng GPS.
+Ứng dụng React gọi REST qua Gateway. Năm thành viên phụ trách lần lượt POI Content, Tour & Quest, Check-in, Progress và Reward. Mỗi dịch vụ có module Maven, image Docker, tài khoản SQL và database riêng. Xem [quy trình kiểm chứng](defense.md). Gateway tích hợp [mô-đun Auth](auth.md) và kết nối trực tiếp tới `HQ_Auth` để quản lý tài khoản và phiên. Người dùng có thể đăng ký bằng email hoặc chơi với tư cách khách rồi đăng ký để giữ tiến độ. Bản môn học hỗ trợ GPS giả lập. Phạm vi chưa bao gồm xác minh email, đặt vé, thanh toán hay chứng thực phần cứng GPS.
 
 ## Yêu cầu chức năng
 

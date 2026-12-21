@@ -43,11 +43,15 @@ async function main() {
     assert.equal(await p.locator('.tour-choice').getAttribute('value'),'tour-101')
     console.log('PASS mobile guide, preview and route selection')
     await p.getByRole('button',{name:/Tham gia hành trình/}).click()
-    await click('Ngoài vùng')
+    await p.context().grantPermissions(['geolocation'],{origin:base.origin})
+    await p.context().setGeolocation({latitude:21.02,longitude:105.83589,accuracy:5})
+    await click('Lấy vị trí')
     await click('Check-in')
     await p.getByText(/GEOFENCE_OUT_OF_RANGE/).waitFor()
     assert.equal(await p.locator('progress').getAttribute('value'),'0')
-    await click('Trong vùng')
+    await p.context().setGeolocation({latitude:21.0285866,longitude:105.8358909,accuracy:5})
+    await click('Lấy vị trí')
+    await p.locator('.fix-info').filter({hasText:'21.02859, 105.83589'}).waitFor()
     await p.locator('.user-location').waitFor()
     let original
     await p.route('**/api/v1/checkin/verify',async route=>{
@@ -119,7 +123,15 @@ async function main() {
     await accountClick('Đổi mật khẩu')
     await accountDialog.getByText(/Đã đổi mật khẩu/).waitFor()
     await accountClick('Đăng xuất')
+    const unavailable='Đăng nhập tạm thời gián đoạn.'
+    await p.route('**/api/v1/auth/login',r=>r.fulfill({
+      status:503,json:{success:false,error:{code:'AUTH_UNAVAILABLE',message:unavailable}}
+    }),{times:1})
     await login(credentials)
+    await accountDialog.getByRole('alert').filter({hasText:unavailable}).waitFor()
+    const retryLogin=p.waitForResponse(r=>r.url().endsWith('/auth/login'))
+    await accountClick('Đăng nhập')
+    assert.equal((await retryLogin).status(),200)
     await p.locator('progress[value="25"]').waitFor()
     await p.locator('#library button').first().waitFor()
     await rewards.locator('.reward-points strong').filter({hasText:/^50$/}).waitFor()
@@ -136,7 +148,7 @@ async function main() {
     await click('Hồ sơ')
     assert.equal(await accountDialog.locator('[name=name]').inputValue(),'Người khám phá')
     await accountClick('Đăng xuất')
-    console.log('PASS guest refresh, registration, profile, password, logout and restored progress')
+    console.log('PASS guest refresh, registration, profile, password, logout, login retry after 503 and restored progress')
 
     const admin={email:'admin-'+stamp+'@example.com',password:randomUUID()}
     const setup=await fetch(base.origin+'/api/v1/auth/register',{method:'POST',

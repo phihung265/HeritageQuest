@@ -21,9 +21,11 @@ export function Header({links,children,browse,blocked,ready=true}:{
   useEffect(()=>{
     if(!open)return
     nav.current?.querySelector<HTMLAnchorElement>('a')?.focus({preventScroll:true})
+    const overflow=document.body.style.overflow
+    document.body.style.overflow='hidden'
     function resize(){if(!menu.current?.offsetWidth)setOpen(false)}
     window.addEventListener('resize',resize)
-    return ()=>window.removeEventListener('resize',resize)
+    return ()=>{document.body.style.overflow=overflow;window.removeEventListener('resize',resize)}
   },[open])
   const ids=links.map(([id])=>id).join(' ')
   useLayoutEffect(()=>{

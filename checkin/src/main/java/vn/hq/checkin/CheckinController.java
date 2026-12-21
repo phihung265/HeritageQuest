@@ -43,6 +43,8 @@ class Errors {
     ResponseEntity<?> error(Exception e,HttpServletRequest request) {
         Fault fault;
         if (e instanceof Fault f) fault=f;
+        else if (e instanceof org.springframework.http.converter.HttpMessageNotReadableException)
+            fault=new Fault(400,"INVALID_REQUEST","Mẫu vị trí không hợp lệ.");
         else if (e instanceof org.springframework.web.ErrorResponse r)
             fault=new Fault(r.getStatusCode().value(),"INVALID_REQUEST","Yêu cầu không hợp lệ.");
         else {

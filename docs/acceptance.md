@@ -78,7 +78,7 @@ Lệnh cuối chủ động dừng và khởi động Reward trong project thử
 
 ### Kiểm thử giao diện
 
-Cần Node.js, Chrome, PowerShell 7 và Playwright. Dùng project thử đã sẵn sàng với đăng nhập khách và GPS giả lập. Script tạo tài khoản dùng một lần, một POI, một tour và một huy hiệu tắt. Chạy từ thư mục gốc và giữ nguyên ba huy hiệu mẫu.
+Cần Node.js, Chrome, PowerShell 7 và Playwright. Dùng project thử đã sẵn sàng với đăng nhập khách và GPS do Playwright cung cấp. Script tạo tài khoản dùng một lần, một POI, một tour và một huy hiệu tắt. Chạy từ thư mục gốc và giữ nguyên ba huy hiệu mẫu.
 
 ```powershell
 $qa=Join-Path $env:TEMP 'heritagequest-browser'
@@ -143,3 +143,9 @@ Chạy `node scripts/check-contracts.cjs` để kiểm tra 36 thao tác được
 - Đối chiếu đề hoặc mẫu nộp của giảng viên nếu nhóm nhận được. Xác nhận hạn nộp và người duyệt PR. Nhóm cần thống nhất các API mở rộng trong [hướng dẫn](catalog.md).
 - Tập lần một với tài khoản khách mới và một bản nháp do người tổ chức tạo. Tập lần hai với kịch bản ngoài vùng, gửi lại và giải thích cách phục hồi. Chưa xác nhận nhóm đã tập đủ hai lần.
 - Kiểm tra thiết bị thật, quyền vị trí, mạng tải bản đồ và kết nối máy chiếu. Các ca GPS giả lập không thay thế việc đo tại di tích. Chưa kiểm thử tải lớn. [Website chính](https://hanoi.heritagequest-vn.workers.dev) chạy trên Workers và D1 riêng. Sites là bản demo dự phòng. Khi trình bày kiến trúc năm dịch vụ, dùng bản Docker chạy Java và SQL Server.
+
+### Bản đồ và album
+
+Chỉ chạy trên preview dùng dữ liệu thử. Sau khi cài Playwright như trên và khởi động D1 local, chạy `node scripts/test-discovery.cjs`. Với stack Docker tách riêng trên cổng 18772 dùng `node scripts/test-discovery.cjs http://127.0.0.1:18772`. Biến HQ_EVIDENCE tùy chọn trỏ tới thư mục có sẵn ngoài Git để lưu ảnh. Bài thử tạo khách và tham gia trước khi đo, sau đó kiểm tra không gửi POST nghiệp vụ trong khi thao tác bản đồ. Thử riêng payload có trường source=demo bằng test-gateway.ps1 và edge/test.mjs. Tải lại xác nhận tiến độ 0 và chưa có mẫu GPS. Tọa độ do trình duyệt cung cấp không có chứng thực phần cứng. Không dùng làm bằng chứng chống gian lận.
+
+Tại trang Khám phá, hình bên cạnh tiêu đề chạy mỗi 6 giây, hòa ảnh 640 ms. Vuốt trái hoặc dùng mũi tên phải để xem điểm tiếp theo. Chọn ngược lại để xem điểm trước. Rê chuột hoặc ẩn tab để thử tạm dừng. Khi chuyển focus vào ảnh hay chọn thủ công, bấm Phát để tiếp tục. Reduced motion mặc định không phát.

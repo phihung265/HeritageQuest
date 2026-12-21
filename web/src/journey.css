@@ -85,11 +85,6 @@ progress::-moz-progress-bar {background:var(--green)}
 .visit-body>button+p,.visit-body .success+button,.visit-body>button+button {margin-top:16px}
 .success {color:var(--green);font-weight:500}
 .celebrate,.fix-info,.reader {animation:rise var(--entrance)}
-.gps-demo {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-block:16px}
-.gps-demo legend {color:var(--muted);font-size:.8125rem;margin-bottom:8px}
-.gps-demo button {background:var(--paper);color:var(--text);border-color:var(--edge);padding-inline:8px}
-.gps-demo button:hover:not(:disabled) {background:var(--raised)}
-.gps-demo [aria-pressed=true] {background:var(--raised);border-color:var(--green);color:var(--green)}
 .fix-info {margin-bottom:16px;font-size:.875rem}
 .map-panel figcaption {
   display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;padding:16px 20px;

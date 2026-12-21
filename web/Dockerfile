@@ -6,7 +6,6 @@ COPY tsconfig.json index.html vite.config.mjs ./
 COPY images images
 COPY src src
 COPY public public
-ARG VITE_DEMO_GPS=false
 RUN npm run build
 FROM nginx:alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf

@@ -50,6 +50,7 @@ for (const t of catalog.tours){
   const check='checkin/verify'
   await api(check,fix(tour.quests[0]),403)
   await api(path+'/join',{})
+  await api(check,{...fix(tour.quests[0]),source:'demo'},400)
   await api(check,fix(tour.quests[1]),422)
   await api(check,{...fix(tour.quests[0]),latitude:10},422)
   await api(check,{...fix(tour.quests[0]),accuracy:65},422)

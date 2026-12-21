@@ -1,0 +1,34 @@
+.map-tools,.route-controls,.stop-chips,.simulation form {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.map-tools {padding:10px 16px;justify-content:space-between;font-size:.875rem}
+.map-tools button,.simulation button {padding-inline:12px}
+.map-tools svg,.simulation svg {width:18px;height:18px}
+.map-tools span {max-width:100%;overflow-wrap:anywhere}
+.sim-label,.demo-notice {color:#863e18;background:#fff0d9;font-weight:600;font-size:.875rem;border-radius:8px;padding:6px 10px}
+.demo-notice {position:sticky;top:0;display:grid;place-items:center;min-height:44px;z-index:11;border-radius:0;text-underline-offset:3px}
+.demo-notice~.site-header {top:44px}
+:root:has(.demo-notice) {scroll-padding-top:128px}
+.simulation {padding:8px 16px 20px;display:grid;gap:12px;font-size:.875rem}
+.simulation legend {padding-top:16px;font:600 1.25rem var(--serif)}
+.map-panel .simulation p {margin:0;color:var(--text)}
+.simulation label {display:grid;gap:4px;min-width:0;font-weight:500}
+.simulation form {align-items:end}
+.simulation form label {flex:1 1 160px}
+.simulation input,.simulation select {min-width:0;width:100%;height:44px;font-size:1rem;padding:8px 10px;border:1px solid var(--edge);border-radius:8px;background:var(--paper);color:var(--ink)}
+.simulation select {width:auto}
+.simulation small {flex-basis:100%;font-size:.8125rem}
+.simulation [role=alert] {color:var(--error)}
+.simulation output {color:var(--green);font-weight:500}
+.stop-chips {max-height:152px;overflow:auto}
+.stop-chips button {overflow-wrap:anywhere;max-width:100%}
+.map .user-location.demo-pin {background:#a94921;box-shadow:0 0 0 6px #ab471d33,0 2px 6px #50200f42;cursor:grab}
+.demo-pin span {position:absolute;inset:2px 3px 3px;background:white;clip-path:polygon(50% 0,100% 98%,50% 72%,0 98%);transform-origin:50% 50%}
+@media(max-width:700px){
+  .simulation {position:relative;z-index:1;border-radius:18px 18px 0 0;box-shadow:0 -4px 16px #39281412;background:var(--paper);animation:rise var(--popover)}
+  .simulation form label {flex-basis:100%}
+  .map-tools {padding:10px 12px}
+  .demo-notice {font-size:.8125rem}
+}
+@media(max-height:480px){
+  .demo-notice~.site-header {top:0}
+  :root:has(.demo-notice) {scroll-padding-top:56px}
+}

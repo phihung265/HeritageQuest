@@ -123,6 +123,38 @@ async function main(){
     assert.equal(await p.locator('.tour-choice').getAttribute('value'),'tour-103')
     assert.deepEqual(errors,[])
     console.log('PASS retry on 503, route selection, guest re-entry and switching tours')
+
+    await p.context().clearCookies()
+    const actions=[]
+    p.on('request',r=>{
+      if(r.url().startsWith(api+'auth/'))actions.push(r.url().split('/').pop())
+    })
+    async function retryEntry(tour,failures){
+      const message='Tạm thời không thể kiểm tra phiên.'
+      await p.route('**/api/v1/auth/refresh',r=>r.fulfill({
+        status:503,json:{success:false,error:{code:'AUTH_UNAVAILABLE',message}}
+      }),{times:failures})
+      await p.reload({waitUntil:'domcontentloaded'})
+      await p.locator('.hero').getByText(message,{exact:true}).waitFor()
+      await p.locator('.postcard').filter({hasText:tour.name}).click()
+      if(failures===2){
+        const retry=p.waitForResponse(api+'auth/refresh')
+        await click('Vào trải nghiệm',dialog)
+        assert.equal((await retry).status(),503)
+        await dialog.getByText(message,{exact:true}).waitFor()
+        assert.deepEqual(actions,['refresh','refresh'])
+      }
+      await click('Vào trải nghiệm',dialog)
+      await p.locator('.tour-choice').waitFor()
+      assert.equal(await p.locator('.tour-choice').getAttribute('value'),tour.tourId)
+    }
+    await retryEntry(sample[1],2)
+    assert.deepEqual(actions,['refresh','refresh','refresh','guest'])
+    actions.length=0
+    await retryEntry(sample[2],1)
+    assert.deepEqual(actions,['refresh','refresh'])
+    assert.deepEqual(errors,[])
+    console.log('PASS startup 503 recovery, one guest only and selected tour on saved session')
   }finally{await browser.close()}
 }
 main().catch(e=>{console.error(e.message.slice(0,1200));process.exitCode=1})

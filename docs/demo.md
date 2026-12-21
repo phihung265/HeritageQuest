@@ -4,7 +4,7 @@ Có thể mở [website chính](https://hanoi.heritagequest-vn.workers.dev) đ�
 
 1. Chạy `./scripts/deploy-web.ps1`. Dùng `docker ps --filter label=com.docker.compose.project=heritagequest-web --format "{{.Names}}"` để chỉ ra năm dịch vụ nghiệp vụ và ba thành phần dùng chung. Mở http://localhost:5180. Chọn **Hành trình**, mở **Văn Miếu – Quốc Tử Giám** và chọn **Vào trải nghiệm**. Trong tab Network, kiểm tra `POST /api/v1/auth/guest` do Gateway xử lý. Tránh trình chiếu token hoặc cookie.
 2. Chọn Văn Miếu và **Tham gia hành trình**. Chọn thử chặng 2 để thấy yêu cầu quay về chặng 1.
-3. Tại Khuê Văn Các chọn **Ngoài vùng** rồi **Check-in**. Kiểm tra lỗi ngoài bán kính. Chọn **Trong vùng** và gửi lại.
+3. Chọn **Bản đồ → Giả lập vị trí**. Kéo ghim ra ngoài vòng tròn rồi chọn lại Khuê Văn Các. Quan sát nhãn trong và ngoài vùng. Khi trình diễn, không ghi lượt thăm. Để tiếp tục bước 4, chọn **Về GPS thật** và check-in tại di tích hoặc chạy kịch bản GPS trình duyệt trên DB thử theo [hướng dẫn](acceptance.md).
 4. Chờ chặng đầu được đánh dấu hoàn thành. Xem bài đọc, huy hiệu và 50 điểm. Chọn **Lịch sử tour** để đối chiếu sự kiện. Nhấn **Đến chặng tiếp theo** và hoàn thành 3 chặng còn lại. Tổng điểm Văn Miếu là 180.
 5. Chuyển sang tour khác rồi quay lại kiểm tra trạng thái đã lưu. Lưu phiên khách bằng cách đăng ký, đăng xuất và đăng nhập bằng tài khoản đã cấp quyền ADMIN để xem chức năng quản lý POI.
 6. Dùng `./scripts/test-journey.ps1` để kiểm tra tự động cả ba tour. Bộ dữ liệu ban đầu có 9 chặng và 3 huy hiệu.
@@ -21,7 +21,7 @@ Có thể mở [website chính](https://hanoi.heritagequest-vn.workers.dev) đ�
 8. Chạy request hợp lệ. Lưu checkInId từ phản hồi 201. Kiểm tra POST trong `docker compose logs --tail 5 progress-fixture`.
 9. Chạy Replay ngay trong cùng collection. So sánh cả timestamp và checkInId. Chạy hai request cuối để thấy 409 khi đổi payload hoặc dùng key mới cho quest đã hoàn thành.
 10. Chạy `./scripts/test-recovery.ps1`. Script tắt riêng Progress stub, gửi check-in bằng user mới, kiểm tra PENDING, bật lại stub rồi kiểm tra SYNCED và đúng một receipt theo ID.
-11. Mở http://localhost:5173, chọn Vào trải nghiệm. Trong **GPS giả lập**, chọn **Ngoài vùng → Check-in** để thấy 422, sau đó chọn **Trong vùng → Check-in** để nhận 201. Dùng **Lấy vị trí** để thử GPS thiết bị. Đặt DEMO_GPS=false và build lại web để ẩn lựa chọn giả lập.
+11. Mở http://localhost:5173 và chọn Vào trải nghiệm. Bản đồ có **Giả lập vị trí** để tập thử. Với GPS thiết bị, chọn **Lấy vị trí** để gửi mẫu thật. Kiểm tra mã 422 và 201 bằng scripts/test-web.cjs trên stack thử.
 12. Chạy lại kịch bản tích hợp phía trên trên cổng 5180 để đối chiếu với dịch vụ thật.
 
 ## Bảy tình huống nghiệp vụ

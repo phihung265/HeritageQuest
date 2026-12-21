@@ -1,15 +1,28 @@
 #Requires -Version 7.0
-# Run as the Windows user who owns this Wrangler login. Do not log export URLs.
+# Run as the Windows user who owns this Wrangler login.
 [CmdletBinding(DefaultParameterSetName='Capture')]
 param(
   [Parameter(Mandatory,ParameterSetName='Capture')][string]$Directory,
   [Parameter(Mandatory,ParameterSetName='Verify')][string]$VerifyFile
 )
 $ErrorActionPreference='Stop'
-if(!$IsWindows){throw 'DPAPI requires Windows. Use wrangler d1 export and an encrypted vault on other platforms.'}
+if(!$IsWindows){throw 'The encrypted backup requires Windows DPAPI.'}
 $repo=[IO.Path]::GetFullPath("$PSScriptRoot/../")
-$edge=Join-Path $repo 'edge'
-$wr=Join-Path $edge 'node_modules/.bin/wrangler.cmd'
+function Get-Snapshot {
+    $start=[Diagnostics.ProcessStartInfo]::new('node')
+    $start.UseShellExecute=$false
+    $start.RedirectStandardOutput=$true
+    $start.ArgumentList.Add((Join-Path $PSScriptRoot 'snapshot-d1.cjs'))
+    $start.ArgumentList.Add('--pipe')
+    $buffer=[IO.MemoryStream]::new()
+    $proc=[Diagnostics.Process]::Start($start)
+    try {
+        $proc.StandardOutput.BaseStream.CopyTo($buffer)
+        $proc.WaitForExit()
+        if($proc.ExitCode -or !$buffer.Length){throw 'No verified snapshot. Existing backups were not changed.'}
+        return ,$buffer.ToArray()
+    } finally {$proc.Dispose();$buffer.Dispose()}
+}
 function Test-Dump([byte[]]$Bytes){
     # Send the SQL through stdin. Never store the restored DB on disk or log row contents.
     $start=[Diagnostics.ProcessStartInfo]::new('node')
@@ -38,23 +51,20 @@ $root=[IO.Path]::GetFullPath($Directory)
 if(($root+[IO.Path]::DirectorySeparatorChar).StartsWith($repo,[StringComparison]::OrdinalIgnoreCase)){throw 'Use an encrypted private destination outside the repo.'}
 $null=[IO.Directory]::CreateDirectory($root)
 $prefix=Join-Path $root ("hanoi-"+[DateTime]::UtcNow.ToString("yyyyMMdd-HHmmss")+'-'+[guid]::NewGuid().ToString('N'))
-$plain="$prefix.sql"
 $archive="$prefix.sql.dpapi"
-Push-Location $edge
+$partial="$archive.partial"
+$bytes=Get-Snapshot
+Test-Dump $bytes
 try{
-    # CLI prints a short-lived signed URL on success, never echo it to terminal or CI.
-    & $wr d1 export heritagequest-hanoi --remote --output $plain *> $null
-    if($LASTEXITCODE -or !(Test-Path -LiteralPath $plain)){throw 'D1 export failed. Check account and D1 read permission.'}
-    $bytes=[IO.File]::ReadAllBytes($plain)
     $encrypted=[Security.Cryptography.ProtectedData]::Protect($bytes,$null,'CurrentUser')
-    [IO.File]::WriteAllBytes($archive,$encrypted)
-    $roundtrip=Read-Archive $archive
+    [IO.File]::WriteAllBytes($partial,$encrypted)
+    $roundtrip=Read-Archive $partial
     $sha=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))
     if($sha -cne [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($roundtrip))){throw 'Backup mismatch'}
     Test-Dump $roundtrip
+    [IO.File]::Move($partial,$archive)
     Write-Host "Verified archive $archive"
     Write-Host "SQL SHA256 $sha"
 }finally{
-    Pop-Location
-    if(Test-Path -LiteralPath $plain){Remove-Item -LiteralPath $plain}
+    if(Test-Path -LiteralPath $partial){Remove-Item -LiteralPath $partial}
 }

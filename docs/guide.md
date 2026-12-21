@@ -32,7 +32,7 @@ Chọn **Đăng nhập** để đăng ký hoặc truy cập tài khoản. **Vào
 ### Du khách
 
 1. Trên trang **Khám phá**, chọn một trong ba hành trình nổi bật hoặc một điểm trên bản đồ. Chọn **Vào trải nghiệm** để mở tour đó. Sau khi đăng nhập, dùng danh sách **Hành trình của bạn** để đổi tour và đọc mô tả từng chặng. Chọn **Tham gia hành trình**. Trên bản đồ, vòng tròn biểu thị vùng được phép check-in.
-2. Chọn **Lấy vị trí** và cho phép định vị. Khi trình bày trong lớp, dùng **Ngoài vùng** rồi **Check-in** để thử lỗi, sau đó dùng **Trong vùng** và gửi lần nữa.
+2. Chọn **Lấy vị trí** và cho phép định vị trước khi check-in. Để tập thử, mở **Bản đồ → Giả lập vị trí**. Chọn chặng, kéo ghim hoặc đặt tọa độ để xem khoảng cách. Phát tuyến nối các chặng theo thứ tự. Nút **Về GPS thật** yêu cầu một vị trí mới. Khi đang giả lập, không có thao tác ghi điểm.
 3. Khi nhận phản hồi, đợi thanh tiến độ thay đổi. Nếu mất kết nối, dùng **Gửi lại** để giữ nguyên khóa. Dùng **Cập nhật** nếu tiến độ chưa kịp đồng bộ.
 4. Mở **Thư viện** để đọc lại bài. Trong **Phần thưởng**, xem thành tích, lịch sử tour và bảng xếp hạng. Điểm có thể xuất hiện sau bài đọc.
 

@@ -78,15 +78,32 @@ async function main(){
     await coords.fill('21.03, 105.835')
     await click('Đặt điểm')
     await p.locator('.simulation output').filter({hasText:'Ngoài vùng'}).waitFor()
-    await p.locator('.map-panel .map').click({position:{x:135,y:142}})
-    assert.notEqual(await coords.inputValue(),'21.03000, 105.83500')
-    const before=await coords.inputValue()
+    const map=p.locator('.map-panel .map')
+    const readout='.simulation form input'
+    const initial='21.03000, 105.83500'
+    // Leaflet moves the pin and React formats the coordinate field in separate effects.
+    await p.waitForFunction(({field,value})=>document.querySelector(field)?.value===value,
+      {field:readout,value:initial})
+    async function expectMove(previous,x,y){
+      await p.waitForFunction(({field,previous,x,y})=>{
+        const value=document.querySelector(field)?.value
+        const rect=document.querySelector('.map-panel .map')?.getBoundingClientRect()
+        const pin=document.querySelector('.demo-pin')?.getBoundingClientRect()
+        return value&&value!==previous&&rect&&pin&&
+          Math.abs(pin.x+pin.width/2-rect.x-x)<2&&Math.abs(pin.y+pin.height/2-rect.y-y)<2
+      },{field:readout,previous,x,y})
+      const value=await coords.inputValue()
+      assert.notEqual(value,previous)
+      return value
+    }
+    await map.click({position:{x:135,y:142}})
+    const before=await expectMove(initial,135,142)
     const pin=await p.locator('.demo-pin').boundingBox()
     await p.mouse.move(pin.x+12,pin.y+12)
     await p.mouse.down()
     await p.mouse.move(pin.x+72,pin.y+30,{steps:10})
     await p.mouse.up()
-    await p.waitForFunction(value=>document.querySelector('.simulation form input').value!==value,before)
+    await expectMove(before,195,160)
     await p.locator('.stop-chips button').first().click()
     await p.locator('.simulation output').filter({hasText:'Trong vùng'}).waitFor()
     await p.getByLabel('Tốc độ phát').selectOption('2')
@@ -97,6 +114,8 @@ async function main(){
     await p.locator('.map-panel').scrollIntoViewIfNeeded()
     await snap('gps')
     await click('Đặt lại tuyến')
+    await p.locator('.simulation output').filter({hasText:'Trong vùng'}).waitFor()
+    await p.waitForFunction(field=>document.querySelector(field)?.value==='21.02859, 105.83589',readout)
     assert.match(await coords.inputValue(),/^21\.02859/)
     for(const width of [320,390,768,1366]){
       await p.setViewportSize({width,height:844})

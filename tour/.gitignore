@@ -1,7 +1,0 @@
-target/
-*.log
-.idea/
-*.iml
-.vscode/
-application-local.properties
-.env

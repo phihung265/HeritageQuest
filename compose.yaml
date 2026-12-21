@@ -30,12 +30,11 @@ services:
       - ./infra/sql:/sql:ro
     entrypoint: ["/bin/bash", "/sql/init.sh"]
   poi:
-    build: ./catalog
+    build: ./poi
     depends_on:
       db-init:
         condition: service_completed_successfully
     environment:
-      SPRING_PROFILES_ACTIVE: poi
       DB_PASSWORD: ${POI_DB_PASSWORD:?run scripts/setup.ps1}
       PROGRESS_URL: ${PROGRESS_URL:-http://progress-fixture:8080}
   checkin:

@@ -241,6 +241,26 @@
         }
       }
     },
+    "/internal/v1/explore/places": {
+      "get": {
+        "tags": [
+          "poi-controller"
+        ],
+        "operationId": "places",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/pois/{id}/content": {
       "get": {
         "tags": [

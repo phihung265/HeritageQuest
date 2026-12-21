@@ -16,14 +16,19 @@ Dùng Docker Java và SQL Server để chứng minh kiến trúc. Mở [slide](H
 
 ## Kiểm chứng ngay tại lớp
 
-Từ thư mục gốc với PowerShell 7, dùng đúng project thử đã khởi tạo. Xem danh sách, không in biến môi trường.
+Từ thư mục gốc với PowerShell 7, dùng đúng project thử do [hướng dẫn demo](../DEMO_GUIDE.md) tạo. Sao chép tên ở dòng `QA` của `test-course.ps1 -KeepRunning`. Cấu hình dưới đây dùng cổng mặc định 15183. Nếu chạy với `-Port`, thay giá trị đó ở biến `HQ_WEB_PORT`. Bản dựng thủ công trong [hướng dẫn nghiệm thu](acceptance.md) có tên khác.
 
 ```powershell
-$qa = @('compose','-p','hq-course-test','-f','compose.yaml','-f','compose.progress.yaml','-f','compose.deploy.yaml','-f','compose.local-login.yaml','-f','compose.docs.yaml')
+$project = Read-Host 'Tên project QA vừa tạo'
+if ($project -cnotmatch '^hq-course-[a-f0-9]{8}-test$') { throw 'Sai tên QA' }
+$qa = @('compose','-p',$project,'-f','compose.yaml','-f','compose.progress.yaml','-f','compose.deploy.yaml','-f','compose.local-login.yaml','-f','compose.docs.yaml')
 $env:HQ_WEB_PORT='15183'
+$address = docker @qa port web 80
+if ($LASTEXITCODE -or $address -cne "127.0.0.1:$env:HQ_WEB_PORT") { throw 'Kiểm tra lại tên và cổng QA' }
 docker @qa ps --format '{{.Service}} {{.Image}} {{.Status}}'
 node scripts/check-contracts.cjs
-./scripts/test-journey.ps1 -BaseUrl http://127.0.0.1:15183
+if ($LASTEXITCODE) { throw 'Kiểm tra lại hợp đồng API' }
+./scripts/test-journey.ps1 -BaseUrl "http://$address"
 ```
 
 Mở tab Network của trình duyệt hoặc [collection Postman](../postman/HeritageQuest-Integrated.postman_collection.json). Chỉ hiển thị phương thức, đường dẫn, HTTP status và kết quả nghiệp vụ. Để diễn lại GPS trong lớp, dùng bài thử Playwright ở [mục kiểm thử giao diện](acceptance.md). Ghim giả lập trong bản đồ chỉ minh họa khoảng cách.
@@ -40,12 +45,12 @@ docker @qa up -d --no-deps --no-build tour
 if ($LASTEXITCODE -or $other -ne (docker @qa ps -q poi)) { throw 'Kiểm tra lại container' }
 ```
 
-Chờ Tour sẵn sàng. Kiểm tra lại danh sách tour và chi tiết từ Gateway. Sau đó chạy tuần tự, mỗi bài đợi bài trước kết thúc.
+Chờ Tour sẵn sàng. Kiểm tra lại danh sách tour và chi tiết từ Gateway. Các lệnh dưới đây sẽ tạm dừng dịch vụ trong project thử. Chỉ diễn tập trước buổi thi, trong cùng cửa sổ PowerShell đã kiểm tra `$project`. Chạy tuần tự, mỗi bài đợi bài trước kết thúc.
 
 ```powershell
-./scripts/test-independence.ps1 -Project hq-course-test
-./scripts/test-auth-recovery.ps1 -Project hq-course-test
-./scripts/test-reward-handoff.ps1 -Project hq-course-test -Web -Recovery
+./scripts/test-independence.ps1 -Project $project
+./scripts/test-auth-recovery.ps1 -Project $project
+./scripts/test-reward-handoff.ps1 -Project $project -Web -Recovery
 ```
 
 Bài đầu kiểm tra năm image riêng và 36 cặp tài khoản–database, gồm sáu trường hợp cho phép. Mỗi khi dừng một dịch vụ, Gateway báo 502 hoặc 503 với mã tương ứng. Bốn đường dẫn còn lại phải giữ kết quả. Phép thử GET vào Check-in cần nhận 405 vì API chỉ cho POST. Bộ `test-journey` xác nhận POST thực tế. Khi dịch vụ chạy lại, bài thử đối chiếu ID container và kiểm tra cả năm đường dẫn. Bài này không khẳng định mọi nghiệp vụ vẫn chạy khi thiếu dịch vụ phụ thuộc.

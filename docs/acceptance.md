@@ -125,6 +125,7 @@ node scripts/test-web.cjs http://127.0.0.1:15183 hq-course-test
 | T28 | F06 | [test-web](../scripts/test-web.cjs) trả 503 một lần khi mở lịch sử, bấm Thử lại | Gửi lại đúng URL chứa tour và số trang, nhận 200 và hiện hoạt động. |
 | T29 | F00, F03, F08 | test-web sao chép tour đã xuất bản, sửa tên và điểm, cập nhật hồ sơ trước khi lưu | Tên, thứ tự và điểm còn nguyên khi lưu bản sao. Xóa bản nháp vẫn mở được bản gốc với số điểm cũ. |
 | T30 | F07, F08 | edge/test.mjs sửa ngưỡng huy hiệu đếm chặng | Nhận 2 147 483 647, từ chối số kế tiếp bằng 422. Huy hiệu hoàn thành tour vẫn yêu cầu ngưỡng 1. |
+| T31 | F00, F05–F07 | [test-edge-browser](../scripts/test-edge-browser.cjs) trên Worker cục bộ. Giả lập 503 khi kiểm tra phiên và đăng nhập. Làm mất biên nhận check-in rồi trả 503, 429 trong trình duyệt. | Khi chưa rõ trạng thái phiên, chọn Thử lại. Phiên hợp lệ trở về đúng hành trình mà không tạo khách hoặc đăng nhập lần hai. Nếu không có phiên, đăng nhập lại được. Gửi lại check-in giữ nguyên khóa và nội dung, đạt 25%, 50 điểm và mở một bài đọc. |
 
 **Sau khi tách dịch vụ**, nhóm chạy 106 ca Java gồm POI (9), Tour (16), Check-in (17), Progress (35), Reward (14) và Gateway có Auth (15). Các ca tích hợp và giao diện được ghi riêng. Bộ kiểm thử của bản Tour thực hành trước đây thuộc phiên bản cũ, xem lịch sử tại `e29b43c:tour`.
 

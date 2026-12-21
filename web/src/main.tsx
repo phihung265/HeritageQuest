@@ -354,9 +354,10 @@ function App(){
     finally{setBusy(false)}
   }
   async function restore(){
-    setBusy(true);setRestoreError(false);setMessage('')
+    setBusy(true);setMessage('')
     try{
       const saved=await auth('refresh')
+      setRestoreError(false)
       if(saved)await enter(saved,sessionStorage.getItem('hq-tour')??undefined,true)
     }catch(e){setRestoreError(true);setMessage(errorText(e))}
     finally{setBusy(false)}
@@ -406,7 +407,11 @@ function App(){
     </main>
     <Footer/>
   </>
+  // A failed refresh can leave a valid cookie. Resolve it before offering a second login.
   return <Explore busy={busy} start={start} message={message}
-    account={<AccountMenu disabled={busy} changed={changed} account={pending?.account}/>}/>
+    account={restoreError
+      ? <button className="logout" disabled={busy} aria-label="Thử lại phiên đăng nhập"
+          onClick={()=>void restore()}><RefreshCw/>Thử lại</button>
+      : <AccountMenu disabled={busy} changed={changed} account={pending?.account}/>}/>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

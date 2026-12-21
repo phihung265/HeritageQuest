@@ -30,7 +30,7 @@ async function run(){
       await p.context().setGeolocation({latitude:point.latitude,longitude:point.longitude,accuracy:4})
       await click('Lấy vị trí')
       await p.locator('.fix-info').waitFor()
-      let first,throttled=false
+      let first,retries=0
       await p.route('**/api/v1/checkin/verify',async r=>{
         const sent={key:r.request().headers()['idempotency-key'],payload:r.request().postData()}
         if(!first){
@@ -40,21 +40,25 @@ async function run(){
           await r.abort('failed')
         }else{
           assert.deepEqual(sent,first)
-          if(!throttled){
-            throttled=true
+          if(++retries===1){
+            await r.fulfill({status:503,json:{success:false,error:{code:'UNAVAILABLE',message:'Tạm gián đoạn.'}}})
+          }else if(retries===2){
             await r.fulfill({status:429,json:{success:false,error:{code:'RATE_LIMITED',message:'Hãy thử lại sau.'}}})
           }else await r.continue()
         }
       })
       await click('Check-in')
       await click('Gửi lại')
+      await p.getByText(/Tạm gián đoạn/).first().waitFor()
+      await click('Gửi lại')
       await p.getByText(/RATE_LIMITED|Hãy thử lại sau/).first().waitFor()
       await click('Gửi lại')
       await p.locator('progress[value="25"]').waitFor()
+      assert.equal(retries,3)
       await p.locator('.reward-points strong').filter({hasText:/^50$/}).waitFor()
       await p.locator('#library button').first().tap()
       await p.locator('#library .reader').waitFor()
-      console.log('PASS local geolocation, lost receipt, 429, same-key retry, 25%, 50 points and opened reading')
+      console.log('PASS local geolocation, lost receipt, 503, 429, same-key retry, 25%, 50 points and opened reading')
     }
     await p.reload({waitUntil:'domcontentloaded'})
     await p.locator('.tour-choice').waitFor()
@@ -67,11 +71,38 @@ async function run(){
     await submit('Tạo tài khoản')
     await dialog.getByText(/Đã lưu toàn bộ tiến độ/).waitFor()
     await submit('Đăng xuất')
+    const local=host==='http://127.0.0.1:18771'
+    const unavailable=r=>r.fulfill({status:503,json:{success:false,error:{code:'UNAVAILABLE',message:'Phiên tạm gián đoạn.'}}})
+    async function retryRestore(){
+      await p.route('**/api/v1/auth/refresh',unavailable,{times:1})
+      await p.reload({waitUntil:'domcontentloaded'})
+      await p.locator('.hero').getByText('Phiên tạm gián đoạn.').waitFor()
+      assert.equal(await p.getByRole('button',{name:'Đăng nhập',exact:true}).count(),0)
+      const restored=p.waitForResponse(r=>r.url().endsWith('/auth/refresh'))
+      await click('Thử lại phiên đăng nhập')
+      assert.equal((await restored).status(),200)
+    }
+    if(local)await retryRestore()
     await click('Đăng nhập')
     await field('email',email)
     await field('password',pass)
+    if(local){
+      await p.route('**/api/v1/auth/login',unavailable,{times:1})
+      await submit('Đăng nhập')
+      await dialog.getByRole('alert').filter({hasText:'Phiên tạm gián đoạn.'}).waitFor()
+    }
     await submit('Đăng nhập')
     await p.locator('.tour-choice').waitFor()
+    if(local){
+      const actions=[]
+      p.on('request',req=>{
+        if(req.url().startsWith(host+'/api/v1/auth/'))actions.push(req.url().split('/').pop())
+      })
+      await retryRestore()
+      await p.locator('.tour-choice').waitFor()
+      assert.deepEqual(actions,['refresh','refresh'])
+      console.log('PASS 503 on login and startup with and without a session, no duplicate login or guest')
+    }
     assert.equal(await p.getByRole('button',{name:/Tham gia hành trình/}).count(),0)
     if(host==='http://127.0.0.1:18771')await p.locator('progress[value="25"]').waitFor()
     await click('Hồ sơ')

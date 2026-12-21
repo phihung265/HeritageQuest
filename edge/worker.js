@@ -4,6 +4,21 @@ import {result,fail,notFound,alias} from './http.js'
 import {verify} from './checkin.js'
 import {integerParam,progress,summary} from './progress.js'
 
+// Only wrap the two public, side-effect-free reads. Never replay an auth or
+// check-in request, or retry quotas, bad SQL, missing configuration or schema.
+function transientReadError(e){
+  const reason=[e?.message,e?.cause?.message].join(' ')
+  return /SQLITE_BUSY|database is locked|network connection lost|D1 DB.*reset|(?:export|backup) (?:is )?in progress/i.test(reason)
+}
+async function publicRead(read){
+  try{return await read()}
+  catch(e){
+    if(!transientReadError(e))throw e
+    await new Promise(resolve=>setTimeout(resolve,250+Math.random()*250))
+    return read()
+  }
+}
+
 async function api(req,env,url){
   const path=url.pathname.slice('/api/v1/'.length)
   const get=req.method==='GET', login=path.startsWith('auth/')
@@ -16,12 +31,15 @@ async function api(req,env,url){
   const db=env.DB
   if(get&&path==='health'){
     if(!env.AUTH_SECRET||!env.PASSWORD_PEPPER)throw Error('Config')
-    await db.prepare('SELECT visits.checkin_id FROM sessions,visits,accounts,catalog,journeys,awards LIMIT 0').all()
-    if(!await db.prepare("SELECT 1 FROM sqlite_schema WHERE type='trigger' AND name='visit_awards'").first())throw Error('Schema')
+    const [,trigger]=await publicRead(()=>db.batch([
+      db.prepare('SELECT visits.checkin_id FROM sessions,visits,accounts,catalog,journeys,awards LIMIT 0'),
+      db.prepare("SELECT 1 FROM sqlite_schema WHERE type='trigger' AND name='visit_awards'")
+    ]))
+    if(!trigger.results.length)throw Error('Schema')
     return result({status:'UP'})
   }
   if(login&&req.method==='POST')return auth(req,env,path.slice(5))
-  if(get&&path==='explore')return explore(await loadCatalog(db))
+  if(get&&path==='explore')return explore(await publicRead(()=>loadCatalog(db)))
   const actor=await authenticate(req,env),player=actor.userId
   if(path==='checkin/verify'&&!['TOURIST','ADMIN'].includes(actor.role))forbidden()
   if(get&&path==='rewards/me'){
@@ -100,8 +118,12 @@ export default {
         if(e.status===429)e.headers.set('Retry-After','60')
         return e
       }
-      console.error('Request failed',e?.name,req.headers.get('cf-ray'))
-      return result({code:'UNAVAILABLE',message:'Dịch vụ tạm gián đoạn. Vui lòng thử lại.'},503)
+      const route=['/api/v1/health','/api/v1/explore'].includes(url.pathname)?url.pathname:'other'
+      const category=transientReadError(e)?'transient':/^D1_/.test(e?.message)?'database':'unexpected'
+      console.error('Request failed',route,category,req.headers.get('cf-ray'))
+      const response=result({code:'UNAVAILABLE',message:'Dịch vụ tạm gián đoạn. Vui lòng thử lại.'},503)
+      if(category==='transient')response.headers.set('Retry-After','2')
+      return response
     }
   }
 }

@@ -37,6 +37,7 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/check-contracts.cjs
+      - run: node scripts/test-snapshot-d1.cjs
       - name: Check JavaScript syntax
         run: |
           for file in edge/*.js edge/*.mjs scripts/*.cjs; do node --check "$file"; done

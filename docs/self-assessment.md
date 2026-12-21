@@ -2,7 +2,26 @@
 
 Chưa tìm thấy bản đề hoặc rubric chính thức trong repo. Nhóm dùng thang tham khảo do người giao nhiệm vụ cung cấp và đối chiếu [phân công](acceptance.md) cùng [đặc tả](requirements.md). Điểm là ước lượng cho bản **Docker**. Giảng viên quyết định điểm chính thức.
 
-## Phạm vi và các vòng kiểm tra
+## Đợt rà soát sau PR #12
+
+Khi mở rộng bộ thử, nhóm hạ điểm ban đầu so với mốc 9,30 của vòng trước. Các ca cũ chưa bao phủ hai tour chung bài đọc, thay đổi hồ sơ khi đang sửa tour và việc chạy QA nhiều lần trên cùng máy. Bảng dưới áp dụng cùng thang điểm cho cả hai cột. Chỉ tính điểm sau khi các ca liên quan đạt.
+
+| Tiêu chí | Trước | Sau | Tối đa | Bằng chứng |
+|---|---:|---:|---:|---|
+| Đáp ứng đề bài | 1,85 | 1,85 | 2 | F00–F08, năm dịch vụ tương ứng năm người. Thiếu rubric chính thức. |
+| Nghiệp vụ | 1,80 | 1,90 | 2 | T27 và T30 kiểm tra bài đọc dùng chung, điểm từng tour và ngưỡng huy hiệu. |
+| Kiến trúc | 1,45 | 1,45 | 1,5 | T26 kiểm tra cô lập từng dịch vụ. SQL Server vẫn là điểm lỗi chung. |
+| Database | 0,90 | 0,90 | 1 | Tách quyền và kiểm tra khôi phục. Chưa đo với dữ liệu lớn. |
+| UI/UX | 0,85 | 0,90 | 1 | T28 và T29 kiểm tra thử lại lịch sử và giữ bản nháp. Chưa dùng điện thoại tại di tích. |
+| Mã nguồn | 0,65 | 0,70 | 0,75 | [Hợp đồng đã đối chiếu](contract-issues.md). Workers còn triển khai logic riêng. |
+| Kiểm thử | 0,65 | 0,70 | 0,75 | [T27–T30](acceptance.md), giải phóng mạng sau mỗi lần chạy QA. Bộ SQL đầy đủ chạy ngoài CI. |
+| Bảo mật | 0,45 | 0,45 | 0,5 | T01, T22, T25, T26. Chưa xác minh quyền sở hữu email. |
+| Triển khai và demo | 0,45 | 0,45 | 0,5 | Có [kịch bản bảo vệ](../DEMO_GUIDE.md). Web công khai chỉ trình diễn nghiệp vụ. |
+| **Tổng** | **9,05** | **9,30** | **10** | |
+
+Khi bảo vệ, hãy chứng minh cách xử lý mất phản hồi sau khi ghi bằng T08 và giải thích vì sao Reward có thể cập nhật chậm. Dùng T25 và T26 để so sánh ảnh hưởng khi SQL dừng với khi chỉ một dịch vụ dừng.
+
+## Phạm vi và các vòng kiểm tra trước
 
 - Yêu cầu đã xác nhận là năm dịch vụ nghiệp vụ tương ứng năm thành viên. Nhóm dùng hành trình qua năm dịch vụ, phân quyền, tính toàn vẹn dữ liệu và API có thể kiểm tra làm tiêu chí nghiệm thu nội bộ.
 - Auth trong Gateway, web, SQL Server, chế độ khách và mô phỏng hỗ trợ trình diễn. Bằng chứng phục hồi, thử mất phản hồi và trải nghiệm bàn phím có thể là điểm cộng. Không giả định Internet 24/7, Kubernetes hay thanh toán là yêu cầu môn học.

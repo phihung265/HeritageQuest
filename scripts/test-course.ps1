@@ -44,6 +44,10 @@ try {
     }
     $volumes=docker volume ls -q --filter "name=$project"
     if($LASTEXITCODE -or $volumes){throw 'Cannot guarantee a new volume'}
+    $existing=docker @stack ps -aq
+    if($LASTEXITCODE -or $existing){throw 'Cannot guarantee a new test project'}
+    $network=docker network ls -q --filter "label=com.docker.compose.project=$project"
+    if($LASTEXITCODE -or $network){throw 'Cannot guarantee a new test network'}
     $started=$true
     docker @stack --parallel 1 up -d --build --wait --wait-timeout 300
     if($LASTEXITCODE){throw 'Course stack failed to start'}
@@ -68,8 +72,9 @@ try {
 } finally {
     try {
         if($started -and !$KeepRunning){
-            docker @stack stop
-            if($LASTEXITCODE){throw "Check QA project $project. Stop failed."}
+            # Each run has a unique project name. Release its subnet, keeping the named SQL volume.
+            docker @stack down
+            if($LASTEXITCODE){throw "Check QA project $project. Cleanup failed."}
         }
     } finally {
         $env:HQ_WEB_PORT=$oldPort

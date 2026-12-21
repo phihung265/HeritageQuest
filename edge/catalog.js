@@ -58,7 +58,7 @@ export async function edit(db,actor,req,path,url,c){
     if(typeof b.code!=='string'||!/^[A-Z][A-Z0-9_]{0,39}$/.test(b.code)||id&&id!==b.code||
        !['QUEST_COUNT','TOUR_COMPLETED'].includes(b.rule)||(b.rule==='TOUR_COMPLETED'&&b.threshold!==1)||typeof b.active!=='boolean')invalid()
     return save('badge',b.code,{code:b.code,name:text(b.name,100),description:text(b.description,500),
-      active:b.active,threshold:integer(b.threshold,1,10000),rule:b.rule},old)
+      active:b.active,threshold:integer(b.threshold,1,2147483647),rule:b.rule},old)
   }
   const rev=Number(url.searchParams.get('revision'))
   const point=/^pois(?:\/([A-Za-z0-9_-]{1,64}))?$/.exec(path)

@@ -1,5 +1,27 @@
 import assert from 'node:assert/strict'
 import {randomUUID,randomBytes} from 'node:crypto'
+import {progress} from './progress.js'
+
+// Two published tours can share a stop. D1 returns newest rows first, even on a timestamp tie.
+{
+  const visits=['second','first'].map(tour=>({tour,quest:'q-'+tour,checked_at:'2026-01-01T00:00:00Z'}))
+  const catalog={
+    tours:visits.map(v=>({tourId:v.tour,quests:[v.quest]})),
+    quest:()=>({poiId:'shared'}),poi:()=>({contentId:'reading'})
+  }
+  async function unlocked(filter=''){
+    const res=progress('progress/unlocked-content',new URLSearchParams(filter),visits,[],catalog)
+    return (await res.json()).data
+  }
+  const library=await unlocked()
+  assert.deepEqual(library.map(u=>u.contentId).sort(),['award-first','award-second','reading'])
+  assert.equal(library.find(u=>u.contentId==='reading').questId,'q-first')
+  assert.equal(library.find(u=>u.contentId==='reading').source,'QUEST_COMPLETED')
+  assert.deepEqual((await unlocked('tourId=second')).map(u=>u.contentId),['award-second'])
+  assert.equal((await unlocked('tourId=first')).length,2)
+  assert.equal(visits[0].tour,'second')
+  console.log('PASS one reading per player across tours, first unlock and both certificates retained')
+}
 const host='http://127.0.0.1:18771'
 const key={},other={}
 async function api(path,body,status=200,id=key,attempt=randomUUID(),method=body?'POST':'GET'){
@@ -161,7 +183,10 @@ await api('rewards/admin/badges',badge,422)
 badge.threshold=1
 await api('rewards/admin/badges',badge,201)
 assert.equal((await api('rewards/me')).badges.length,3,'GET must not issue retrospective badges')
-await api('rewards/admin/badges/'+badge.code,{...badge,active:false},200,key,'','PUT')
+const countBadge={...badge,rule:'QUEST_COUNT',active:false}
+await api('rewards/admin/badges/'+badge.code,{...countBadge,threshold:2147483648},422,key,'','PUT')
+const updatedBadge=await api('rewards/admin/badges/'+badge.code,{...countBadge,threshold:2147483647},200,key,'','PUT')
+assert.equal(updatedBadge.threshold,2147483647)
 db.prepare("DELETE FROM catalog WHERE kind='badge' AND id=?").run(badge.code)
 assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok')
 db.prepare('DELETE FROM catalog WHERE id IN (?,?)').run(tour.tourId,poiId)

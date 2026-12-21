@@ -121,6 +121,10 @@ node scripts/test-web.cjs http://127.0.0.1:15183 hq-course-test
 | T24 | F00 | test-explore trên Chrome, tải lại sau 503, đổi hành trình và quay lại bằng phiên khách | Hiển thị lại địa điểm và tour, điều hướng đúng hành trình đã chọn. |
 | T25 | F00 | test-auth-recovery, tạm dừng SQL Server trong project riêng và thử lại cùng JWT | Đọc POI trả 200 trước khi dừng, 503 AUTH_UNAVAILABLE khi không thể xác minh phiên, rồi 200 sau khi SQL tiếp tục hoạt động. |
 | T26 | F00–F08 | test-independence trên project thử riêng | Sáu tài khoản SQL chỉ truy cập đúng DB của mình. Mỗi lần dừng một dịch vụ, bốn đường dẫn kiểm tra khác vẫn hoạt động. Khi khởi động lại, kiểm tra cả năm. |
+| T27 | F02, F04, F06, F07 | [test-authoring](../scripts/test-authoring.ps1) cho một khách hoàn thành hai tour cùng điểm. [Worker](../edge/test.mjs) còn thử hai lượt cùng thời điểm. | Docker cộng 25 + 12 điểm. Một bài đọc thuộc tour đầu tiên kể cả khi lọc. Hai chứng nhận trong ca Worker vẫn riêng biệt. |
+| T28 | F06 | [test-web](../scripts/test-web.cjs) trả 503 một lần khi mở lịch sử, bấm Thử lại | Gửi lại đúng URL chứa tour và số trang, nhận 200 và hiện hoạt động. |
+| T29 | F00, F03, F08 | test-web sao chép tour đã xuất bản, sửa tên và điểm, cập nhật hồ sơ trước khi lưu | Tên, thứ tự và điểm còn nguyên khi lưu bản sao. Xóa bản nháp vẫn mở được bản gốc với số điểm cũ. |
+| T30 | F07, F08 | edge/test.mjs sửa ngưỡng huy hiệu đếm chặng | Nhận 2 147 483 647, từ chối số kế tiếp bằng 422. Huy hiệu hoàn thành tour vẫn yêu cầu ngưỡng 1. |
 
 **Sau khi tách dịch vụ**, nhóm chạy 106 ca Java gồm POI (9), Tour (16), Check-in (17), Progress (35), Reward (14) và Gateway có Auth (15). Các ca tích hợp và giao diện được ghi riêng. Bộ kiểm thử của bản Tour thực hành trước đây thuộc phiên bản cũ, xem lịch sử tại `e29b43c:tour`.
 

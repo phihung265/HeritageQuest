@@ -1,6 +1,11 @@
 # HeritageQuest · Nghiệm thu năm dịch vụ, 21/12/2026
 
-Nhánh `codex/five-independent-services` phát triển từ `e29b43c`. Mở [demo 10 phút](DEMO_GUIDE.md), [bảng tự đánh giá](docs/self-assessment.md) và [ca nghiệm thu](docs/acceptance.md). Xem kết quả CI và review theo đúng commit tại [GitHub](https://github.com/phihung265/HeritageQuest/pulls).
+Mở [demo 10 phút](DEMO_GUIDE.md), [bảng tự đánh giá](docs/self-assessment.md) và [ca nghiệm thu](docs/acceptance.md). Xem kết quả theo commit trên [GitHub Actions](https://github.com/phihung265/HeritageQuest/actions).
+
+## Rà soát F00–F08 sau PR #12
+
+- T27–T30 kiểm tra bài đọc dùng chung giữa hai tour, lịch sử sau lỗi 503, sao chép tour khi cập nhật hồ sơ và giới hạn huy hiệu. Xem [quy ước tích hợp](docs/contract-issues.md).
+- Khi chạy nhiều lần, các mạng của project thử đã dừng có thể chiếm hết dải địa chỉ Docker. [test-course](scripts/test-course.ps1) kiểm tra project, mạng và volume trước khi tạo. Mặc định script gỡ container và mạng thử khi kết thúc, giữ volume SQL. Với `-KeepRunning`, người chạy giữ cả project để kiểm tra tiếp.
 
 ## Bản Docker của môn học
 

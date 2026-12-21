@@ -1,10 +1,14 @@
-# Các điểm cần chốt trong contract v1
-Hợp đồng v1 giữ nguyên năm dịch vụ nghiệp vụ. Các phần bổ sung tại Gateway gồm [tài khoản và phiên](auth.md) và [danh mục công khai](catalog.md#xem-trước-trên-trang-chủ). Các đề xuất bên dưới đang chờ đối chiếu cùng chủ service.
+# Đối chiếu hợp đồng v1 với bản tích hợp
 
-| Vấn đề | Đề xuất tạm thời | Phụ trách / ảnh hưởng |
+Mỗi dịch vụ sở hữu một [OpenAPI](openapi). Gateway xử lý [tài khoản và phiên](auth.md), [xem trước danh mục](catalog.md#xem-trước-trên-trang-chủ) và chuyển tiếp yêu cầu. Dùng [bảng nghiệm thu](acceptance.md) để kiểm tra lại các quyết định dưới đây trên Docker.
+
+| Tình huống | Quy ước triển khai | Kiểm tra |
 |---|---|---|
-| Ví dụ lỗi nêu đường dẫn verify nhưng thiếu schema công khai | POST /api/v1/checkin/verify nhận tourId, questId, latitude, longitude, accuracy (mét), capturedAt (UTC). Lấy user từ Gateway và poiId từ Tour. Trả 201 với checkInId. | Hùng, frontend |
-| Tour trả questOrder nhưng thiếu thứ tự hiện tại và trạng thái đã hoàn thành | Tour xác minh thứ tự và trả 422 khi sai. Dùng unique theo user, tour, quest tại Check-in. Bản tích hợp tra Progress trước khi nhận nhiệm vụ và trả 409 QUEST_COMPLETED nếu đã xong. | Quang Huy, Danh Huy, Hùng |
-| Progress có thể trả 409 nhưng không phân biệt bản ghi trùng hay xung đột thật | Gửi UUID v4 checkInId làm key ổn định. Progress trả 200 cho cùng sự kiện, trả 409 CHECKIN_CONFLICT nếu đổi dữ liệu đã lưu và 409 QUEST_ALREADY_COMPLETED cho nhiệm vụ đã xong. Worker đưa 409 về REVIEW. | Danh Huy, Hùng |
-| Thiếu bảng route public, quyền, issuer/audience JWT và chuẩn thời gian GPS | Tạm dùng scope pois, tours, quests, checkin, progress, rewards. Chốt với từng chủ service trước tích hợp. | Cả nhóm |
-| API nội bộ có ví dụ envelope rút gọn | Đọc success và data khi thành công. Giữ envelope đầy đủ ở API public. | Cả nhóm |
+| Xác định người chơi | Gateway xác minh JWT, lấy danh tính từ phiên và thay các header nhận dạng do trình duyệt gửi. Token do Gateway phát hành có issuer `heritagequest`, audience `heritagequest-api`. | [Auth](../gateway/src/main/java/vn/hq/gateway/auth/Credentials.java), T01, T22, T25 |
+| Nhận vị trí | [POST /api/v1/checkin/verify](openapi/checkin.json) nhận tourId, questId, latitude, longitude, accuracy theo mét và capturedAt dạng ISO 8601 có múi giờ. Dùng Idempotency-Key. Lấy poiId từ Tour. Trả 201 với checkInId. | [Quy tắc GPS](../checkin/src/main/java/vn/hq/checkin/Rules.java), T06–T07 |
+| Gửi sai thứ tự | Tour tra tiến độ. Chưa tham gia trả 403, sai thứ tự trả 422, nhiệm vụ đã xong với khóa mới trả 409. Cùng khóa và cùng nội dung nhận lại biên nhận cũ. | [Tour](catalog.md), [thử gửi lại](../scripts/test-gateway.ps1) |
+| Mất phản hồi từ Progress | Gửi lại cùng checkInId. Progress phân biệt cùng sự kiện với thay đổi dữ liệu (`CHECKIN_CONFLICT`) và hoàn thành trùng nhiệm vụ (`QUEST_ALREADY_COMPLETED`). Hai xung đột trả 409. | [Progress](../progress/src/main/java/com/heritagequest/progress/service/ProgressService.java), T08 |
+| Hai tour qua cùng điểm | Ghi tiến độ và tính điểm theo tour. Mỗi người chỉ mở một lần cho mỗi contentId. Xác định tour mở đầu tiên trước khi lọc thư viện theo tour. | [SQL](../progress/src/main/resources/schema.sql), [Workers](../edge/progress.js), T27 |
+| Phản hồi và gián đoạn | Đọc `success` và `data` hoặc `error`. Khi chưa xác minh được phiên do SQL tạm ngừng, trả 503 AUTH_UNAVAILABLE để người dùng thử lại. | [Web](../web/src/catalog.ts), T25, T28 |
+
+Chạy `node scripts/check-contracts.cjs` để đối chiếu phương thức, đường dẫn và module với Postman. Script này không kiểm tra toàn bộ giá trị phản hồi. Cần chạy thêm các ca nghiệp vụ trên Docker và Workers riêng.

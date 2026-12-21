@@ -89,3 +89,28 @@ foreach ($q in $route.quests) {
 }
 if ($state.status -ne 'COMPLETED' -or $state.progressPercent -ne 100 -or $total -ne 25) {throw 'Completion'}
 Write-Host "PASS $public, visibility, role, owner, revision, archive, order, publish, unlock, 0/50/100%, 25 points"
+
+# A second tour can grant points at the same POI, but must not unlock its story twice.
+$copy=Invoke-CourseApi $owner POST $admin @{name="Bản sao $id";quests=@($first)} 201
+$copyId=$copy.tourId
+$null=Invoke-CourseApi $owner POST "$admin/$copyId/publish?revision=1"
+$null=Invoke-CourseApi $guest POST "tours/$copyId/join"
+$stop=(Invoke-CourseApi $guest GET "tours/$copyId").quests[0]
+$visit=@{tourId=$copyId;questId=$stop.questId;latitude=$point.latitude;longitude=$point.longitude;
+    accuracy=5;capturedAt=[DateTimeOffset]::UtcNow.ToString('o')}
+$null=Invoke-CourseApi $guest POST 'checkin/verify' $visit 201
+$deadline=[DateTimeOffset]::UtcNow.AddSeconds(60)
+do {
+    Start-Sleep -Seconds 2
+    $state=Invoke-CourseApi $guest GET "tours/$copyId"
+    $reward=Invoke-CourseApi $guest GET 'rewards/me'
+    if ($state.status -eq 'COMPLETED' -and $reward.totalPoints -eq 37) {break}
+    if ([DateTimeOffset]::UtcNow -ge $deadline) {throw 'Shared stop did not grant separate progress and points'}
+} while ($true)
+$library='progress/unlocked-content'
+$story=@(Invoke-CourseApi $guest GET $library | Where-Object contentId -eq $saved.contentId)
+$filtered=Invoke-CourseApi $guest GET "$library`?tourId=$copyId"
+if ($story.Count -ne 1 -or $story[0].tourId -ne $tour.tourId -or $saved.contentId -in $filtered.contentId) {
+    throw 'Expected one reading attributed to the first tour'
+}
+Write-Host 'PASS shared stop, one reading attributed to first tour, both tours completed and 37 points'

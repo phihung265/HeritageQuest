@@ -43,11 +43,15 @@ async function main() {
     assert.equal(await p.locator('.tour-choice').getAttribute('value'),'tour-101')
     console.log('PASS mobile guide, preview and route selection')
     await p.getByRole('button',{name:/Tham gia hành trình/}).click()
-    await click('Ngoài vùng')
+    await p.context().grantPermissions(['geolocation'],{origin:base.origin})
+    await p.context().setGeolocation({latitude:21.02,longitude:105.83589,accuracy:5})
+    await click('Lấy vị trí')
     await click('Check-in')
     await p.getByText(/GEOFENCE_OUT_OF_RANGE/).waitFor()
     assert.equal(await p.locator('progress').getAttribute('value'),'0')
-    await click('Trong vùng')
+    await p.context().setGeolocation({latitude:21.0285866,longitude:105.8358909,accuracy:5})
+    await click('Lấy vị trí')
+    await p.locator('.fix-info').filter({hasText:'21.02859, 105.83589'}).waitFor()
     await p.locator('.user-location').waitFor()
     let original
     await p.route('**/api/v1/checkin/verify',async route=>{

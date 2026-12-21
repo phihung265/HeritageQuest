@@ -1,6 +1,6 @@
-import {useEffect, useRef, useState} from 'react'
+import {useEffect, useMemo, useRef, useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import L from 'leaflet'
+import {JourneyMap,type Fix} from './JourneyMap'
 import 'leaflet/dist/leaflet.css'
 import './fonts.css'
 import {Explore} from './Explore'
@@ -18,48 +18,6 @@ import {TourPicker} from './TourPicker'
 import {PoiEditor} from './PoiEditor'
 import {AccountMenu} from './Account'
 import {auth,type Login} from './catalog'
-
-type Fix = {latitude:number; longitude:number; accuracy:number; capturedAt:string}
-
-function JourneyMap({poi,fix}:{poi:Poi|null; fix:Fix|null}) {
-  const [mapError,setMapError]=useState(false)
-  const box = useRef<HTMLDivElement>(null)
-  useEffect(()=>{
-    if (!box.current) return
-    const map=L.map(box.current,{zoomAnimation:false,fadeAnimation:false}).setView([21.0285866,105.8358909],17)
-    setMapError(false)
-    const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
-      attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-    }).addTo(map)
-    tiles.on('tileerror',()=>setMapError(true))
-    const bounds=L.latLngBounds([])
-    if(poi) {
-      const point:L.LatLngTuple=[poi.latitude,poi.longitude]
-      const circle=L.circle(point,{radius:poi.geofenceRadius,color:'#17654e',fillOpacity:.15,weight:2,dashArray:'6 5'}).addTo(map)
-      const icon=L.divIcon({className:'map-beacon',iconSize:[24,24],html:'<span></span>'})
-      L.marker(point,{icon,title:poi.name}).addTo(map).bindTooltip(Object.assign(document.createElement('span'),{textContent:poi.name}))
-      bounds.extend(circle.getBounds())
-    }
-    if(fix) {
-      const icon=L.divIcon({className:'user-location',iconSize:[16,16]})
-      const layer=L.marker([fix.latitude,fix.longitude],{icon,title:'Vị trí của bạn',zIndexOffset:1000}).addTo(map)
-      layer.bindTooltip('Vị trí của bạn')
-      bounds.extend(layer.getLatLng())
-    }
-    if(bounds.isValid()) map.fitBounds(bounds.pad(.25),{maxZoom:18,animate:false})
-    const resize=new ResizeObserver(()=>map.invalidateSize({animate:false}))
-    resize.observe(box.current)
-    return ()=>{resize.disconnect();map.remove()}
-  },[poi,fix])
-  return <figure className="map-panel" id="ban-do-nhiem-vu">
-    <figcaption>Bản đồ nhiệm vụ
-      {poi&&<small>{poi.latitude.toFixed(5)}, {poi.longitude.toFixed(5)}</small>}
-    </figcaption>
-    {mapError&&<p role="status">Chưa tải được nền bản đồ. Bạn vẫn có thể check-in.</p>}
-    <div ref={box} className="map" aria-label="Bản đồ vị trí và vùng check-in"/>
-    {fix&&<div className="legend"><span>Điểm tham quan</span><span>Vị trí của bạn</span></div>}
-  </figure>
-}
 
 type Unlock={contentId:string;source:string;tourId:string;unlockedAt:string}
 type Session = {login:Login;token:string; tours:Tour[]; pois:Poi[]; route:Route}
@@ -129,7 +87,15 @@ function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
   const selected=pois.find(p=>p.contentId===reading)
   const [index,setIndex]=useState(()=>nextStop(route))
   const [fix,setFix]=useState<Fix|null>(null)
-  const [simulated,setSimulated]=useState(false)
+  const simulated=fix?.source==='demo'
+  const [locating,setLocating]=useState(false)
+  const [gpsError,setGpsError]=useState('')
+  const request=useRef(0)
+  const points=useMemo(()=>route.quests.flatMap(q=>pois.filter(p=>p.poiId===q.poiId&&!p.hidden)),[route,pois])
+  useEffect(()=>()=>{request.current++},[])
+  function clearLocation(){
+    request.current++;setFix(null);setLocating(false);setGpsError('')
+  }
   const [busy,setBusy]=useState(false)
   const [pending,setPending]=useState<{key:string;body:string}|null>(null)
   const [waiting,setWaiting]=useState('')
@@ -160,7 +126,7 @@ function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
   }
 
   function select(i:number){
-    setIndex(i); setFix(null); setMessage('');setMilestone('')
+    setIndex(i); clearLocation(); setMessage('');setMilestone('')
     if(visit.current&&visit.current.getBoundingClientRect().top<0){
       requestAnimationFrame(()=>visit.current?.scrollIntoView({block:'start'}))
     }
@@ -210,29 +176,27 @@ function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
   },[waiting,token,route.tourId])
 
   function locate(){
-    if(!navigator.geolocation){setMessage('Trình duyệt cần hỗ trợ định vị trên HTTPS hoặc localhost.');return}
-    setBusy(true);setMessage('')
+    if(blocked)return
+    clearLocation();setMessage('')
+    if(!navigator.geolocation){setGpsError('Trình duyệt cần hỗ trợ định vị trên HTTPS hoặc localhost.');return}
+    const ticket=request.current
+    setLocating(true)
     navigator.geolocation.getCurrentPosition(pos=>{
+      if(ticket!==request.current)return
       const {latitude,longitude,accuracy}=pos.coords
-      setSimulated(false)
-      setFix({latitude,longitude,accuracy,capturedAt:new Date(pos.timestamp).toISOString()})
+      setLocating(false)
+      setFix({source:'device',latitude,longitude,accuracy,capturedAt:new Date(pos.timestamp).toISOString()})
       setMessage(accuracy>50?'Sai số trên 50 m. Bạn có thể lấy lại vị trí.':'Đã lấy vị trí')
-      setBusy(false)
-    },err=>{setFix(null);setBusy(false);setMessage(err.code===1?'Bạn đã từ chối quyền vị trí. Hãy cho phép trong cài đặt trình duyệt.':'Chưa lấy được vị trí. Hãy thử lại.')},
-    {enableHighAccuracy:true,timeout:15000,maximumAge:0})
-  }
-  function simulate(outside:boolean){
-    if(!poi) return
-    // Move along a meridian by two radii for the outside sample.
-    const offset=outside ? (2*poi.geofenceRadius/6371000)*(180/Math.PI) : 0
-    const latitude=poi.latitude+(poi.latitude>0 ? -offset : offset)
-    setFix({latitude,longitude:poi.longitude,accuracy:5,capturedAt:new Date().toISOString()})
-    setSimulated(true)
-    setMessage('Đã chọn vị trí giả lập. Bấm Check-in để gửi.')
+    },err=>{
+      if(ticket!==request.current)return
+      setLocating(false)
+      setGpsError(err.code===1?'Bạn đã từ chối quyền vị trí. Hãy cho phép trong cài đặt trình duyệt.':'Chưa lấy được vị trí. Hãy thử lại.')
+    },{enableHighAccuracy:true,timeout:15000,maximumAge:0})
   }
   async function submit(){
-    if(!fix)return
-    const attempt=pending??{key:crypto.randomUUID(),body:JSON.stringify({tourId:route.tourId,questId:quest.questId,...fix})}
+    if(fix?.source!=='device'||busy||locating)return
+    const {latitude,longitude,accuracy,capturedAt}=fix
+    const attempt=pending??{key:crypto.randomUUID(),body:JSON.stringify({tourId:route.tourId,questId:quest.questId,latitude,longitude,accuracy,capturedAt})}
     setPending(attempt);setBusy(true)
     try{
       const result=await api<{distance:number}>(token,'checkin/verify',{
@@ -254,6 +218,7 @@ function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
 
   function browse(value:boolean){
     setMessage('')
+    if(!pending)clearLocation()
     setExploring(value)
     window.history.replaceState(null,'',window.location.pathname+window.location.search)
     window.scrollTo({top:0,behavior:'instant'})
@@ -272,6 +237,7 @@ function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
       {account}
     </Header>}
     <main className="wrap dashboard">
+      {simulated&&<a className="demo-notice" href="#ban-do-nhiem-vu">Đang giả lập · Bản đồ</a>}
       <section className="itinerary">
         <div className="tour-picker">
           <TourPicker tours={tours} value={route.tourId} disabled={blocked} loading={loadingTour} change={id=>void loadTour(id)}/>
@@ -311,23 +277,20 @@ function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
           done?<><Milestone finished={finished} celebrate={milestone===quest.questId}/>
             {!finished&&<button className="primary-action" onClick={()=>select(next)}>Đến chặng tiếp theo <ArrowRight/></button>}</>:
           !poi||poi.hidden||poi.status!=='ACTIVE'||!quest.active?<p>Điểm này đang tạm đóng</p>:
+          simulated?<p className="sim-label">Đang giả lập · Không ghi nhận check-in</p>:
           !route.joined?<button disabled={busy} className="primary-action" onClick={()=>void loadTour(route.tourId,true)}>Tham gia hành trình <ArrowRight/></button>:
           index!==next?<button onClick={()=>select(next)}>Quay về chặng {next+1}</button>:
           waiting?<p className="sync" role="status">Đang đồng bộ tiến độ…</p>:<>
-            <button className={fix?'secondary-action':'primary-action'} disabled={blocked} onClick={locate}><LocateFixed/> Lấy vị trí</button>
-            {import.meta.env.VITE_DEMO_GPS==='true'&&<fieldset className="gps-demo" disabled={blocked}>
-              <legend>GPS giả lập</legend>
-              <button aria-pressed={simulated&&!!fix&&fix.latitude===poi.latitude} onClick={()=>simulate(false)}>Trong vùng</button>
-              <button aria-pressed={simulated&&!!fix&&fix.latitude!==poi.latitude} onClick={()=>simulate(true)}>Ngoài vùng</button>
-            </fieldset>}
-            {fix&&<p className="fix-info">{simulated?'GPS giả lập':'GPS thiết bị'} · Sai số {Math.round(fix.accuracy)} m<br/>{fix.latitude.toFixed(5)}, {fix.longitude.toFixed(5)}</p>}
-            <button className="primary-action" disabled={!fix||busy} onClick={submit}><MapPin/>{pending?'Gửi lại':'Check-in'}</button>
+            <button className={fix?'secondary-action':'primary-action'} disabled={blocked||locating} onClick={locate}><LocateFixed/> {locating?'Đang định vị…':'Lấy vị trí'}</button>
+            {fix?.source==='device'&&<p className="fix-info">GPS thiết bị · Sai số {Math.round(fix.accuracy)} m<br/>{fix.latitude.toFixed(5)}, {fix.longitude.toFixed(5)}</p>}
+            <button className="primary-action" disabled={!fix||busy||locating} onClick={submit}><MapPin/>{pending?'Gửi lại':'Check-in'}</button>
           </>}
         {finished&&!route.fixture&&<p>Chọn một chặng để đọc lại câu chuyện hoặc bắt đầu hành trình mới</p>}
         <p role="status">{busy?'Đang xử lý…':message}</p>
         </div>
       </section>
-      <div className="location"><JourneyMap poi={poi??null} fix={fix}/>
+      <div className="location"><JourneyMap key={route.tourId} poi={poi} stops={points} fix={fix} disabled={blocked||exploring} locate={locate} locating={locating} message={gpsError}
+        simulate={p=>{request.current++;setLocating(false);setGpsError('');setMessage('');setFix({...p,source:'demo'})}}/>
         {done&&poi?.contentId&&!route.fixture&&(!!libraryError||unlocks.some(u=>u.contentId===poi.contentId))&&<Reader key={poi.poiId+'-'+poi.revision} token={token} poi={poi}/>}
       </div>
       {!route.fixture&&role!=='ORGANIZER'&&<section className="reward-panel" id="library">

@@ -44,9 +44,6 @@ services:
     logging: *bounded
   web:
     ports: !reset []
-    build:
-      args:
-        VITE_DEMO_GPS: "false"
     logging: *bounded
   edge:
     profiles: !reset []

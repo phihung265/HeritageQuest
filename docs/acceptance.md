@@ -102,7 +102,7 @@ node scripts/test-web.cjs http://127.0.0.1:15183 hq-course-test
 | T05 | F03–F04, F06 | Xuất bản khi POI bị ẩn, sau đó khôi phục rồi thử lại | Lần đầu 422. Tour mới chạy đủ 0%, 50%, 100%, hai bài đọc và 25 điểm. |
 | T06 | F04–F05 | test-journey, chưa tham gia, tham gia hai lần, bỏ chặng, GPS ngoài vùng | 403, ghi danh một lần, 422 sai thứ tự và 422 ngoài vùng. |
 | T07 | F05 | test_checkin.py, hai yêu cầu đồng thời, thay payload, phát lại lỗi | Cùng biên nhận 201, 409 khi đổi dữ liệu, lỗi 422 phát lại nguyên trạng. |
-| T08 | F05–F06 | test-recovery và tùy chọn -LostReply, test-progress-lease | Đợt 21/12 đồng bộ sau 3 lần gửi khi ngắt Progress và 2 lần khi mất phản hồi. Mỗi ca chỉ có một biên nhận. Hết lượt chuyển REVIEW. |
+| T08 | F05–F06 | test-recovery và tùy chọn -LostReply, test-progress-lease | Ba lần ngắt Progress đồng bộ sau 4, 3 và 3 lượt thử. Mất phản hồi đồng bộ sau 2 lượt. Mỗi ca chỉ có một biên nhận. Hết lượt chuyển REVIEW. |
 | T09 | F02, F06–F07 | test-journey, lần lượt đi hết ba tour và phát lại từng check-in | 9 chặng, 12 lượt mở khóa, điểm tích lũy 180, 320, 410 và 3 huy hiệu. Tài khoản khác không đọc được. |
 | T10 | F06–F07 | test-reward-handoff -Recovery | Có REWARD_FAILED khi Reward dừng, sau đó REWARD_GRANTED và đúng 50 điểm. |
 | T11 | F01–F07 | Newman chạy bộ tích hợp với khách mới và bộ Check-in trên môi trường giả lập riêng | Bản tích hợp đạt 23 điều kiện trong 20 yêu cầu, tour một chặng nhận 42 điểm. Bản giả lập đạt 23 điều kiện trong 12 yêu cầu. |
@@ -134,7 +134,7 @@ Chạy `node scripts/check-contracts.cjs` để kiểm tra 38 thao tác được
 | F01–F03, F08 | `npm test --prefix edge` trên Wrangler local với D1 thử | Không sửa được điểm của người khác, từ chối revision cũ, khóa tour đã xuất bản, chặn ORGANIZER check-in và chặn thay đổi cấu hình huy hiệu sai vai trò. |
 | F05–F07 | Cùng bộ API local, 3 tour, 9 chặng | Từ chối sai thứ tự, ngoài vùng, sai số quá mức, mẫu hết hạn và mã lượt sai. Gửi song song trả cùng biên nhận. Đủ 410 điểm, 3 huy hiệu, 3 chứng nhận. Bằng điểm thì cùng hạng. Lọc bài đọc theo tour và phân trang lịch sử đúng. |
 | Khả năng phục hồi | `node scripts/test-edge-browser.cjs` trên localhost sau khi đợi cửa sổ giới hạn mới | Mô phỏng GPS và mất phản hồi sau commit rồi trả 429. Gửi lại giữ nguyên nội dung và khóa, hoàn thành 25%, tổng 50 điểm. |
-| F05, F06 | `test-recovery.ps1` với fixture tách biệt, thêm `-LostReply` cho ca thứ hai, sau đó chạy `test-progress-lease.ps1` | Dừng Progress rồi khởi động lại, đồng bộ sau 3 lần gửi trong lần chạy 21/12. Mất phản hồi đồng bộ lại sau 2 lần. Mỗi ca có một biên nhận. Worker không vượt hạn gửi khi lease cũ hết hiệu lực. |
+| F05, F06 | `test-recovery.ps1` với fixture tách biệt, thêm `-LostReply` cho ca thứ hai, sau đó chạy `test-progress-lease.ps1` | Giữ Progress dừng đến khi Check-in nhận việc lần thứ hai. Bộ đếm `tries` tăng khi nhận việc, trước lúc gọi HTTP. Ba lần chạy sau deploy ngày 21/12 đồng bộ sau 4, 3 và 3 lượt. Ca mất phản hồi cần 2 lượt. Mỗi ca có một biên nhận. Worker không vượt hạn gửi khi lease cũ hết hiệu lực. |
 | Giao diện | `scripts/test-responsive.cjs` với Chrome, Edge, Firefox, WebKit | 40/40 cấu hình viewport trên URL Workers đạt. Chưa kiểm tra trên thiết bị vật lý. |
 | Production | `node edge/smoke.mjs` | HTTPS, CSP, health, danh mục và bảo vệ API quản trị đạt. Không ghi điểm công khai. |
 

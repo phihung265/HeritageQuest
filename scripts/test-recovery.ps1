@@ -43,7 +43,9 @@ if ($LostReply) {
     if ($LASTEXITCODE) { throw 'Could not stop the fixture' }
     try {
         $id=& "$PSScriptRoot/test-gateway.ps1" -BaseUrl $BaseUrl
-        $null=Wait-Delivery $id 'PENDING' 1
+        # ProgressDelivery increments tries when it claims a row, before the HTTP call.
+        # Keep the fixture offline until a second claim proves the first was retried.
+        $null=Wait-Delivery $id 'PENDING' 2
     } finally {
         docker compose start progress-fixture | Out-Host
         if ($LASTEXITCODE) { throw 'Could not restart the Progress fixture' }

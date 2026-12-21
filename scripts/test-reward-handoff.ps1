@@ -1,5 +1,8 @@
 param([switch]$Recovery, [switch]$Web,[string]$Project='heritagequest-web')
 $ErrorActionPreference = 'Stop'
+if ($Recovery -and (!$Web -or $Project -cnotmatch '^hq-[a-z0-9-]+-test$')) {
+    throw 'Recovery stops Reward. Use -Web with an isolated hq-...-test project.'
+}
 $compose = @('compose','-f','compose.yaml','-f','compose.progress.yaml')
 if ($Web) {
     $compose += @('-p',$Project,'-f','compose.deploy.yaml')
@@ -25,11 +28,17 @@ function Wait-ProgressEvent($event, $seconds) {
 $before = Invoke-RestMethod "$base/api/v1/rewards/me" -Headers $headers
 if (!$before.success -or $before.data.totalPoints -ne 0) { throw 'Expected a fresh Reward account' }
 if ($Recovery) {
+    $sql=docker @compose ps -q sqlserver
+    if ($LASTEXITCODE -or !$sql -or $address -notmatch '^127\.0\.0\.1:\d+$') { throw 'Expected an isolated local endpoint.' }
+    $volume=docker inspect --format '{{range .Mounts}}{{if eq .Destination "/var/opt/mssql"}}{{.Name}}{{end}}{{end}}' $sql
+    if ($LASTEXITCODE -or $volume -cne "${Project}_heritage-data") { throw 'Expected a dedicated test volume.' }
     $rewardUrl = docker @compose exec -T progress printenv REWARD_SERVICE_URL
     if ($LASTEXITCODE -or $rewardUrl -ne 'http://reward-service:8085') {
         throw 'Recovery requires Progress to use the Reward service in this Compose project.'
     }
-    docker @compose stop reward-service
+    $rewardId=docker @compose ps -q reward-service
+    if ($LASTEXITCODE -or !$rewardId -or @($rewardId).Count -ne 1) { throw 'Expected one running Reward.' }
+    docker stop $rewardId | Out-Null
     if ($LASTEXITCODE) { throw 'Could not stop Reward' }
 }
 try {
@@ -37,7 +46,7 @@ try {
     if ($Recovery) { Wait-ProgressEvent 'REWARD_FAILED' 60 }
 } finally {
     if ($Recovery) {
-        docker @compose start reward-service
+        docker start $rewardId | Out-Null
         if ($LASTEXITCODE) { throw 'Could not restart Reward' }
     }
 }

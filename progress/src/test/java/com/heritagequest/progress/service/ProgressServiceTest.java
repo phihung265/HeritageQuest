@@ -259,6 +259,7 @@ class ProgressServiceTest {
         assertEquals(1, result.outboxIdsToSend().size());
         var outbox = ArgumentCaptor.forClass(RewardOutbox.class);
         verify(rewardOutboxRepository).save(outbox.capture());
+        assertTrue(outbox.getValue().getNextRetryAt().isAfter(java.time.Instant.now()));
         var queued = new ObjectMapper().readTree(outbox.getValue().getPayloadJson());
         assertEquals(4, java.util.UUID.fromString(queued.required("idempotencyKey").asText()).version());
         assertTrue(queued.required("grant").required("isTourCompleted").asBoolean());

@@ -5,7 +5,11 @@ function distance(lat,lon,point){
   return 12742000*Math.asin(Math.min(1,Math.sqrt(a)))
 }
 export async function verify(req,db,player,{route,poi}){
-  const {tourId,questId,latitude,longitude,accuracy,capturedAt}=await body(req)
+  const sample=await body(req)
+  // Match the strict SQL Check-in DTO. Simulator samples never belong in the ledger.
+  if(Object.keys(sample).some(k=>!['tourId','questId','latitude','longitude','accuracy','capturedAt'].includes(k)))
+    fail(400,'INVALID_SAMPLE','Chỉ chấp nhận mẫu GPS thiết bị.')
+  const {tourId,questId,latitude,longitude,accuracy,capturedAt}=sample
   const tour=route(tourId)
   const idx=tour?.quests.findIndex(q=>q.questId===questId)??-1
   if(idx<0)notFound()

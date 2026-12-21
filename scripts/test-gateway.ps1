@@ -29,6 +29,9 @@ try {
     if (!$tour.data.joined) {
         $null = Invoke-RestMethod "$BaseUrl/api/v1/tours/tour-101/join" -Headers $headers -Method Post
     }
+    $demo=$payload|ConvertFrom-Json -AsHashtable
+    $demo.source='demo'
+    $null=Send-Visit $token ($demo|ConvertTo-Json) 400
     $first=Send-Visit $token $payload 201
     $second=Send-Visit $token $payload 201
     if ($first -cne $second) { throw 'Replay differs' }

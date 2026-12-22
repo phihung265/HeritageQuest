@@ -1,4 +1,4 @@
-// Disposable loopback stacks only. No check-in is allowed in this scenario.
+// Disposable loopback stacks only. Map previews never write. Sample check-ins persist.
 const assert=require('node:assert/strict')
 const {chromium}=require('playwright')
 const {join}=require('node:path')
@@ -182,23 +182,44 @@ async function main(){
     await button('Thử trên bản đồ').waitFor()
     assert.equal(await button('Check-in').isDisabled(),true)
     assert.equal(await p.locator('progress').getAttribute('value'),'0')
+    assert.deepEqual(writes,[])
+    console.log('PASS late GPS, invalid coordinates, map, drag, route, pause, reset, denied permission, real GPS and reload with zero writes')
     if(base.endsWith(':18771')){
       await p.evaluate(()=>Object.defineProperty(navigator,'geolocation',{value:undefined}))
+      const endpoint=base+'/api/v1/checkin/verify'
+      const receipts=new Set()
       for(const percent of [25,50,75,100]){
+        assert.ok(await button('Check-in').isDisabled())
         await click('Giả lập vị trí')
         await p.locator('.visit-body .fix-info').filter({hasText:'Vị trí giả lập'}).waitFor()
-        await click('Check-in thử')
+        assert.equal(writes.length,receipts.size)
+        const accepted=p.waitForResponse(r=>r.url()===endpoint)
+        await click('Check-in')
+        const response=await accepted
+        assert.equal(response.status(),201)
+        const {data}=await response.json()
+        assert.ok(data.checkInId)
+        assert.equal(data.distance,0)
+        receipts.add(data.checkInId)
         await p.locator('progress[value="'+percent+'"]').waitFor()
+        if(percent===25){
+          await p.locator('.reward-points strong').filter({hasText:/^50$/}).waitFor()
+          await p.locator('.badges li').first().waitFor()
+          await p.locator('#library button').first().click()
+          await p.locator('#library .reader p').filter({hasNotText:'Đang mở bài đọc',hasNot:p.locator('button')}).waitFor()
+        }
         if(percent<100)await click('Đến chặng tiếp theo')
       }
-      await click('Về hành trình thật')
-      await p.locator('progress[value="0"]').waitFor()
-      assert.equal(await button('Check-in').isDisabled(),true)
-      console.log('PASS practice without geolocation, four stops, exit to original progress')
+      await p.reload({waitUntil:'domcontentloaded'})
+      await p.locator('progress[value="100"]').waitFor()
+      await p.locator('.reward-points strong').filter({hasText:/^180$/}).waitFor()
+      await p.locator('#library button').nth(3).waitFor()
+      await p.locator('.badges li').first().waitFor()
+      assert.equal(receipts.size,4)
+      assert.deepEqual(writes,Array(4).fill(endpoint))
+      console.log('PASS saved simulated check-ins without GPS, 4 readings, badge and 180 points after reload')
     }
-    assert.deepEqual(writes,[])
     assert.deepEqual(errors,[])
-    console.log('PASS late GPS, invalid coordinates, map, drag, route, pause, reset, denied permission, real GPS and reload with zero writes')
   }finally{await browser.close()}
 }
 main().catch(e=>{console.error(e.stack.slice(0,800));process.exitCode=1})

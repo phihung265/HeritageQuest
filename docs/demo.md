@@ -2,11 +2,11 @@
 
 [Phân vai, thời lượng và câu hỏi phản biện](defense.md). Dùng project thử riêng cho các thao tác ghi hoặc ngắt dịch vụ.
 
-Có thể mở [website chính](https://hanoi.heritagequest-vn.workers.dev) để giới thiệu bản đồ và đăng nhập từ xa. Để trình bày kiến trúc và mô phỏng GPS, dùng Docker. [Bản Sites](https://heritagequest-hanoi.hiro-hazakur-5097.chatgpt.site) chỉ minh họa trải nghiệm du khách trên Workers và D1.
+Có thể mở [website chính](https://hanoi.heritagequest-vn.workers.dev) để thử hành trình bằng GPS hoặc vị trí giả lập. Để trình bày kiến trúc năm dịch vụ, dùng Docker. [Bản Sites](https://heritagequest-hanoi.hiro-hazakur-5097.chatgpt.site) chỉ minh họa trải nghiệm du khách trên Workers và D1.
 
 1. Chạy `./scripts/deploy-web.ps1`. Dùng `docker ps --filter label=com.docker.compose.project=heritagequest-web --format "{{.Names}}"` để chỉ ra năm dịch vụ nghiệp vụ và ba thành phần dùng chung. Mở http://localhost:5180. Chọn **Hành trình**, mở **Văn Miếu – Quốc Tử Giám** và chọn **Vào trải nghiệm**. Trong tab Network, kiểm tra `POST /api/v1/auth/guest` do Gateway xử lý. Tránh trình chiếu token hoặc cookie.
 2. Chọn Văn Miếu và **Tham gia hành trình**. Chọn thử chặng 2 để thấy yêu cầu quay về chặng 1.
-3. Chọn **Giả lập vị trí** ngay cạnh **Lấy vị trí**. Kiểm tra tên Khuê Văn Các và bấm **Check-in** trên Docker localhost. Chức năng này dùng tọa độ mẫu của chặng, không cần cấp quyền GPS. Ghim ở **Thử trên bản đồ** chỉ giúp xem khoảng cách.
+3. Chọn **Giả lập vị trí** ngay cạnh **Lấy vị trí**. Kiểm tra tên Khuê Văn Các và bấm **Check-in** để lưu tiến độ, mở bài đọc và nhận điểm. Chức năng này dùng tọa độ mẫu của chặng, không cần cấp quyền GPS. Ghim ở **Thử trên bản đồ** chỉ giúp xem khoảng cách.
 4. Chờ chặng đầu được đánh dấu hoàn thành. Xem bài đọc, huy hiệu và 50 điểm. Chọn **Lịch sử tour** để đối chiếu sự kiện. Nhấn **Đến chặng tiếp theo** và hoàn thành 3 chặng còn lại. Tổng điểm Văn Miếu là 180.
 5. Chuyển sang tour khác rồi quay lại kiểm tra trạng thái đã lưu. Lưu phiên khách bằng cách đăng ký, đăng xuất và đăng nhập bằng tài khoản đã cấp quyền ADMIN để xem chức năng quản lý POI.
 6. Dùng `./scripts/test-journey.ps1 -BaseUrl http://127.0.0.1:15183` trên project thử để kiểm tra tự động cả ba tour. Bộ dữ liệu ban đầu có 9 chặng và 3 huy hiệu.

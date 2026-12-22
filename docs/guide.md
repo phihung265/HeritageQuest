@@ -2,9 +2,9 @@
 
 ## Dùng ngay trên trình duyệt
 
-Mở [HeritageQuest Hà Nội](https://hanoi.heritagequest-vn.workers.dev). Bạn có thể xem bản đồ và các tuyến trước khi đăng nhập. Chọn **Vào trải nghiệm** rồi **Tham gia hành trình**. Ở chặng đầu tiên, bật quyền vị trí, chọn **Lấy vị trí** rồi **Check-in**. Nếu bị gián đoạn sau khi gửi, chọn **Gửi lại** để giữ mã lượt cũ. Khi bị giới hạn thao tác, đợi một phút.
+Mở [HeritageQuest Hà Nội](https://hanoi.heritagequest-vn.workers.dev). Bạn có thể xem bản đồ và các tuyến trước khi đăng nhập. Chọn **Vào trải nghiệm** rồi **Tham gia hành trình**. Ở chặng đầu tiên, chọn **Giả lập vị trí** hoặc cấp quyền GPS và chọn **Lấy vị trí**, rồi **Check-in**. Nếu bị gián đoạn sau khi gửi, chọn **Gửi lại** để giữ mã lượt cũ. Khi bị giới hạn thao tác, đợi một phút.
 
-Để giữ tiến độ trên thiết bị khác, chọn **Khách → Đăng ký và giữ tiến độ** trước khi đăng xuất. Tài khoản này chỉ dùng trên website Workers. Bản Internet dùng GPS thiết bị và dữ liệu vị trí tham khảo. Chưa có xác nhận khảo sát tại từng di tích. Khi trình bày trên lớp, dùng bản Docker bên dưới để thử GPS giả lập.
+Để giữ tiến độ trên thiết bị khác, chọn **Khách → Đăng ký và giữ tiến độ** trước khi đăng xuất. Tài khoản này chỉ dùng trên website Workers. Docker và Sites có kho dữ liệu riêng. Tọa độ mẫu không chứng minh người chơi đã tới di tích.
 
 ## Cài bản tích hợp
 
@@ -32,7 +32,7 @@ Chọn **Đăng nhập** để đăng ký hoặc truy cập tài khoản. **Vào
 ### Du khách
 
 1. Trên trang **Khám phá**, chọn một trong ba hành trình nổi bật hoặc một điểm trên bản đồ. Chọn **Vào trải nghiệm** để mở tour đó. Sau khi đăng nhập, dùng danh sách **Hành trình của bạn** để đổi tour và đọc mô tả từng chặng. Chọn **Tham gia hành trình**. Trên bản đồ, vòng tròn biểu thị vùng được phép check-in.
-2. Dùng **Lấy vị trí** để lấy GPS thiết bị, hoặc **Giả lập vị trí** để chọn tâm chặng hiện tại. Trên Docker tại localhost, chọn **Check-in** để lưu kết quả thử qua API. Trên web công khai, chọn **Check-in thử** rồi **Đến chặng tiếp theo**. Lượt tập không ghi check-in, mở khóa bài hay cộng điểm. Chọn **Về hành trình thật**, tải lại hoặc đổi tour để kết thúc lượt tập. Công cụ **Thử trên bản đồ** dành riêng cho kéo ghim và phát tuyến.
+2. Dùng **Lấy vị trí** để lấy GPS thiết bị hoặc **Giả lập vị trí** để chọn tâm chặng hiện tại. Chọn **Check-in** để lưu tiến độ, mở bài đọc, tính điểm xếp hạng và xét huy hiệu theo cùng quy tắc. Các lượt tập cũ chưa gửi lên máy chủ không được cộng hồi tố. Dùng **Thử trên bản đồ** khi chỉ muốn kéo ghim và phát tuyến.
 3. Khi nhận phản hồi, đợi thanh tiến độ thay đổi. Nếu mất kết nối, dùng **Gửi lại** để giữ nguyên khóa. Dùng **Cập nhật** nếu tiến độ chưa kịp đồng bộ.
 4. Mở **Thư viện** để đọc lại bài. Trong **Phần thưởng**, xem thành tích, lịch sử tour và bảng xếp hạng. Điểm có thể xuất hiện sau bài đọc.
 

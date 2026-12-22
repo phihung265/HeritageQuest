@@ -7,7 +7,7 @@ import './simulation.css'
 type Point={latitude:number;longitude:number}
 export type Fix=Point & ({source:'device';accuracy:number;capturedAt:string}|{source:'demo'|'sample'})
 type Props={
-  poi?:Poi; stops:Poi[]; fix:Fix|null; disabled:boolean; rehearsing:boolean
+  poi?:Poi; stops:Poi[]; fix:Fix|null; disabled:boolean
   simulate:(point:Point)=>void; locate:()=>void; locating:boolean; message:string
 }
 const latLng=(p:Point)=>L.latLng(p.latitude,p.longitude)
@@ -33,7 +33,7 @@ function Coordinates({fix,move}:{fix:Point;move:(p:Point)=>void}){
   </form>
 }
 
-export function JourneyMap({poi,stops,fix,disabled,simulate,locate,locating,message,rehearsing}:Props){
+export function JourneyMap({poi,stops,fix,disabled,simulate,locate,locating,message}:Props){
   const box=useRef<HTMLDivElement>(null)
   const map=useRef<L.Map>()
   const marker=useRef<L.Marker>()
@@ -142,7 +142,7 @@ export function JourneyMap({poi,stops,fix,disabled,simulate,locate,locating,mess
       {demo||fix?.source==='sample'?<strong className="sim-label">Đang giả lập</strong>:<small>{fix?'GPS thiết bị':locating?'Đang định vị…':'Chưa lấy vị trí'}</small>}
     </figcaption>
     <div className="map-tools">
-      {demo?<button className="secondary-action" disabled={disabled} onClick={locate}><LocateFixed/>{rehearsing?'Đóng mô phỏng':'Về GPS thật'}</button>:
+      {demo?<button className="secondary-action" disabled={disabled} onClick={locate}><LocateFixed/>Về GPS thật</button>:
         <button className="secondary-action" disabled={disabled||!available} onClick={()=>choose(available)}><Navigation/>Thử trên bản đồ</button>}
       {distance!==null&&destination&&<span>{destination.name} · <b>{meters(distance)}</b></span>}
     </div>

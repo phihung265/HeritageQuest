@@ -21,8 +21,6 @@ import {auth,type Login} from './catalog'
 
 type Unlock={contentId:string;source:string;tourId:string;unlockedAt:string}
 type Session = {login:Login;token:string; tours:Tour[]; pois:Poi[]; route:Route}
-// Only the local course stack may submit a sample to the normal verification API.
-const localDemo=import.meta.env.MODE!=='edge'&&['localhost','127.0.0.1','[::1]'].includes(location.hostname)
 
 function Reader({token,poi}:{token:string;poi:Poi}){
   const [story,setStory]=useState('')
@@ -72,10 +70,7 @@ function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
   const [loadingTour,setLoadingTour]=useState(false)
   const [tourError,setTourError]=useState('')
   const [pois,setPois]=useState(session.pois)
-  const [savedRoute,setRoute]=useState(session.route)
-  const [practice,setPractice]=useState<string[]>([])
-  const rehearsing=practice.length>0
-  const route=rehearsing?{...savedRoute,completed:[...savedRoute.completed,...practice]}:savedRoute
+  const [route,setRoute]=useState(session.route)
   const [unlocks,setUnlocks]=useState<Unlock[]>([])
   const [libraryError,setLibraryError]=useState('')
   const [reading,setReading]=useState('')
@@ -88,7 +83,7 @@ function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
       .then(data=>{if(active)setUnlocks(data)})
       .catch(e=>{if(active)setLibraryError(errorText(e))})
     return ()=>{active=false}
-  },[token,savedRoute])
+  },[token,route])
   const selected=pois.find(p=>p.contentId===reading)
   const [index,setIndex]=useState(()=>nextStop(route))
   const [fix,setFix]=useState<Fix|null>(null)
@@ -149,7 +144,7 @@ function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
         if(!choices.some(t=>t.tourId===updated.tourId))throw new RequestError(404,'Hành trình vừa ngừng mở. Vui lòng chọn tuyến khác.')
         setTours(choices);browse(false)
       }
-      setPractice([]);setRoute(updated);setPois(points);select(nextStop(updated))
+      setRoute(updated);setPois(points);select(nextStop(updated))
       sessionStorage.setItem("hq-tour",updated.tourId)
     } catch(e){
       if(join||fromExplore)setMessage(errorText(e))
@@ -205,12 +200,6 @@ function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
   }
   async function submit(){
     if(!fix||fix.source==='demo'||busy||locating||waiting)return
-    if(fix.source==='sample'&&!localDemo){
-      setPractice(ids=>[...ids,quest.questId])
-      clearLocation();setMilestone(quest.questId);setMessage('')
-      return
-    }
-    if(rehearsing)return
     const {latitude,longitude}=fix
     const {accuracy,capturedAt}=fix.source==='device'?fix:{accuracy:5,capturedAt:new Date().toISOString()}
     const attempt=pending??{key:crypto.randomUUID(),body:JSON.stringify({tourId:route.tourId,questId:quest.questId,latitude,longitude,accuracy,capturedAt})}
@@ -263,13 +252,11 @@ function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
           <button className="refresh icon-btn" disabled={blocked} title="Cập nhật" aria-label="Cập nhật" onClick={()=>void loadTour(route.tourId)}>
             <RefreshCw/>
           </button>
-          <div className="tour-progress"><span>{rehearsing?'Tập thử':finished?'Đã hoàn thành':percent?'Đang đi':'Chưa bắt đầu'} · {route.completed.length}/{route.quests.length} chặng</span>
+          <div className="tour-progress"><span>{finished?'Đã hoàn thành':percent?'Đang đi':'Chưa bắt đầu'} · {route.completed.length}/{route.quests.length} chặng</span>
             <strong>{percent.toLocaleString('vi-VN')}%</strong>
             <progress aria-label="Tiến độ tour" max={100} value={percent}/>
           </div>
         </div>
-        {rehearsing&&<div className="practice-info"><span>Tập thử · Tiến độ chỉ hiện ở đây, không lưu điểm.</span>
-          <button className="secondary-action" disabled={blocked} onClick={()=>{setPractice([]);select(nextStop(savedRoute))}}>Về hành trình thật</button></div>}
         {tourError&&<p role="alert">{tourError}</p>}
         <div className="stops" ref={stops} role="group" aria-label="Các chặng">
           {route.quests.map((q,i)=>{
@@ -302,21 +289,21 @@ function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
           index!==next?<button onClick={()=>select(next)}>Quay về chặng {next+1}</button>:
           waiting?<p className="sync" role="status">Đang đồng bộ tiến độ…</p>:<>
             <div className="position-actions">
-              {!rehearsing&&<button className="secondary-action" disabled={blocked||locating} onClick={locate}><LocateFixed/> {locating?'Đang định vị…':'Lấy vị trí'}</button>}
+              <button className="secondary-action" disabled={blocked||locating} onClick={locate}><LocateFixed/> {locating?'Đang định vị…':'Lấy vị trí'}</button>
               <button className="secondary-action" aria-pressed={fix?.source==='sample'} disabled={blocked} onClick={useStop}><MapPinCheck/>Giả lập vị trí</button>
             </div>
-            {simulated&&<p className="sim-label">Ghim bản đồ chỉ để xem. Chọn Giả lập vị trí để thử chặng này.</p>}
-            {fix?.source==='sample'&&<p className="sim-label fix-info" role="status">Vị trí giả lập · {poi.name}<br/>{localDemo?'Check-in sẽ lưu tiến độ trên máy này.':'Tập thử không lưu điểm hoặc mở khóa bài đọc.'}</p>}
+            {simulated&&<p className="sim-label">Ghim bản đồ chỉ để xem. Chọn Giả lập vị trí để check-in tại chặng này.</p>}
+            {fix?.source==='sample'&&<p className="sim-label fix-info" role="status">Vị trí giả lập · {poi.name}<br/>Check-in sẽ lưu tiến độ và tính điểm trên bảng xếp hạng.</p>}
             {fix?.source==='device'&&<p className="fix-info">GPS thiết bị · Sai số {Math.round(fix.accuracy)} m<br/>{fix.latitude.toFixed(5)}, {fix.longitude.toFixed(5)}</p>}
-            {!simulated&&<button className="primary-action" disabled={!fix||busy||locating} onClick={submit}><MapPin/>{pending?'Gửi lại':fix?.source==='sample'&&!localDemo?'Check-in thử':'Check-in'}</button>}
+            {!simulated&&<button className="primary-action" disabled={!fix||busy||locating} onClick={submit}><MapPin/>{pending?'Gửi lại':'Check-in'}</button>}
           </>}
         {finished&&!route.fixture&&<p>Chọn một chặng để đọc lại câu chuyện hoặc bắt đầu hành trình mới</p>}
         <p role="status">{busy?'Đang xử lý…':message}</p>
         </div>
       </section>
-      <div className="location"><JourneyMap key={route.tourId} poi={poi} stops={points} fix={fix} disabled={blocked||exploring} locate={rehearsing?clearLocation:locate} locating={locating} message={gpsError} rehearsing={rehearsing}
+      <div className="location"><JourneyMap key={route.tourId} poi={poi} stops={points} fix={fix} disabled={blocked||exploring} locate={locate} locating={locating} message={gpsError}
         simulate={p=>{request.current++;setLocating(false);setGpsError('');setMessage('');setFix({...p,source:'demo'})}}/>
-        {savedRoute.completed.includes(quest.questId)&&poi?.contentId&&!route.fixture&&(!!libraryError||unlocks.some(u=>u.contentId===poi.contentId))&&<Reader key={poi.poiId+'-'+poi.revision} token={token} poi={poi}/>}
+        {done&&poi?.contentId&&!route.fixture&&(!!libraryError||unlocks.some(u=>u.contentId===poi.contentId))&&<Reader key={poi.poiId+'-'+poi.revision} token={token} poi={poi}/>}
       </div>
       {!route.fixture&&role!=='ORGANIZER'&&<section className="reward-panel" id="library">
         <h2>Thư viện</h2>

@@ -82,11 +82,10 @@ progress::-moz-progress-bar {background:var(--green)}
 .meta,.legend {flex-wrap:wrap;gap:8px 24px;color:var(--text);font-size:.875rem}
 .meta {margin:16px 0 20px;padding-bottom:20px;border-bottom:1px solid var(--line)}
 .visit-body>button {width:100%}
-.position-actions,.practice-info {display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.position-actions {display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .position-actions button {flex:1 1 9rem;min-width:0;padding-inline:8px;font-size:.875rem}
 .position-actions svg {width:18px;height:18px}
 .position-actions button[aria-pressed=true] {color:var(--green);border-color:currentColor;background:var(--raised)}
-.practice-info {align-items:center;justify-content:space-between;color:#863e18;font-size:.875rem;margin-top:12px}
 .visit-body>button+p,.visit-body .success+button,.visit-body>button+button {margin-top:16px}
 .success {color:var(--green);font-weight:500}
 .celebrate,.fix-info,.reader {animation:rise var(--entrance)}

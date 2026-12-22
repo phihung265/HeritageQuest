@@ -54,9 +54,32 @@ async function main(){
     await snap('next')
     await swipe(100)
     assert.equal(await title.innerText(),'Khuê Văn Các')
+    const dots=p.locator('.album-dots button')
+    assert.equal(await dots.count(),Math.min(9,ids.length))
+    // Sample both pictures at the same point during a real slide.
+    async function slideTo(i,direction){
+      await dots.nth(i).tap()
+      const name=catalog.places.find(place=>place.poiId===ids[i]).name
+      assert.equal(await title.innerText(),name)
+      assert.equal(await dots.nth(i).getAttribute('aria-current'),'true')
+      const movement=await p.locator('.album-window').evaluate(el=>{
+        const current=el.querySelector('.current'),previous=el.querySelector('.departing')
+        for(const scene of [current,previous]){
+          const [animation]=scene.getAnimations()
+          animation.currentTime=animation.effect.getTiming().duration*.4
+        }
+        const offset=scene=>(scene.getBoundingClientRect().left-el.getBoundingClientRect().left)/el.clientWidth
+        return [offset(current),offset(previous)]
+      })
+      assert.ok(movement[0]*direction>0&&movement[1]*direction<0,'pictures slide in opposite sides of the viewport')
+      assert.ok(Math.abs(movement[0]-movement[1]-direction)<.01,'pictures stay one width apart')
+    }
+    await slideTo(2,1)
+    await slideTo(0,-1)
     await p.emulateMedia({reducedMotion:'reduce'})
     assert.equal(await p.locator('.scene.current>:first-child').evaluate(e=>e.getAnimations().length),0)
-    console.log('PASS hover, focus, autoplay wrap, keyboard, tap zones, both swipes and reduced motion')
+    assert.equal(await p.locator('.scene.current').evaluate(e=>e.getAnimations().length),0)
+    console.log('PASS hover, focus, autoplay wrap, keyboard, tap zones, both swipes, dots, slide direction and reduced motion')
     await click('Vào trải nghiệm')
     await button('Tham gia hành trình').click()
     await button('Lấy vị trí').waitFor()

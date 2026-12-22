@@ -5,6 +5,7 @@ import type {Place} from './discovery'
 
 type Props={places:Place[]; inspect:(p:Place)=>void; suspended:boolean;index:number;select:(id:string)=>void}
 const duration=6000
+const maxDots=9
 const reduced='(prefers-reduced-motion: reduce)'
 
 export function Album({places,inspect,suspended,index,select}:Props){
@@ -19,11 +20,15 @@ export function Album({places,inspect,suspended,index,select}:Props){
   const manualPlay=useRef(false)
   const place=places[index]
   const many=places.length>1
+  const firstDot=Math.max(0,Math.min(index-Math.floor(maxDots/2),places.length-maxDots))
   const previous=useRef<Place>()
-  const [outgoing,fade]=useState<Place>()
+  const direction=useRef(1)
+  const [outgoing,setOutgoing]=useState<{place:Place;step:number}>()
   const running=many&&!paused&&!hover&&!touching&&!obscured&&!suspended&&visible
-  function turn(step:number){
-    setPaused(true)
+  function turn(step:number,automatic=false){
+    if(!automatic)setPaused(true)
+    if(!step)return
+    direction.current=Math.sign(step)
     select(places[(index+step+places.length)%places.length].poiId)
   }
   useLayoutEffect(()=>{
@@ -31,11 +36,11 @@ export function Album({places,inspect,suspended,index,select}:Props){
     previous.current=place
     if(old?.poiId===place?.poiId)return
     elapsed.current=0
-    fade(many&&old&&!matchMedia(reduced).matches?old:undefined)
+    setOutgoing(many&&old&&!matchMedia(reduced).matches?{place:old,step:direction.current}:undefined)
   },[place,many])
   useEffect(()=>{
     if(!outgoing)return
-    const timer=setTimeout(()=>fade(undefined),700)
+    const timer=setTimeout(()=>setOutgoing(undefined),700)
     return ()=>clearTimeout(timer)
   },[outgoing])
   useEffect(()=>{
@@ -57,18 +62,20 @@ export function Album({places,inspect,suspended,index,select}:Props){
   },[])
   useEffect(()=>{
     if(!many)return
-    const next=places[(index+1)%places.length]
-    const src=next.poiId==='poi-001'?'/images/van-mieu.png':next.imageUrl
-    if(src?.startsWith('/images/')){
-      const img=new Image()
-      img.fetchPriority='low'
-      img.src=src
+    const neighbors=new Set([places[(index+1)%places.length],places[(index+places.length-1)%places.length]])
+    for(const next of neighbors){
+      const src=next.poiId==='poi-001'?'/images/van-mieu.png':next.imageUrl
+      if(src?.startsWith('/images/')){
+        const img=new Image()
+        img.fetchPriority='low'
+        img.src=src
+      }
     }
   },[places,index,many])
   useEffect(()=>{
     if(!running)return
     const start=performance.now()
-    const timer=setTimeout(()=>select(places[(index+1)%places.length].poiId),duration-elapsed.current)
+    const timer=setTimeout(()=>turn(1,true),duration-elapsed.current)
     return ()=>{
       clearTimeout(timer)
       if(previous.current?.poiId===place.poiId)
@@ -97,22 +104,35 @@ export function Album({places,inspect,suspended,index,select}:Props){
       if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();turn(e.key==='ArrowLeft'?-1:1)}
     }}>
     {!place?<div className="scene"><img className="panorama" src="/images/van-mieu.png" alt="" onError={e=>{e.currentTarget.hidden=true}}/></div>:<>
-      {outgoing&&<div className="scene departing" aria-hidden="true" key={'old-'+outgoing.poiId}><TravelArt place={outgoing} hero/></div>}
-      <div key={place.poiId} className="scene current"><TravelArt place={place} hero/></div>
+      <div className="album-window" data-direction={outgoing?.step}>
+        {outgoing&&outgoing.place.poiId!==place.poiId&&<div className="scene departing" aria-hidden="true" key={outgoing.place.poiId}>
+          <TravelArt place={outgoing.place} hero/>
+        </div>}
+        <div key={place.poiId} className="scene current"><TravelArt place={place} hero/></div>
+      </div>
       <figcaption>
-        {many&&<button className="quiet icon-btn prev" aria-label="Địa điểm trước" onClick={()=>turn(-1)}><ChevronLeft/></button>}
-        <button className="hotspot quiet" aria-live={paused?'polite':'off'} onClick={()=>inspect(place)}>
-          <span>{place.name}</span><ArrowUpRight/>
-        </button>
-        {many&&<>
-          <small>{index+1}/{places.length}</small>
-          <button className="quiet icon-btn next" aria-label="Địa điểm tiếp theo" onClick={()=>turn(1)}><ChevronRight/></button>
-          <button className="quiet icon-btn playback" aria-label={paused?'Tự chuyển tranh':'Dừng chuyển tranh'}
-            onPointerDown={e=>e.preventDefault()} onClick={()=>{manualPlay.current=paused&&!!box.current?.matches(':hover');setHover(false);setPaused(!paused)}}>
-            {paused?<Play/>:<Pause/>}
+        <div className="album-controls">
+          {many&&<button className="quiet icon-btn prev" aria-label="Địa điểm trước" onClick={()=>turn(-1)}><ChevronLeft/></button>}
+          <button className="hotspot quiet" aria-live={paused?'polite':'off'} onClick={()=>inspect(place)}>
+            <span>{place.name}</span><ArrowUpRight/>
           </button>
-          <span aria-hidden="true" className="album-track"><i key={place.poiId}/></span>
-        </>}
+          {many&&<>
+            <small>{index+1}/{places.length}</small>
+            <button className="quiet icon-btn next" aria-label="Địa điểm tiếp theo" onClick={()=>turn(1)}><ChevronRight/></button>
+            <button className="quiet icon-btn playback" aria-label={paused?'Tự chuyển tranh':'Dừng chuyển tranh'}
+              onPointerDown={e=>e.preventDefault()} onClick={()=>{manualPlay.current=paused&&!!box.current?.matches(':hover');setHover(false);setPaused(!paused)}}>
+              {paused?<Play/>:<Pause/>}
+            </button>
+          </>}
+        </div>
+        {many&&<div className="album-dots" role="group" aria-label="Chọn ảnh">
+          {places.slice(firstDot,firstDot+maxDots).map((p,offset)=>{
+            const i=firstDot+offset
+            return <button key={p.poiId} type="button" aria-label={`Ảnh ${i+1}: ${p.name}`}
+              aria-current={i===index?'true':undefined} onClick={()=>turn(i-index)}/>
+          })}
+        </div>}
+        {many&&<span aria-hidden="true" className="album-track"><i key={place.poiId}/></span>}
       </figcaption>
     </>}
   </figure>

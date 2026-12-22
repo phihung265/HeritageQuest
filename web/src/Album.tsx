@@ -17,12 +17,11 @@ export function Album({places,inspect,suspended,index,select}:Props){
   const box=useRef<HTMLElement>(null)
   const swipe=useRef<[number,number]>()
   const elapsed=useRef(0)
-  const manualPlay=useRef(false)
   const place=places[index]
   const many=places.length>1
   const firstDot=Math.max(0,Math.min(index-Math.floor(maxDots/2),places.length-maxDots))
   const previous=useRef<Place>()
-  const direction=useRef(1)
+  const direction=useRef<number>()
   const [outgoing,setOutgoing]=useState<{place:Place;step:number}>()
   const running=many&&!paused&&!hover&&!touching&&!obscured&&!suspended&&visible
   function turn(step:number,automatic=false){
@@ -36,7 +35,9 @@ export function Album({places,inspect,suspended,index,select}:Props){
     previous.current=place
     if(old?.poiId===place?.poiId)return
     elapsed.current=0
-    setOutgoing(many&&old&&!matchMedia(reduced).matches?{place:old,step:direction.current}:undefined)
+    const step=direction.current
+    direction.current=undefined
+    setOutgoing(many&&old&&step?{place:old,step}:undefined)
   },[place,many])
   useEffect(()=>{
     if(!outgoing)return
@@ -47,17 +48,22 @@ export function Album({places,inspect,suspended,index,select}:Props){
     const observer=new IntersectionObserver(([entry])=>setVisible(entry.isIntersecting))
     observer.observe(box.current!)
     const media=matchMedia(reduced)
-    const stop=()=>{if(media.matches)setPaused(true)}
+    const updateMotion=()=>{
+      if(media.matches){
+        setPaused(true)
+        setOutgoing(undefined)
+      }
+    }
     const update=()=>cover(document.hidden||!!document.querySelector('dialog[open]'))
     const dialogs=new MutationObserver(update)
     dialogs.observe(document.body,{attributes:true,attributeFilter:['open'],subtree:true})
     document.addEventListener('visibilitychange',update)
-    media.addEventListener('change',stop)
+    media.addEventListener('change',updateMotion)
     update()
     return ()=>{
       observer.disconnect();dialogs.disconnect()
       document.removeEventListener('visibilitychange',update)
-      media.removeEventListener('change',stop)
+      media.removeEventListener('change',updateMotion)
     }
   },[])
   useEffect(()=>{
@@ -84,8 +90,6 @@ export function Album({places,inspect,suspended,index,select}:Props){
   },[index,place,places,running,select])
   return <figure ref={box} className="painting" aria-label="Tranh di sản Hà Nội" aria-roledescription="Bộ ảnh"
     data-running={running}
-    onPointerEnter={e=>{if(e.pointerType==='mouse'&&!manualPlay.current)setHover(true)}}
-    onPointerLeave={()=>{manualPlay.current=false;setHover(false)}}
     onFocus={e=>{if(!e.currentTarget.contains(e.relatedTarget))setPaused(true)}}
     onTouchStart={e=>{
       touch(true)
@@ -110,7 +114,7 @@ export function Album({places,inspect,suspended,index,select}:Props){
         </div>}
         <div key={place.poiId} className="scene current"><TravelArt place={place} hero/></div>
       </div>
-      <figcaption>
+      <figcaption onPointerEnter={e=>{if(e.pointerType==='mouse')setHover(true)}} onPointerLeave={()=>setHover(false)}>
         <div className="album-controls">
           {many&&<button className="quiet icon-btn prev" aria-label="Địa điểm trước" onClick={()=>turn(-1)}><ChevronLeft/></button>}
           <button className="hotspot quiet" aria-live={paused?'polite':'off'} onClick={()=>inspect(place)}>
@@ -120,7 +124,7 @@ export function Album({places,inspect,suspended,index,select}:Props){
             <small>{index+1}/{places.length}</small>
             <button className="quiet icon-btn next" aria-label="Địa điểm tiếp theo" onClick={()=>turn(1)}><ChevronRight/></button>
             <button className="quiet icon-btn playback" aria-label={paused?'Tự chuyển tranh':'Dừng chuyển tranh'}
-              onPointerDown={e=>e.preventDefault()} onClick={()=>{manualPlay.current=paused&&!!box.current?.matches(':hover');setHover(false);setPaused(!paused)}}>
+              onPointerDown={e=>e.preventDefault()} onClick={()=>{setHover(false);setPaused(!paused)}}>
               {paused?<Play/>:<Pause/>}
             </button>
           </>}

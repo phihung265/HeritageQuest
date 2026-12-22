@@ -188,6 +188,7 @@ async function main(){
       await p.evaluate(()=>Object.defineProperty(navigator,'geolocation',{value:undefined}))
       const endpoint=base+'/api/v1/checkin/verify'
       const receipts=new Set()
+      const finish=p.getByRole('dialog',{name:'Hoàn thành hành trình!'})
       for(const percent of [25,50,75,100]){
         assert.ok(await button('Check-in').isDisabled())
         await click('Giả lập vị trí')
@@ -208,13 +209,26 @@ async function main(){
           await p.locator('#library button').first().click()
           await p.locator('#library .reader p').filter({hasNotText:'Đang mở bài đọc',hasNot:p.locator('button')}).waitFor()
         }
-        if(percent<100)await click('Đến chặng tiếp theo')
+        if(percent<100){
+          assert.equal(await finish.count(),0)
+          await click('Đến chặng tiếp theo')
+        }else{
+          await finish.waitFor()
+          assert.match(await finish.innerText(),/Văn Miếu/)
+          assert.deepEqual(await finish.locator('dd').allTextContents(),['4/4','180'])
+          await finish.locator('.finish-badges li').first().waitFor()
+          await click('Xem thành tích')
+          await p.locator('.reward-panel nav button[aria-pressed=true]:focus').waitFor()
+          await finish.waitFor({state:'detached'})
+        }
       }
       await p.reload({waitUntil:'domcontentloaded'})
       await p.locator('progress[value="100"]').waitFor()
       await p.locator('.reward-points strong').filter({hasText:/^180$/}).waitFor()
       await p.locator('#library button').nth(3).waitFor()
       await p.locator('.badges li').first().waitFor()
+      assert.equal(await finish.count(),0)
+      console.log('PASS one completion stamp at 100%, reward focus and no repeated dialog on reload')
       assert.equal(receipts.size,4)
       assert.deepEqual(writes,Array(4).fill(endpoint))
       console.log('PASS saved simulated check-ins without GPS, 4 readings, badge and 180 points after reload')

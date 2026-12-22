@@ -155,4 +155,6 @@ Chạy `node scripts/check-contracts.cjs` để kiểm tra 38 thao tác được
 
 Chạy trên môi trường thử. Dùng node scripts/test-discovery.cjs với Worker cục bộ ở 18771 để kiểm tra bản đồ không ghi dữ liệu, sau đó check-in giả lập đủ bốn chặng không cần GPS và kiểm tra 180 điểm, huy hiệu cùng bốn bài đọc sau khi tải lại. Với Docker tách riêng ở 18772, dùng node scripts/test-discovery.cjs http://127.0.0.1:18772 cho bản đồ. Chạy node scripts/test-location.cjs $project với project Docker QA để kiểm tra hai chặng bằng nút Giả lập vị trí, mất phản hồi, gửi lại, mở bài và phục hồi tiến độ. Nút này gửi tọa độ mẫu theo hợp đồng GPS trên cả Docker và web. Các kiểm tra từ chối trường source=demo trong test-gateway.ps1 và edge/test.mjs vẫn áp dụng. GPS trình duyệt chưa có chứng thực phần cứng.
 
+Hoàn thành chặng cuối bằng GPS hoặc vị trí giả lập. Kiểm tra cửa sổ hoàn thành chỉ hiện ở 100%, số chặng và điểm đúng theo tour. Kiểm tra hai nút chuyển tới Thành tích và danh sách hành trình. Tải lại hoặc mở tour đã hoàn thành không làm hiện lại cửa sổ.
+
 Tại trang Khám phá, hình bên cạnh tiêu đề chạy mỗi 6 giây, hòa ảnh 640 ms. Vuốt trái hoặc dùng mũi tên phải để xem điểm tiếp theo. Chọn ngược lại để xem điểm trước. Rê chuột hoặc ẩn tab để thử tạm dừng. Khi chuyển focus vào ảnh hay chọn thủ công, bấm Phát để tiếp tục. Reduced motion mặc định không phát.

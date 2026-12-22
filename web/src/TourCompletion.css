@@ -1,0 +1,41 @@
+.tour-finish {
+  width:min(440px,100% - 28px);max-width:none;max-height:calc(100dvh - 32px);
+  margin:auto;padding:0;border:0;border-radius:18px;background:var(--paper);
+  color:var(--ink);box-shadow:0 20px 64px #10261f42;overscroll-behavior:contain;
+}
+.tour-finish::backdrop {background:rgb(12 30 24 / 54%)}
+.finish-page {
+  position:relative;text-align:center;padding:28px clamp(16px,5vw,32px) 24px;
+  background:radial-gradient(ellipse at top,#f5e3c880,transparent 55%);
+  overflow-wrap:anywhere;
+}
+.finish-close {position:absolute;right:10px;top:10px;width:44px}
+.finish-seal {
+  position:relative;display:grid;justify-items:center;align-content:center;gap:2px;
+  width:96px;aspect-ratio:1;margin:0 auto 20px;border:3px double currentColor;
+  border-radius:50%;color:#a34124;transform:rotate(-9deg);
+  font:600 11px/1.3 var(--serif);letter-spacing:.15em;
+}
+.finish-seal::before {content:"";position:absolute;inset:4px;border:1px dashed currentColor;border-radius:inherit}
+.finish-seal img {filter:brightness(0) saturate(100%) invert(28%) sepia(53%) saturate(1716%) hue-rotate(341deg) brightness(92%)}
+#finish-title {font:500 clamp(1.35rem,5.7vw,1.75rem)/1.25 var(--serif);text-wrap:balance}
+#finish-tour {margin-top:6px;color:var(--green);font-size:1rem;font-weight:500}
+.finish-tally {display:grid;grid-template-columns:1fr 1fr;margin:20px 0 16px;padding:14px 0;border-block:1px solid var(--edge)}
+.finish-tally div+div {border-left:1px solid var(--edge)}
+.finish-tally dt,.finish-badges p {font-size:.8125rem;color:var(--text)}
+.finish-tally dd {margin:3px 0 0;font:600 1.625rem/1.25 var(--serif);color:var(--green)}
+.finish-badges ul {display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;margin-top:8px}
+.finish-badges li {display:inline-flex;align-items:center;gap:4px;font-weight:500;font-size:.8125rem}
+.finish-badges svg {color:#9d4222}
+.finish-actions {display:grid;gap:10px;margin-top:22px}
+.finish-actions button {min-height:46px}
+@media (prefers-reduced-motion:no-preference) {
+  .tour-finish[open] {animation:rise var(--entrance)}
+  .tour-finish[open] .finish-seal {animation:stamp-tour 480ms 90ms both}
+  @keyframes stamp-tour {
+    0% {opacity:0;transform:scale(1.65) rotate(-19deg)}
+    50% {opacity:1;transform:scale(.94) rotate(-8deg)}
+    74% {transform:scale(1.025) rotate(-9deg)}
+    100% {transform:scale(1) rotate(-9deg)}
+  }
+}

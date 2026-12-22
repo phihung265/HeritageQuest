@@ -10,6 +10,7 @@ import {ArrowRight, Award, Check, CircleCheck, Headphones, LocateFixed, MapPin, 
 import './style.css'
 import './explore.css'
 import './journey.css'
+import {TourCompletion} from './TourCompletion'
 import {RewardPanel} from './RewardPanel'
 
 import {api, errorText, roleOf, RequestError, type Poi, type Tour, type Route} from './catalog'
@@ -98,7 +99,9 @@ function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
   }
   const [busy,setBusy]=useState(false)
   const [pending,setPending]=useState<{key:string;body:string}|null>(null)
-  const [waiting,setWaiting]=useState('')
+  const [waiting,setWaiting]=useState<{id:string;celebrate:boolean}>()
+  const achievements=useRef<HTMLButtonElement>(null)
+  const refresh=useRef<HTMLButtonElement>(null)
   const [milestone,setMilestone]=useState('')
   const visit=useRef<HTMLElement>(null)
   const [message,setMessage]=useState('')
@@ -155,6 +158,7 @@ function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
 
   useEffect(()=>{
     if(!waiting)return
+    const {id,celebrate}=waiting
     let active=true
     let timer=0
     let attempts=0
@@ -162,14 +166,14 @@ function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
       try{
         const updated=await api<Route>(token,'tours/'+route.tourId)
         if(!active)return
-        if(updated.completed.includes(waiting)){
-          setRoute(updated);setWaiting('');setMilestone(waiting);setMessage('')
+        if(updated.completed.includes(id)){
+          setRoute(updated);setWaiting(undefined);setMilestone(celebrate?id:'');setMessage('')
           return
         }
       }catch(e){if(active)setMessage(errorText(e))}
       if(!active)return
       if(++attempts<15)timer=window.setTimeout(poll,2000)
-      else {setWaiting('');setMessage('Chưa nhận được tiến độ. Bấm Cập nhật để kiểm tra lại.')}
+      else {setWaiting(undefined);setMessage('Chưa nhận được tiến độ. Bấm Cập nhật để kiểm tra lại.')}
     }
     timer=window.setTimeout(poll,1000)
     return ()=>{active=false;window.clearTimeout(timer)}
@@ -212,14 +216,14 @@ function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
       setMessage('Đã ghi nhận check-in cách tâm '+Math.round(result.distance)+' m.')
       setPending(null);setFix(null)
       if(route.fixture)setRoute({...route,completed:[quest.questId]})
-      else setWaiting(quest.questId)
+      else setWaiting({id:quest.questId,celebrate:true})
     }catch(e){
       if(e instanceof RequestError&&e.status<500&&e.status!==429){
         setPending(null)
         setMessage(e.code==='GEOFENCE_OUT_OF_RANGE'
           ?'Bạn đang ngoài vùng check-in. Hãy đến gần di tích rồi chọn “Lấy vị trí” lần nữa.'
           :e.message)
-        if(e.code==='QUEST_COMPLETED'&&!route.fixture)setWaiting(quest.questId)
+        if(e.code==='QUEST_COMPLETED'&&!route.fixture)setWaiting({id:quest.questId,celebrate:false})
       }else setMessage(errorText(e)+' Chọn “Gửi lại” để thử lại với vị trí đã gửi.')
     }finally{setBusy(false)}
   }
@@ -235,6 +239,25 @@ function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
   return <>
     {exploring&&<Explore busy={blocked} message={message} account={account} resume={()=>browse(false)}
       start={id=>{if(id)void loadTour(id,false,true)}}/>}
+    {finished&&milestone===quest.questId&&!exploring&&<TourCompletion
+      token={token} name={tours.find(t=>t.tourId===route.tourId)?.name??route.tourId} route={route}
+      close={()=>{setMilestone('');requestAnimationFrame(()=>refresh.current?.focus({preventScroll:true}))}}
+      achievements={()=>{
+        setMilestone('')
+        requestAnimationFrame(()=>{
+          achievements.current?.click()
+          achievements.current?.focus({preventScroll:true})
+          achievements.current?.scrollIntoView({block:'center'})
+        })
+      }}
+      explore={()=>{
+        setMilestone('');browse(true)
+        requestAnimationFrame(()=>{
+          const list=document.getElementById('hanh-trinh')
+          list?.focus({preventScroll:true})
+          list?.scrollIntoView({block:'start'})
+        })
+      }}/>}
     <div hidden={exploring}>
     {simulated&&<a className="demo-notice" href="#ban-do-nhiem-vu">Đang giả lập · Bản đồ</a>}
     {!exploring&&<Header browse={()=>browse(true)} blocked={blocked} links={[
@@ -249,7 +272,7 @@ function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
       <section className="itinerary">
         <div className="tour-picker">
           <TourPicker tours={tours} value={route.tourId} disabled={blocked} loading={loadingTour} change={id=>void loadTour(id)}/>
-          <button className="refresh icon-btn" disabled={blocked} title="Cập nhật" aria-label="Cập nhật" onClick={()=>void loadTour(route.tourId)}>
+          <button ref={refresh} className="refresh icon-btn" disabled={blocked} title="Cập nhật" aria-label="Cập nhật" onClick={()=>void loadTour(route.tourId)}>
             <RefreshCw/>
           </button>
           <div className="tour-progress"><span>{finished?'Đã hoàn thành':percent?'Đang đi':'Chưa bắt đầu'} · {route.completed.length}/{route.quests.length} chặng</span>
@@ -322,7 +345,7 @@ function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
       </section>}
       {editor&&<PoiEditor token={token} pois={pois} onChange={setPois}/>}
       {editor&&<TourEditor token={token} pois={pois} onPublish={t=>setTours(old=>[...old.filter(o=>o.tourId!==t.tourId),t])}/>}
-      <RewardPanel token={token} tourId={route.tourId} fixture={route.fixture}/>
+      <RewardPanel achievementButton={achievements} token={token} tourId={route.tourId} fixture={route.fixture}/>
     </main>
     <Footer/>
     </div>

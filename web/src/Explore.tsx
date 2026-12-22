@@ -82,7 +82,7 @@ export function Explore({busy,message,account,start,resume}:Props) {
         </div>
         <Album index={index} select={select} places={slides} inspect={inspect} suspended={!!panel||busy}/>
       </section>
-      <section id="hanh-trinh" className="wrap explore-section destinations">
+      <section id="hanh-trinh" tabIndex={-1} className="wrap explore-section destinations">
         <div className="section-heading">
           <h2>Hành trình nổi bật</h2>
           <a href="#ban-do"><MapPinned/> Xem bản đồ</a>

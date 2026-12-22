@@ -4,6 +4,8 @@
 
 Mở [HeritageQuest Hà Nội](https://hanoi.heritagequest-vn.workers.dev). Bạn có thể xem bản đồ và các tuyến trước khi đăng nhập. Chọn **Vào trải nghiệm** rồi **Tham gia hành trình**. Ở chặng đầu tiên, chọn **Giả lập vị trí** hoặc cấp quyền GPS và chọn **Lấy vị trí**, rồi **Check-in**. Nếu bị gián đoạn sau khi gửi, chọn **Gửi lại** để giữ mã lượt cũ. Khi bị giới hạn thao tác, đợi một phút.
 
+Khi máy chủ xác nhận chặng cuối, cửa sổ **Hoàn thành hành trình!** hiện một lần. Điểm trong cửa sổ tính theo tour vừa đi. Huy hiệu thuộc sổ của người chơi. Chọn **Xem thành tích** để kiểm tra tổng điểm hoặc **Khám phá tour khác** để xem danh sách hành trình. Bấm Esc hoặc dấu × để đọc tiếp.
+
 Để giữ tiến độ trên thiết bị khác, chọn **Khách → Đăng ký và giữ tiến độ** trước khi đăng xuất. Tài khoản này chỉ dùng trên website Workers. Docker và Sites có kho dữ liệu riêng. Tọa độ mẫu không chứng minh người chơi đã tới di tích.
 
 ## Cài bản tích hợp

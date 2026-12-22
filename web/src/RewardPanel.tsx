@@ -72,6 +72,18 @@ function useRewardData<T>(token: string, path: string, autoRefresh = false, scop
   return {data, failure, setData}
 }
 
+export function CompletionBadges({token}:{token:string}){
+  const {data,failure}=useRewardData<Summary>(token,'/me',true)
+  return <div className="finish-badges" aria-live="polite">
+    {failure?<p>Chưa tải được huy hiệu. Xem lại trong Thành tích.</p>:
+      !data?<p>Đang tải huy hiệu…</p>:
+      !data.badges.length?<p>Chưa có huy hiệu trong sổ</p>:<>
+        <p>Huy hiệu trong sổ của bạn</p>
+        <ul>{data.badges.map(b=><li key={b.code}><Award aria-hidden/>{b.name}</li>)}</ul>
+      </>}
+  </div>
+}
+
 function Achievements({token}: {token: string}) {
   const {data, failure} = useRewardData<Summary>(token, '/me', true)
   if (failure) return failure
@@ -200,13 +212,13 @@ function Journal({token,tourId}:{token:string;tourId:string}) {
   </>
 }
 
-export function RewardPanel({token, tourId, fixture}: {token: string; tourId: string; fixture?:boolean}) {
+export function RewardPanel({token, tourId, fixture, achievementButton}: {achievementButton:React.Ref<HTMLButtonElement>; token: string; tourId: string; fixture?:boolean}) {
   const [section, setSection] = useState<'achievements' | 'leaderboard' | 'journal' | 'admin'>('achievements')
   const admin = roleOf(token)==='ADMIN'
   return <section className="reward-panel" aria-labelledby="reward-heading">
     <h2 id="reward-heading">Phần thưởng</h2>
     <nav aria-label="Phần thưởng">
-      <button type="button" aria-pressed={section === 'achievements'} onClick={() => setSection('achievements')}>Thành tích</button>
+      <button ref={achievementButton} type="button" aria-pressed={section === 'achievements'} onClick={() => setSection('achievements')}>Thành tích</button>
       <button type="button" aria-pressed={section === 'leaderboard'} onClick={() => setSection('leaderboard')}>Bảng xếp hạng</button>
       {!fixture&&<button type="button" aria-pressed={section==='journal'} onClick={()=>setSection('journal')}>Lịch sử tour</button>}
       {admin && <button type="button" aria-pressed={section === 'admin'} onClick={() => setSection('admin')}>Quản lý huy hiệu</button>}

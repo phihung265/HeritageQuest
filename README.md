@@ -46,7 +46,7 @@ Từ thư mục repo trên máy có Docker Compose 2.24.4 trở lên và PowerSh
 
 Mở [HeritageQuest](http://localhost:5180). Chọn **Đăng nhập** để dùng email và mật khẩu hoặc đăng ký. Chọn **Vào trải nghiệm** để chơi ngay. Trong phiên khách, vào **Khách → Đăng ký và giữ tiến độ** trước khi đăng xuất. Xem [hướng dẫn tài khoản](docs/auth.md) để đổi mật khẩu và cấp vai trò.
 
-Chọn tour → **Vào trải nghiệm** → **Bản đồ** → **Giả lập vị trí** để kéo ghim, chạm bản đồ, nhập vĩ độ và kinh độ hoặc chọn chặng. Dùng **Phát tuyến**, tạm dừng, đổi tốc độ hay đặt lại. Mũi tên trên ghim chỉ tới chặng đích theo đường nối thẳng. Chế độ này chỉ hiển thị trên thiết bị, không lưu GPS, check-in, điểm hay huy hiệu. **Về GPS thật** xóa mẫu và yêu cầu định vị mới. Tải lại trang cũng xóa mô phỏng.
+Chọn tour → **Vào trải nghiệm → Tham gia hành trình → Giả lập vị trí**. Trên Docker tại localhost, bấm **Check-in** để gửi tọa độ mẫu của chặng qua Gateway, lưu tiến độ và nhận điểm trên máy thử. Trên web công khai, **Check-in thử** cho phép đi tiếp trong phiên tập, không gửi tọa độ mẫu hay cộng điểm vào tài khoản. **Về hành trình thật** khôi phục tiến độ đã lưu. Dùng **Bản đồ → Thử trên bản đồ** để kéo ghim và phát tuyến mà không ghi nhận lượt thăm.
 
 Để ghi nhận thật, bấm **Tham gia hành trình**, **Lấy vị trí** rồi **Check-in** tại di tích. Khi tiến độ đồng bộ, trang mở bài đọc. Bấm **Đến chặng tiếp theo** để đi tiếp. Tải lại trang sẽ khôi phục phiên còn hiệu lực. Tài khoản mẫu `usr-888` đã hoàn thành chặng đầu Văn Miếu từ dữ liệu khởi tạo.
 

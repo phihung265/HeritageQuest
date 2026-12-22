@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState,type FormEvent} from 'react'
+import {useEffect,useLayoutEffect,useRef,useState,type FormEvent} from 'react'
 import {ArrowRight,Eye,EyeOff,LoaderCircle,LogOut,UserRound,X} from 'lucide-react'
 import {auth,errorText,type Account,type Login} from './catalog'
 import './account.css'
@@ -25,7 +25,7 @@ function Password({name,label,fresh=false}:{name:string;label:string;fresh?:bool
 
 export function AccountMenu({account,disabled,changed}:Props){
   const dialog=useRef<HTMLDialogElement>(null)
-  const [mode,setMode]=useState<Mode>('login')
+  const [mode,setMode]=useState<Mode>()
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
   const [note,setNote]=useState('')
@@ -33,7 +33,6 @@ export function AccountMenu({account,disabled,changed}:Props){
   const nextMode=mode==='login'?'register':'login'
   function open(next:Mode){
     setMode(next);setNote('');setError('')
-    if(!dialog.current?.open)dialog.current?.showModal()
   }
   useEffect(()=>{
     if(disabled||account)return
@@ -42,8 +41,11 @@ export function AccountMenu({account,disabled,changed}:Props){
       history.replaceState(history.state,'',location.pathname+location.search)
     }
   },[disabled,account])
-  useEffect(()=>{
-    if(dialog.current?.open)dialog.current.querySelector('input')?.focus()
+  useLayoutEffect(()=>{
+    const sheet=dialog.current
+    if(!sheet)return
+    if(!sheet.open)sheet.showModal()
+    sheet.querySelector('input')?.focus()
   },[mode])
   async function logout(){
     if(guest&&!confirm('Bạn chưa tạo tài khoản. Nếu đăng xuất, bạn sẽ không thể quay lại tiến độ khách này. Tiếp tục?'))return
@@ -54,6 +56,7 @@ export function AccountMenu({account,disabled,changed}:Props){
   }
   async function submit(e:FormEvent<HTMLFormElement>){
     e.preventDefault()
+    if(!mode)return
     setError('');setNote('')
     const data:Record<string,string>={}
     new FormData(e.currentTarget).forEach((value,key)=>{data[key]=String(value)})
@@ -82,7 +85,8 @@ export function AccountMenu({account,disabled,changed}:Props){
     <button className="logout" disabled={disabled||busy} onClick={()=>open(account?'profile':'login')}>
       <UserRound/>{account?(guest?'Khách':'Hồ sơ'):'Đăng nhập'}
     </button>
-    <dialog ref={dialog} className="preview identity-sheet" aria-labelledby="account-heading"
+    {mode&&<dialog ref={dialog} className="preview identity-sheet" aria-labelledby="account-heading"
+      onClose={()=>setMode(undefined)}
       onCancel={e=>{if(busy)e.preventDefault()}} onClick={e=>{if(!busy&&e.target===dialog.current)dialog.current.close()}}>
       <div className="sheet">
         <button className="icon-btn close" aria-label="Đóng" disabled={busy} onClick={()=>dialog.current?.close()}><X/></button>
@@ -127,6 +131,6 @@ export function AccountMenu({account,disabled,changed}:Props){
           </p>}
         </div>
       </div>
-    </dialog>
+    </dialog>}
   </>
 }

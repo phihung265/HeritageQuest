@@ -8,8 +8,8 @@
   mask-image:linear-gradient(90deg,transparent,black 24%);--from:100%;
 }
 .album-window[data-direction="-1"] {--from:-100%}
-.album-window[data-direction] .scene {animation:album-enter .56s cubic-bezier(.4,0,.15,1) both}
-.album-window[data-direction] .departing {animation-name:album-exit}
+.album-window[data-direction] .scene {animation:var(--slide-name,album-enter) .56s cubic-bezier(.4,0,.15,1) both}
+.album-window .departing {--slide-name:album-exit}
 @keyframes album-enter {from {transform:translateX(var(--from))} to {transform:translateX(0)}}
 @keyframes album-exit {from {transform:translateX(0)} to {transform:translateX(calc(-1 * var(--from)))}}
 .album-track {position:absolute;bottom:0;left:14px;right:14px;height:2px;background:var(--line);border-radius:2px;overflow:hidden}
@@ -20,7 +20,12 @@
 .painting .prev:hover svg {transform:translateX(-3px)}
 .painting .next:hover svg {transform:translateX(3px)}
 .painting figcaption .playback {border-left-color:var(--line)}
+@media(max-width:740px), (pointer:coarse) and (max-width:1024px){
+  .album-track {display:none}
+}
 @media(prefers-reduced-motion:reduce){
+  /* Autoplay starts paused. Keep requested slide changes brief. */
+  .album-window[data-direction] .scene {animation:var(--slide-name,album-enter) .28s ease-out both!important}
   .album-track {display:none}
   .painting :is(.prev,.next):hover svg {transform:none}
 }

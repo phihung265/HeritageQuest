@@ -46,8 +46,12 @@ async function main() {
     await p.context().grantPermissions(['geolocation'],{origin:base.origin})
     await p.context().setGeolocation({latitude:21.02,longitude:105.83589,accuracy:5})
     await click('Lấy vị trí')
+    const rejected=p.waitForResponse(r=>r.url().endsWith('/api/v1/checkin/verify'))
     await click('Check-in')
-    await p.getByText(/GEOFENCE_OUT_OF_RANGE/).waitFor()
+    const outside=await rejected
+    assert.equal(outside.status(),422)
+    assert.equal((await outside.json()).error.code,'GEOFENCE_OUT_OF_RANGE')
+    await p.getByText(/ngoài vùng check-in.*Lấy vị trí/).waitFor()
     assert.equal(await p.locator('progress').getAttribute('value'),'0')
     await p.context().setGeolocation({latitude:21.0285866,longitude:105.8358909,accuracy:5})
     await click('Lấy vị trí')

@@ -210,9 +210,11 @@ function Journey({session,changed}:{session:Session;changed:(s?:Login)=>void}){
     }catch(e){
       if(e instanceof RequestError&&e.status<500&&e.status!==429){
         setPending(null)
-        setMessage(e.message+(e.code?' ('+e.code+')':''))
+        setMessage(e.code==='GEOFENCE_OUT_OF_RANGE'
+          ?'Bạn đang ngoài vùng check-in. Hãy đến gần di tích rồi chọn “Lấy vị trí” lần nữa.'
+          :e.message)
         if(e.code==='QUEST_COMPLETED'&&!route.fixture)setWaiting(quest.questId)
-      }else setMessage(errorText(e)+' Bấm Gửi lại để dùng cùng khóa yêu cầu.')
+      }else setMessage(errorText(e)+' Chọn “Gửi lại” để thử lại với vị trí đã gửi.')
     }finally{setBusy(false)}
   }
 

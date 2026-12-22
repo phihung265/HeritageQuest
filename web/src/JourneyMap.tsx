@@ -5,9 +5,9 @@ import type {Poi} from './catalog'
 import './simulation.css'
 
 type Point={latitude:number;longitude:number}
-export type Fix=Point & ({source:'device';accuracy:number;capturedAt:string}|{source:'demo'})
+export type Fix=Point & ({source:'device';accuracy:number;capturedAt:string}|{source:'demo'|'sample'})
 type Props={
-  poi?:Poi; stops:Poi[]; fix:Fix|null; disabled:boolean
+  poi?:Poi; stops:Poi[]; fix:Fix|null; disabled:boolean; rehearsing:boolean
   simulate:(point:Point)=>void; locate:()=>void; locating:boolean; message:string
 }
 const latLng=(p:Point)=>L.latLng(p.latitude,p.longitude)
@@ -33,7 +33,7 @@ function Coordinates({fix,move}:{fix:Point;move:(p:Point)=>void}){
   </form>
 }
 
-export function JourneyMap({poi,stops,fix,disabled,simulate,locate,locating,message}:Props){
+export function JourneyMap({poi,stops,fix,disabled,simulate,locate,locating,message,rehearsing}:Props){
   const box=useRef<HTMLDivElement>(null)
   const map=useRef<L.Map>()
   const marker=useRef<L.Marker>()
@@ -89,13 +89,14 @@ export function JourneyMap({poi,stops,fix,disabled,simulate,locate,locating,mess
   useEffect(()=>{
     if(!demo){play(false);setLeg(undefined);search('')}
     if(!fix)return
-    const icon=L.divIcon({className:'user-location'+(demo?' demo-pin':''),iconSize:[24,24],html:'<span></span>'})
-    const location=L.marker(latLng(fix),{icon,title:demo?'Vị trí giả lập':'Vị trí của bạn',draggable:demo,zIndexOffset:1000}).addTo(map.current!)
+    const simulated=fix.source!=='device'
+    const icon=L.divIcon({className:'user-location'+(simulated?' demo-pin':''),iconSize:[24,24],html:'<span></span>'})
+    const location=L.marker(latLng(fix),{icon,title:simulated?'Vị trí giả lập':'Vị trí của bạn',draggable:demo,zIndexOffset:1000}).addTo(map.current!)
     marker.current=location
     location.on('dragstart',()=>play(false))
     location.on('dragend',()=>choose(point(location.getLatLng())))
     return ()=>{location.remove();marker.current=undefined}
-  },[demo,!!fix])
+  },[fix?.source])
   useEffect(()=>{
     if(!fix||!marker.current)return
     const m=map.current!,p=latLng(fix)
@@ -138,11 +139,11 @@ export function JourneyMap({poi,stops,fix,disabled,simulate,locate,locating,mess
   const available=poi??stops[0]
   return <figure className="map-panel" id="ban-do-nhiem-vu">
     <figcaption>Bản đồ nhiệm vụ
-      {demo?<strong className="sim-label">Đang giả lập</strong>:<small>{fix?'GPS thiết bị':locating?'Đang định vị…':'Chưa lấy vị trí'}</small>}
+      {demo||fix?.source==='sample'?<strong className="sim-label">Đang giả lập</strong>:<small>{fix?'GPS thiết bị':locating?'Đang định vị…':'Chưa lấy vị trí'}</small>}
     </figcaption>
     <div className="map-tools">
-      {demo?<button className="secondary-action" disabled={disabled} onClick={locate}><LocateFixed/>Về GPS thật</button>:
-        <button className="secondary-action" disabled={disabled||!available} onClick={()=>choose(available)}><Navigation/>Giả lập vị trí</button>}
+      {demo?<button className="secondary-action" disabled={disabled} onClick={locate}><LocateFixed/>{rehearsing?'Đóng mô phỏng':'Về GPS thật'}</button>:
+        <button className="secondary-action" disabled={disabled||!available} onClick={()=>choose(available)}><Navigation/>Thử trên bản đồ</button>}
       {distance!==null&&destination&&<span>{destination.name} · <b>{meters(distance)}</b></span>}
     </div>
     {error&&<p role="status">Chưa tải được nền bản đồ. Bạn vẫn có thể chọn tọa độ.</p>}

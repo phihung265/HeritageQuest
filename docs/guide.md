@@ -32,7 +32,7 @@ Chọn **Đăng nhập** để đăng ký hoặc truy cập tài khoản. **Vào
 ### Du khách
 
 1. Trên trang **Khám phá**, chọn một trong ba hành trình nổi bật hoặc một điểm trên bản đồ. Chọn **Vào trải nghiệm** để mở tour đó. Sau khi đăng nhập, dùng danh sách **Hành trình của bạn** để đổi tour và đọc mô tả từng chặng. Chọn **Tham gia hành trình**. Trên bản đồ, vòng tròn biểu thị vùng được phép check-in.
-2. Chọn **Lấy vị trí** và cho phép định vị trước khi check-in. Để tập thử, mở **Bản đồ → Giả lập vị trí**. Chọn chặng, kéo ghim hoặc đặt tọa độ để xem khoảng cách. Phát tuyến nối các chặng theo thứ tự. Nút **Về GPS thật** yêu cầu một vị trí mới. Khi đang giả lập, không có thao tác ghi điểm.
+2. Dùng **Lấy vị trí** để lấy GPS thiết bị, hoặc **Giả lập vị trí** để chọn tâm chặng hiện tại. Trên Docker tại localhost, chọn **Check-in** để lưu kết quả thử qua API. Trên web công khai, chọn **Check-in thử** rồi **Đến chặng tiếp theo**. Lượt tập không ghi check-in, mở khóa bài hay cộng điểm. Chọn **Về hành trình thật**, tải lại hoặc đổi tour để kết thúc lượt tập. Công cụ **Thử trên bản đồ** dành riêng cho kéo ghim và phát tuyến.
 3. Khi nhận phản hồi, đợi thanh tiến độ thay đổi. Nếu mất kết nối, dùng **Gửi lại** để giữ nguyên khóa. Dùng **Cập nhật** nếu tiến độ chưa kịp đồng bộ.
 4. Mở **Thư viện** để đọc lại bài. Trong **Phần thưởng**, xem thành tích, lịch sử tour và bảng xếp hạng. Điểm có thể xuất hiện sau bài đọc.
 

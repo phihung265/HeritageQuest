@@ -2,14 +2,20 @@
 .painting {position:absolute;inset:0;z-index:-1;background:linear-gradient(#fdf5e5 72%,var(--page));touch-action:pan-y}
 .painting {overflow:clip}
 .scene {position:absolute;inset:0;pointer-events:none}
-.scene.current {animation:reveal .64s var(--ease)}
-.scene.departing {animation:reveal .64s var(--ease) reverse both}
-.painting .scene.current>:first-child {transform-origin:73% 48%;animation:drift 6s linear both}
-@keyframes drift {to {transform:scale(1.04)}}
-.album-track {position:absolute;bottom:0;left:14px;right:14px;height:3px;background:var(--line);border-radius:2px;overflow:hidden}
+/* Clip the moving pair to the artwork so it never crosses the headline. */
+.album-window {
+  position:absolute;inset:0 0 0 36%;overflow:hidden;pointer-events:none;
+  mask-image:linear-gradient(90deg,transparent,black 24%);--from:100%;
+}
+.album-window[data-direction="-1"] {--from:-100%}
+.album-window[data-direction] .scene {animation:album-enter .56s cubic-bezier(.4,0,.15,1) both}
+.album-window[data-direction] .departing {animation-name:album-exit}
+@keyframes album-enter {from {transform:translateX(var(--from))} to {transform:translateX(0)}}
+@keyframes album-exit {from {transform:translateX(0)} to {transform:translateX(calc(-1 * var(--from)))}}
+.album-track {position:absolute;bottom:0;left:14px;right:14px;height:2px;background:var(--line);border-radius:2px;overflow:hidden}
 .album-track i {display:block;height:100%;background:var(--green);transform-origin:left;animation:album-time 6s linear both}
 @keyframes album-time {from {transform:scaleX(0)} to {transform:scaleX(1)}}
-.painting[data-running=false] :is(.album-track i,.scene.current>:first-child) {animation-play-state:paused}
+.painting[data-running=false] .album-track i {animation-play-state:paused}
 .painting .icon-btn svg {pointer-events:none;transition:transform var(--feedback);stroke-width:1.8}
 .painting .prev:hover svg {transform:translateX(-3px)}
 .painting .next:hover svg {transform:translateX(3px)}
@@ -18,26 +24,36 @@
   .album-track {display:none}
   .painting :is(.prev,.next):hover svg {transform:none}
 }
-@keyframes reveal {from {opacity:0} to {opacity:1}}
 .panorama {
   width:100%;height:100%;object-fit:cover;object-position:60% 48%;
   mask-image:linear-gradient(black 84%,transparent);
 }
+.album-window .panorama {position:absolute;right:0;width:100vw;max-width:none}
 .painting figcaption {
-  position:absolute;left:73%;bottom:4%;transform:translateX(-50%);z-index:2;
-  display:flex;align-items:center;background:var(--paper);border-radius:12px;
-  box-shadow:var(--shadow);padding:4px;max-width:46%;width:max-content;
+  position:absolute;left:73%;bottom:3%;transform:translateX(-50%);z-index:2;
+  background:var(--paper);border-radius:14px;
+  box-shadow:var(--shadow);padding:4px 6px;max-width:46%;width:344px;
 }
+.album-controls {display:flex;align-items:center}
+.album-dots {display:flex;justify-content:center;align-items:center;padding-bottom:3px}
+.album-dots button {padding:0;border:0;background:transparent;min-height:26px;width:26px;border-radius:50%}
+.album-dots button::before {
+  content:"";width:7px;height:7px;border-radius:5px;background:#a19f8f;
+  transition:width .28s var(--ease),background-color var(--feedback);
+}
+.album-dots button:is(:hover,:focus-visible)::before {background:var(--green)}
+.album-dots button[aria-current]::before {width:19px;background:var(--green)}
+.album-dots button:focus-visible {outline-offset:-2px}
 .painting .icon-btn {color:var(--green)}
 
-.hotspot.quiet {padding:8px;min-width:0;gap:4px}
+.hotspot.quiet {padding:8px;min-width:0;flex:1;gap:4px}
 .hotspot span {white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .painting small {padding-inline:4px;white-space:nowrap}
 .place-art {display:grid;place-items:center;background:#fcf4e4;overflow:hidden;container-type:size}
 .plate {display:block;width:min(100cqw,100cqh);aspect-ratio:1;background-image:url('/images/ha-noi.webp');background-size:400% 200%;background-repeat:no-repeat}
 .place-art>.lucide {width:48px;height:48px;color:var(--green)}
 .scene>:is(.place-art,.place-photo) {
-  position:absolute;inset:0 0 8% 46%;width:54%;height:92%;background:transparent;
+  position:absolute;inset:0 0 8% auto;width:54vw;height:92%;background:transparent;
   object-fit:cover;mask-image:linear-gradient(90deg,transparent,black 16%);
 }
 .scene .place-art .plate {mask-image:radial-gradient(ellipse closest-side,black 80%,transparent 113%);mix-blend-mode:multiply}
@@ -143,7 +159,9 @@ body:has(dialog[open]) {overflow:hidden}
   .invitation {margin-top:16px;font-size:1rem}
   .hero-actions {margin-top:24px;gap:8px}
   .hero-actions .launch,.hero-actions .how {font-size:.875rem;gap:8px;padding-inline:12px}
-  .painting {position:relative;height:clamp(268px,72vw,368px);background:linear-gradient(#fdf5e5,var(--page))}
+  .painting {position:relative;height:clamp(308px,82vw,416px);background:linear-gradient(#fdf5e5,var(--page))}
+  .album-window {inset:0 0 48px;mask-image:none}
+  .album-window .panorama {width:100%}
   .panorama {object-position:100% center;mask-image:linear-gradient(transparent,black 16% 78%,transparent)}
   .painting figcaption {left:50%;max-width:calc(100% - 24px);bottom:4px}
   .scene>:is(.place-art,.place-photo) {inset:0 0 12%;width:100%;height:88%}
